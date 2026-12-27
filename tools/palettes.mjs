@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes apps/<app>/palettes.js from the Pinterest palettes that each app has on this computer.
+// Writes apps/<app>/palettes.js (and themes.js for Codigario and Referenciario, from Diapositario's palettes) from the Pinterest palettes that each app has on this computer.
 // Only colours leave the settings: no pictures, links, titles or dates. Palettes already published stay.
 // Usage: tools/palettes.mjs [--publish]   (--publish: commit and push only these files)
 import fs from 'node:fs';
@@ -33,7 +33,7 @@ window.SERIE = {
   },
 };
 `;
-const args = process.argv.slice(2), files = Object.keys(APPS).map((a) => `apps/${a}/palettes.js`);
+const args = process.argv.slice(2), THEMED = ['codigario', 'referenciario'], files = [...Object.keys(APPS).map((a) => `apps/${a}/palettes.js`), ...THEMED.map((a) => `apps/${a}/themes.js`)];
 const why = args.includes('--publish') ? blocked(ROOT, files) : null;
 if (why) { console.error('Not published: ' + why); process.exit(1); } // nothing has been written yet
 
@@ -48,6 +48,11 @@ for (const [app, [list, source, keys]] of Object.entries(APPS)) {
   }).filter(Boolean);
   const all = [...new Map([...mine, ...old].map((x) => [x.id, x])).values()];
   fs.writeFileSync(out, `${HEAD}window.PALETTES = [\n${all.map((x) => '  ' + JSON.stringify(x)).join(',\n')}\n];${TAIL}`);
+  if (app === 'diapositario') {
+    const themes = all.flatMap((x) => x.paletas.map((p, i) => ({ name: `Pin ${x.id.slice(0, 6)}${i ? '-' + (i + 1) : ''}`, paper: p.fondo, ink: p.tinta, soft: p.suave, accent: p.acento, tags: [...new Set([p.acento, p.acento2, ...x.colores])].slice(0, 5) })));
+    for (const a of THEMED) fs.writeFileSync(path.join(ROOT, 'apps', a, 'themes.js'), `${HEAD}window.PIN_THEMES = [\n${themes.map((x) => '  ' + JSON.stringify(x)).join(',\n')}\n];\n`);
+    console.log(`themes: ${themes.length}`);
+  }
   console.log(`${app}: ${all.length} pins, ${all.reduce((n, x) => n + x[list].length, 0)} palettes (${all.length - old.length} new)`);
 }
 if (args.includes('--publish')) console.log(publish(ROOT, new Date().toISOString().slice(0, 10), files, 'Add palettes from Pinterest') ? 'Published' : 'Nothing new to publish');

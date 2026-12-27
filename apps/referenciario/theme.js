@@ -10,8 +10,21 @@ const lum = (h) => { const [r, g, b] = rgb(h).map((v) => (v /= 255) <= 0.04045 ?
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 const mix = (a, b, k) => { const A = rgb(a), B = rgb(b); return hex(A.map((v, i) => v + (B[i] - v) * k)); };
 function readable(c, paper, min) { const to = lum(paper) > 0.4 ? '#000000' : '#ffffff'; let k = 0, r = c; while (contrast(r, paper) < min && k < 1) r = mix(c, to, k += 0.05); return r; }
+// Built-in themes made from Pinterest palettes (themes.js); colours are adjusted until they can be read
+const PIN = (window.PIN_THEMES || []).map((x) => ({ name: x.name, paper: x.paper, ink: readable(x.ink, x.paper, 7), grid: mix(x.paper, x.soft, 0.8), accent: readable(x.accent, x.paper, 4.5), tags: x.tags.map((c) => readable(c, x.paper, 3)) }));
+const allThemes = () => [...THEMES, ...(state.themes || []), ...PIN];
+// Samples instead of a list of names; pressing one shows it at once, and cancelling the dialog goes back
+function themePicker() {
+  const now = state.theme || THEMES[0].name, card = (x) => `<button type="button" class="th${x.name === now ? ' on' : ''}" data-theme-name="${esc(x.name)}" title="${esc(x.name)}" aria-label="${esc(x.name)}" aria-pressed="${x.name === now}" style="background:${x.paper};color:${x.ink}">Aa<span>${[x.accent, ...x.tags.slice(1, 4)].map((c) => `<i style="background:${c}"></i>`).join('')}</span></button>`;
+  const group = (label, list) => (list.length ? `<small class="mute">${label}</small><div class="ths">${list.map(card).join('')}</div>` : ''), all = allThemes().slice(THEMES.length), light = (x) => lum(x.paper) > 0.4;
+  return `<div class="theme-pick"><span>${t('theme')}</span><input type="hidden" name="theme" value="${esc(now)}"><div class="ths">${THEMES.map(card).join('')}</div><div class="th-scroll">${group(t('lightThemes'), all.filter(light))}${group(t('darkThemes'), all.filter((x) => !light(x)))}</div></div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-theme-name]'); if (!b) return; const box = b.closest('.theme-pick'); box.querySelector('[name=theme]').value = state.theme = b.dataset.themeName;
+  for (const x of box.querySelectorAll('.th')) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); } applyTheme();
+});
 function applyTheme() {
-  const th = [...THEMES, ...(state.themes || [])].find((x) => x.name === state.theme) || THEMES[0], s = document.documentElement.style;
+  const th = allThemes().find((x) => x.name === state.theme) || THEMES[0], s = document.documentElement.style;
   const dark = state.dark ?? false, r = document.documentElement; r.dataset.theme = dark ? 'dark' : 'light';
   for (const k of ['paper', 'ink', 'grid', 'accent']) s.setProperty('--' + k, th[k]);
   s.setProperty('--on-accent', contrast('#ffffff', th.accent) >= contrast('#111111', th.accent) ? '#ffffff' : '#111111');
