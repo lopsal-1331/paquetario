@@ -1,5 +1,5 @@
-// Compila el ejemplo con todas las plantillas y deja miniaturas y un informe.
-// node pruebas/plantillas.js <salida> [ids separados por coma] [--columnas=1|2] [--miniaturas] [--letra=x | --letras=1 (todas)] [--portada=x]
+// Compiles the sample with all the templates and leaves thumbnails and a report.
+// node pruebas/plantillas.js <output> [ids separated by commas] [--columnas=1|2] [--miniaturas] [--letra=x | --letras=1 (all)] [--portada=x]
 const fs = require('fs'), path = require('path'), { spawnSync, spawn } = require('child_process');
 const M = require('../motor.js'), R = path.join(__dirname, '../plantillas'), C = path.join(R, '_comun');
 const out = path.resolve(process.argv[2]), ids = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3].split(',') : fs.readdirSync(R).filter((d) => d !== '_comun');
@@ -26,7 +26,7 @@ async function caso([id, ar]) {
   if (fs.existsSync(d + '/x.pdf')) { spawnSync('pdftoppm', ['-r', '60', '-png', '-l', '3', 'x.pdf', 'p'], { cwd: d }); if ('miniaturas' in ar) spawnSync('pdftoppm', ['-r', '45', '-png', '-singlefile', '-f', '1', '-l', '1', 'x.pdf', path.join(R, id, 'miniatura')], { cwd: d }); }
 }
 (async () => {
-  const cola = [...casos];   // varias a la vez, dejando núcleos libres
+  const cola = [...casos];   // several at a time, leaving cores free
   await Promise.all(Array.from({ length: Math.max(2, Math.floor(require('os').cpus().length / 2)) }, async () => { while (cola.length) await caso(cola.shift()); }));
   console.log(mal ? `${mal} con errores` : 'todo bien');
 })();

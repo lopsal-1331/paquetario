@@ -1,11 +1,11 @@
 /* =========================================================
-   Esquemario — editor, maquetación, colores y fuentes
+   Esquemario — editor, layout, colours and fonts
    ========================================================= */
 'use strict';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const MM = 96 / 25.4;                // px por mm (a zoom 1)
+const MM = 96 / 25.4;                // px per mm (at zoom 1)
 const PAGE_W = 297 * MM, PAGE_H = 210 * MM;
 const PAD_X = 10 * MM, PAD_TOP = 9 * MM, FOOT = 10 * MM;
 const GAP = 3.6 * MM;
@@ -30,7 +30,7 @@ let systemFonts = [];
 let installed = [];          // [{file, family, weight, style}]
 
 /* ---------------------------------------------------------
-   Frontmatter (los ajustes de cada esquema viven en el .md)
+   Front matter (the settings of each topic live in its .md)
    --------------------------------------------------------- */
 function splitFront(text) {
   const m = text.match(/^---[ \t]*\n([\s\S]*?)\n---[ \t]*(\n|$)/);
@@ -73,7 +73,7 @@ function setMeta(key, value, { relayout = true } = {}) {
 }
 
 /* ---------------------------------------------------------
-   Lectura del texto → páginas y cajas
+   Reading the text → pages and boxes
    --------------------------------------------------------- */
 function parse(text) {
   const { meta, body, bodyStart } = splitFront(text);
@@ -133,7 +133,7 @@ function tex(src, display) {
 
 function inline(s) {
   const codes = [], maths = [];
-  // fórmulas: $$…$$ o $…$ (sin espacio junto a los $, como en Obsidian; \$ es un dólar normal)
+  // formulas: $$…$$ or $…$ (no space next to the $, as in Obsidian; \$ is a normal dollar)
   s = s.replace(/`([^`]+)`/g, (m) => m.replace(/\$/g, '\u0002'))
     .replace(/\$\$(.+?)\$\$/g, (_, t) => { maths.push(tex(t, true)); return `\u0001${maths.length - 1}\u0001`; })
     .replace(/(^|[^\\$])\$(?=\S)([^$]*?\S)\$(?!\d)/g, (_, pre, t) => { maths.push(tex(t, false)); return `${pre}\u0001${maths.length - 1}\u0001`; })
@@ -170,7 +170,7 @@ function renderBlocks(lines) {
     const t = line.trim();
     if (!t) { flushPara(); i++; continue; }
 
-    if (t.startsWith('$$')) {                      // ecuación en bloque
+    if (t.startsWith('$$')) {                      // block equation
       flushPara();
       let body;
       if (t.length > 4 && t.endsWith('$$')) { body = t.slice(2, -2); i++; }
@@ -185,7 +185,7 @@ function renderBlocks(lines) {
       continue;
     }
 
-    if (t.startsWith('|')) {                       // tabla
+    if (t.startsWith('|')) {                       // table
       flushPara();
       const rows = [];
       while (i < lines.length && lines[i].trim().startsWith('|')) rows.push(lines[i++].trim());
@@ -200,7 +200,7 @@ function renderBlocks(lines) {
       continue;
     }
 
-    if (t.startsWith('>')) {                       // nota
+    if (t.startsWith('>')) {                       // note
       flushPara();
       const inner = [];
       while (i < lines.length && lines[i].trim().startsWith('>')) inner.push(lines[i++].trim().replace(/^>\s?/, ''));
@@ -208,7 +208,7 @@ function renderBlocks(lines) {
       continue;
     }
 
-    if (t.startsWith('=>')) {                      // flujo
+    if (t.startsWith('=>')) {                      // flow
       flushPara();
       const steps = t.slice(2).split(/\s*(?:->|→)\s*/).map((s) => s.trim()).filter(Boolean);
       html += '<div class="flujo">' +
@@ -217,7 +217,7 @@ function renderBlocks(lines) {
       continue;
     }
 
-    if (LIST_RE.test(line)) {                      // listas (con anidación)
+    if (LIST_RE.test(line)) {                      // lists (nested)
       flushPara();
       const items = [];
       while (i < lines.length) {
@@ -257,7 +257,7 @@ function renderBlocks(lines) {
 }
 
 /* ---------------------------------------------------------
-   Maquetación: cajas en 3 columnas, páginas automáticas
+   Layout: boxes in 3 columns, automatic pages
    --------------------------------------------------------- */
 function headerHTML(sec, cont) {
   const title = inline(sec.title || '') + (cont ? ' <span style="opacity:.55;font-weight:500">(cont.)</span>' : '');
@@ -275,7 +275,7 @@ function cardHTML(c) {
 function fullMeta(meta) { return { ...DEFAULTS, ...meta }; }
 const fam = (f) => `"${f}", "Fredoka", sans-serif`;
 
-// Colores, fuentes y tamaño de un tema → variables CSS de sus páginas
+// Colours, fonts and size of a topic → CSS variables of its pages
 function pageVars(meta) {
   const m = fullMeta(meta);
   const c = (k) => (validHex(m[k]) ? m[k] : DEFAULTS[k]);
@@ -296,7 +296,7 @@ function measurePage(meta) {
   return page;
 }
 
-// Reparte cajas (en orden) en ≤3 columnas contiguas lo más igualadas posible
+// Shares out boxes (in order) in ≤3 contiguous columns, as even as possible
 function balance(cards, forced) {
   const n = cards.length;
   const pre = [0];
@@ -307,7 +307,7 @@ function balance(cards, forced) {
     for (let j = i; j <= n; j++) {
       if (forced.some((f) => f !== i && f !== j)) continue;
       const h = Math.max(H(0, i), H(i, j), H(j, n));
-      // a igual altura, llenar primero las columnas de la izquierda
+      // with the same height, fill the columns on the left first
       if (!best || h < best.h - 0.5 || (Math.abs(h - best.h) <= 0.5 && (i > best.i || (i === best.i && j > best.j)))) {
         best = { h, i, j };
       }
@@ -327,9 +327,9 @@ function layout(parsed) {
     const hdr = page.firstElementChild;
     const hdrH = hdr.getBoundingClientRect().height + 4 * MM;
     const continuo = fullMeta(parsed.meta).formato === 'continuo';
-    const AREA = continuo ? 1e7 : PAGE_H - PAD_TOP - hdrH - FOOT;   // continuo: sin cortes de página
+    const AREA = continuo ? 1e7 : PAGE_H - PAD_TOP - hdrH - FOOT;   // continuous: no page breaks
 
-    // medir cada caja a su ancho
+    // measure each box at its width
     const items = sec.items.map((it) => {
       if (it.type !== 'card') return it;
       const el = document.createElement('div');
@@ -359,7 +359,7 @@ function layout(parsed) {
       placed.push({ c, x, y: top, w, over });
     };
 
-    // trocear en tramos: cajas normales (con saltos) separadas por cajas anchas
+    // cut into stretches: normal boxes (with breaks) separated by wide boxes
     const segs = [];
     let cur = [];
     for (const it of items) {
@@ -369,7 +369,7 @@ function layout(parsed) {
     if (cur.length) segs.push(cur);
 
     for (const seg of segs) {
-      if (!Array.isArray(seg)) {                         // caja ancha
+      if (!Array.isArray(seg)) {                         // wide box
         if (y > 0 && y + seg.h > AREA) flush();
         put(seg, 0, y, CONTENT_W);
         y += seg.h + GAP;
@@ -393,7 +393,7 @@ function layout(parsed) {
           y += bal.h + GAP;
           break;
         }
-        // no cabe todo: llenar columnas hasta el final de la página
+        // not everything fits: fill columns to the end of the page
         let col = 0, cy = 0, k = 0, took = 0;
         while (k < rest.length && col < 3) {
           const x = rest[k];
@@ -405,7 +405,7 @@ function layout(parsed) {
         }
         rest = rest.slice(k);
         flush();
-        if (!took) continue;                             // nada cabía bajo la caja ancha: página nueva
+        if (!took) continue;                             // nothing fitted under the wide box: new page
       }
     }
     if (placed.length || nPages === 0) flush();
@@ -457,7 +457,7 @@ async function loadFontsFor(metas) {
   await Promise.all(loads.map((p) => p.catch(() => {})));
 }
 
-// docs: [{ text, subject }] → páginas maquetadas en #pages
+// docs: [{ text, subject }] → pages laid out in #pages
 async function renderDocs(docs) {
   const parsedDocs = docs.map((d) => ({ ...parse(d.text), subject: d.subject }));
   await loadFontsFor(parsedDocs.map((p) => p.meta));
@@ -470,7 +470,7 @@ async function renderDocs(docs) {
     sections += pd.sections.length;
   }
   const total = pages.length;
-  // Páginas más altas que un A4 (panel continuo): tamaño propio también en el PDF
+  // Pages taller than an A4 (continuous panel): their own size in the PDF too
   const sizes = pages.map((p, n) => (p.height > PAGE_H + 1
     ? `@page alto${n} { size: 297mm ${(p.height / MM).toFixed(2)}mm; margin: 0; }` : '')).join('\n');
   $('#page-sizes').textContent = sizes;
@@ -521,7 +521,7 @@ function setStatus(t) {
 }
 
 /* ---------------------------------------------------------
-   Zoom de la vista previa
+   Zoom of the preview
    --------------------------------------------------------- */
 function setZoom(z, save = true) {
   $('#pages').style.zoom = z / 100;
@@ -534,7 +534,7 @@ function fitZoom() {
 }
 
 /* ---------------------------------------------------------
-   Biblioteca: asignaturas (carpetas) y temas (.md)
+   Library: subjects (folders) and topics (.md)
    --------------------------------------------------------- */
 const tilde = (p) => p.replace(/^\/home\/[^/]+/, '~');
 
@@ -578,9 +578,9 @@ function refreshDot() {
   if (el) el.style.background = topicDot(src.value);
 }
 
-/* Árbol: asignaturas (carpetas de la raíz) → subcarpetas a cualquier profundidad → temas (.md) */
+/* Tree: subjects (folders of the root) → subfolders at any depth → topics (.md) */
 const byName = (a, b) => a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' });
-// hijos de una carpeta en orden (subcarpetas y temas mezclados por nombre: «01 …», «02 Bloque/», …)
+// children of a folder in order (subfolders and topics mixed by name: «01 …», «02 Block/», …)
 const children = (n) => [...n.folders.map((f) => ({ folder: f, name: f.name })), ...n.temas.map((t) => ({ tema: t, name: t.name }))].sort(byName);
 const allTopics = (n) => children(n).flatMap((c) => (c.tema ? [c.tema] : allTopics(c.folder)));
 function* walk(n) { yield n; for (const f of n.folders) yield* walk(f); }
@@ -589,7 +589,7 @@ const findFolder = (dir) => allFolders().find((n) => n.dir === dir);
 const folderOf = (file) => allFolders().find((n) => n.temas.some((t) => t.file === file));
 const parentDir = (p) => p.slice(0, p.lastIndexOf('/'));
 function subjectOf(p) { return lib.subjects.find((s) => p === s.dir || p.startsWith(s.dir + '/')); }
-// «Asignatura › Sub › Sub» de una carpeta
+// «Subject › Sub › Sub» of a folder
 const folderLabel = (dir) => dir.slice(lib.root.length + 1).split('/').join(' › ');
 
 async function loadLib() {
@@ -639,7 +639,7 @@ function afterSwitch() {
   $('#preview-pane').scrollTop = 0;
 }
 
-// Diálogo de nombre (prompt propio)
+// Name dialog (our own prompt)
 function ask(title, value = '') {
   return new Promise((resolve) => {
     const m = $('#ask');
@@ -702,7 +702,7 @@ async function newTopic(dir) {
   const next = String((nums.length ? Math.max(...nums) : 0) + 1).padStart(2, '0');
   const name = await ask(`${say('New topic in')} ${folderLabel(dir)}`, `${next} `);
   if (!name) return;
-  // hereda colores y fuentes: del tema abierto si es de esta asignatura, si no del último tema de la carpeta/asignatura
+  // inherits colours and fonts: from the open topic if it is of this subject, otherwise from the last topic of the folder/subject
   let meta = {};
   const prev = node.temas.length ? node.temas : allTopics(subj);
   if (current && current.dir === subj.dir) meta = splitFront(src.value).meta;
@@ -775,7 +775,7 @@ $('#tree').addEventListener('click', (e) => {
   }
 });
 
-// ¿Se puede mover `path` (tema o carpeta) a la carpeta `toDir`?
+// Can `path` (topic or folder) be moved to the folder `toDir`?
 const canMove = (path, toDir) => parentDir(path) !== toDir && toDir !== path && !toDir.startsWith(path + '/');
 
 async function moveItem(path, toDir) {
@@ -805,7 +805,7 @@ function moveMenu(e, path) {
   ]), 0);
 }
 
-// Arrastrar un tema o una subcarpeta sobre otra carpeta/asignatura
+// Drag a topic or a subfolder onto another folder/subject
 let dragPath = null;
 $('#tree').addEventListener('dragstart', (e) => {
   const t = e.target.closest('.topic, .folder');
@@ -908,12 +908,12 @@ async function exportSubject(dir = current?.dir) {
   const { total } = await renderDocs(docs);
   setStatus(`${say('Making the PDF (')}${total} ${say('pages)…')}`);
   const p = await window.api.exportPDF({ suggested: cleanName(`${say('Outlines_')}${folderLabel(node.dir).replace(/ › /g, '-').replace(/\s+/g, '_')}`) });
-  await render();                          // volver a la vista del tema abierto
+  await render();                          // back to the view of the open topic
   if (p) pdfDone(p); else setStatus(say('Ready'));
 }
 
 /* ---------------------------------------------------------
-   Editor: insertar, atajos, ir a la caja
+   Editor: insert, shortcuts, go to the box
    --------------------------------------------------------- */
 const SNIPPETS = {
   page: ("\n" + say("# 02 New topic\nSubtitle of the topic\n[BLOCK]\n\n## First box\n-") + " \n"),
@@ -930,7 +930,7 @@ function insertAtLine(text) {
   const v = src.value;
   let pos = src.selectionStart;
   const lineStart = v.lastIndexOf('\n', pos - 1) + 1;
-  if (pos !== lineStart) {                       // ir al final de la línea actual
+  if (pos !== lineStart) {                       // go to the end of the current line
     const e = v.indexOf('\n', pos);
     pos = e === -1 ? v.length : e + 1;
     if (e === -1) text = '\n' + text;
@@ -940,8 +940,8 @@ function insertAtLine(text) {
   saveSoon(); scheduleRender();
 }
 
-// Marcas de formato que se alternan: 1ª pulsación abre (o envuelve la selección),
-// 2ª pulsación sale de la marca (o la quita si estaba vacía o si la selección ya la tenía).
+// Format marks that toggle: the 1st press opens (or wraps the selection),
+// the 2nd press leaves the mark (or removes it if it was empty or the selection already had it).
 const MARK_RE = { '**': /\*\*/g, '*': /(?<!\*)\*(?!\*)/g, '==': /==/g, '$$': /\$\$/g };
 const startsMark = (s, mark) => s.startsWith(mark) && (mark !== '*' || s[1] !== '*');
 const endsMark = (s, mark) => s.endsWith(mark) && (mark !== '*' || s[s.length - 2] !== '*');
@@ -952,21 +952,21 @@ function wrapSel(mark) {
   const before = v.slice(0, a), after = v.slice(b);
   const done = () => { saveSoon(); scheduleRender(); };
   if (sel) {
-    if (sel.length >= 2 * L && startsMark(sel, mark) && endsMark(sel, mark)) {       // **texto** seleccionado → texto
+    if (sel.length >= 2 * L && startsMark(sel, mark) && endsMark(sel, mark)) {       // **text** selected → text
       src.setRangeText(sel.slice(L, -L), a, b, 'select'); return done();
     }
-    if (endsMark(before, mark) && startsMark(after, mark)) {                           // texto dentro de **…** → quitar
+    if (endsMark(before, mark) && startsMark(after, mark)) {                           // text inside **…** → remove
       src.setRangeText(sel, a - L, b + L, 'select'); return done();
     }
     src.setRangeText(mark + sel + mark, a, b, 'select');
-    src.setSelectionRange(a + L, b + L);                                               // deja seleccionado el texto
+    src.setSelectionRange(a + L, b + L);                                               // leaves the text selected
     return done();
   }
   const lineBefore = before.slice(before.lastIndexOf('\n') + 1);
   const openCount = (lineBefore.match(MARK_RE[mark]) || []).length;
   if (openCount % 2 === 1 && startsMark(after, mark)) {
-    if (endsMark(before, mark)) { src.setRangeText('', a - L, a + L, 'end'); return done(); } // **|** vacío → se borra
-    src.setSelectionRange(a + L, a + L); return;                                       // **texto|** → **texto**|
+    if (endsMark(before, mark)) { src.setRangeText('', a - L, a + L, 'end'); return done(); } // **|** empty → deleted
+    src.setSelectionRange(a + L, a + L); return;                                       // **text|** → **text**|
   }
   src.setRangeText(mark + mark, a, a, 'start');
   src.setSelectionRange(a + L, a + L);
@@ -985,7 +985,7 @@ function goToLine(n) {
 }
 
 /* ---------------------------------------------------------
-   Rueda de color (HSV)
+   Colour wheel (HSV)
    --------------------------------------------------------- */
 const wheel = $('#wheel');
 const wctx = wheel.getContext('2d');
@@ -1118,7 +1118,7 @@ function rememberColor() {
   }
 }
 
-/* ---------- Combinaciones de 3 colores ---------- */
+/* ---------- Combinations of 3 colours ---------- */
 function renderCombos() {
   const list = $('#combo-list');
   if (!state.combos.length) {
@@ -1149,10 +1149,10 @@ $('#combo-save').addEventListener('click', () => {
   renderCombos(); renderGen(false);
 });
 
-/* ---------- Generador de combinaciones aleatorias ----------
-   Se trabaja en OKLCH (luminosidad percibida, croma, tono) para que las armonías
-   se vean equilibradas, y se descartan las que no tienen contraste suficiente:
-   título y negrita se leen sobre blanco; la caja es un acento visible pero no tan oscuro. */
+/* ---------- Generator of random combinations ----------
+   It works in OKLCH (perceived lightness, chroma, hue) so that harmonies look balanced,
+   and those without enough contrast are discarded: title and bold are read on white;
+   the box is a visible accent but not so dark. */
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const wrapH = (h) => ((h % 360) + 360) % 360;
@@ -1168,7 +1168,7 @@ function oklchToRgb(L, C, H) {
     -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
   ];
 }
-// Color OKLCH → hex; si se sale del gamut sRGB, baja el croma hasta que quepa
+// OKLCH colour → hex; if it is out of the sRGB gamut, chroma goes down until it fits
 function oklch(L, C, H) {
   let rgb = oklchToRgb(L, C, H);
   while (rgb.some((v) => v < -0.0005 || v > 1.0005) && C > 0) { C -= 0.005; rgb = oklchToRgb(L, Math.max(0, C), H); }
@@ -1203,11 +1203,11 @@ function genCombo(mode) {
     const raw = GEN_MODES[mode](rnd(0, 360));
     const c = Object.fromEntries(Object.entries(raw).map(([k, [L, C, H]]) => {
       H = wrapH(H);
-      // los amarillos oscurecidos se vuelven oliva «sucio»: fuera de Tierra, se apartan hacia ocre o verde
+      // darkened yellows turn into a «dirty» olive: outside Earth, they are moved towards ochre or green
       if (k !== 'caja' && mode !== 'tierra' && H > 78 && H < 118) H = H < 98 ? 62 : 140;
       return [k, oklch(L, C, H)];
     }));
-    const cab = mixWhite(c.caja, 0.15);              // fondo del título de cada caja
+    const cab = mixWhite(c.caja, 0.15);              // background of the title of each box
     const ok = contrast(c.titulo, cab) >= 5 && contrast(c.titulo, '#FFFFFF') >= 5.5 &&
       contrast(c.negrita, '#FFFFFF') >= 4.8 &&
       contrast(c.caja, '#FFFFFF') >= (mode === 'pastel' ? 1.25 : 1.6) && contrast(c.caja, '#FFFFFF') <= 4.2 &&
@@ -1223,7 +1223,7 @@ function mixWhite(hex, k) {
 }
 
 let genMode = 'sorpresa', genItems = [];
-const genHistory = [];                           // combinaciones anteriores, para volver atrás
+const genHistory = [];                           // previous combinations, to go back
 const sameCombo = (a, b) => a.caja === b.caja && a.titulo === b.titulo && a.negrita === b.negrita;
 function currentCombo() {
   const m = getMeta();
@@ -1277,14 +1277,14 @@ $('#gen-modes').addEventListener('click', (e) => {
   renderGen();
 });
 $('#gen-btn').onclick = () => renderGen();
-// Ctrl+Shift+G: aplica directamente una combinación nueva (sin abrir el panel)
+// Ctrl+Shift+G: applies a new combination directly (without opening the panel)
 function quickRandom() {
   const c = genCombo(genMode);
   applyCombo(c);
   setStatus(`🎲 ${c.caja} · ${c.titulo} · ${c.negrita}  ${say('(Ctrl+Shift+G for another · ★ Combinations to go back or save it)')}`);
 }
 
-/* ---------- Pestañas del panel de combinaciones ---------- */
+/* ---------- Tabs of the combinations panel ---------- */
 let comboTab = 'gen';
 function showComboTab(t) {
   comboTab = t;
@@ -1298,10 +1298,10 @@ $('#combo-pop .combo-tabs').addEventListener('click', (e) => {
   if (b) { showComboTab(b.dataset.ctab); showPop($('#combo-pop'), $('#btn-combos')); }
 });
 
-/* ---------- Pinterest: paletas sacadas de los pines de un tablero ----------
-   Cada semana (al abrir la app) se lee el RSS público del tablero; de cada pin nuevo se
-   extraen sus colores dominantes y se reparten en caja / título / negrita, oscureciendo
-   lo justo (sin cambiar el tono) para que haya contraste. */
+/* ---------- Pinterest: palettes taken from the pins of a board ----------
+   Every week (when the app opens) the public RSS of the board is read; the dominant colours of each
+   new pin are extracted and shared out as box / title / bold, darkened just enough
+   (without changing the hue) to have contrast. */
 const PIN_BOARD = '';
 const WEEK = 7 * 24 * 3600 * 1000;
 const pinState = () => (state.pinterest ||= { board: PIN_BOARD, lastSync: 0, items: SERIE.items() });
@@ -1322,7 +1322,7 @@ const hueDiff = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 36
 
 const loadImg = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
 
-// Colores dominantes de una imagen: k-means en OKLab sobre una versión reducida
+// Dominant colours of an image: k-means in OKLab on a reduced version
 function imagePalette(img, k = 7) {
   const S = 90, sc = Math.min(1, S / Math.max(img.width, img.height));
   const cv = document.createElement('canvas');
@@ -1332,7 +1332,7 @@ function imagePalette(img, k = 7) {
   for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) px.push(rgbToOklab(d[i], d[i + 1], d[i + 2]));
   const dist = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
   const cents = [px[Math.floor(px.length / 2)]];
-  while (cents.length < k) {                     // siembra: el píxel más lejano de los centros ya elegidos
+  while (cents.length < k) {                     // seeding: the pixel furthest from the centres already chosen
     let best = null, bd = -1;
     for (let i = 0; i < px.length; i += 3) { const dd = Math.min(...cents.map((c) => dist(px[i], c))); if (dd > bd) { bd = dd; best = px[i]; } }
     cents.push(best);
@@ -1359,7 +1359,7 @@ function imagePalette(img, k = 7) {
   return out.sort((a, b) => b.w - a.w);
 }
 
-// Oscurece (o aclara) sin cambiar el tono hasta que se cumpla la prueba de contraste
+// Darkens (or lightens) without changing the hue until the contrast test passes
 function fitL(c, test, dir = -1) {
   for (let L = c.L; L > 0.12 && L < 0.95; L += dir * 0.015) { const h = oklch(L, c.C, c.H); if (test(h)) return h; }
   return oklch(dir < 0 ? 0.22 : 0.8, c.C * 0.7, c.H);
@@ -1374,7 +1374,7 @@ function fitCaja(c) {
   return h;
 }
 
-// Paleta → 1 o 2 combinaciones (caja = los colores más vivos; título y negrita = los otros, oscurecidos)
+// Palette → 1 or 2 combinations (box = the most vivid colours; title and bold = the others, darkened)
 function paletteCombos(pal) {
   if (!pal.length) return [];
   const byVivid = [...pal].sort((a, b) => (b.C * 2 + b.w * 0.3 - (b.L < 0.3 ? 0.1 : 0)) - (a.C * 2 + a.w * 0.3 - (a.L < 0.3 ? 0.1 : 0)));
@@ -1404,10 +1404,10 @@ function paletteCombos(pal) {
 async function pinFromItem(it) {
   const img = await loadImg(it.data);
   const hexes = [...new Set((it.title.match(/#[0-9a-f]{6}\b/gi) || []).map((h) => h.toUpperCase()))];
-  const pal = hexes.length >= 3                        // si la descripción trae los códigos, se usan tal cual
+  const pal = hexes.length >= 3                        // if the description has the codes, they are used as they are
     ? hexes.map((hex) => ({ hex, w: 1 / hexes.length, ...hexToLch(hex) }))
     : imagePalette(img);
-  const cv = document.createElement('canvas');          // miniatura pequeña para guardarla en el estado
+  const cv = document.createElement('canvas');          // small thumbnail to keep in the state
   const sc = 120 / img.height; cv.width = Math.round(img.width * sc); cv.height = 120;
   cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
   return {
@@ -1426,7 +1426,7 @@ async function syncPinterest({ quiet = false } = {}) {
   try {
     const { items } = await window.api.pinFetch({ board: ps.board, known: ps.items.map((x) => x.guid) });
     const nuevos = [];
-    for (const it of items) { try { nuevos.push(await pinFromItem(it)); } catch { /* imagen ilegible */ } }
+    for (const it of items) { try { nuevos.push(await pinFromItem(it)); } catch { /* unreadable image */ } }
     nuevos.sort((a, b) => new Date(b.date) - new Date(a.date));
     ps.items = [...nuevos, ...ps.items].slice(0, 80);
     ps.lastSync = Date.now();
@@ -1493,14 +1493,14 @@ $('#pin-board').onclick = async () => {
   ps.board = url; ps.items = SERIE.items(); ps.lastSync = 0; persist();
   showComboTab('pin'); syncPinterest();
 };
-// Al cerrar el panel tras ver la pestaña Pinterest, los pines dejan de contar como nuevos
+// When the panel is closed after seeing the Pinterest tab, pins stop counting as new
 function pinsSeen() {
   if (comboTab !== 'pin') return;
   const ps = pinState();
   if (ps.items.some((x) => x.nuevo)) { ps.items.forEach((x) => (x.nuevo = false)); persist(); pinBadge(); }
 }
 
-/* ---------- Modo claro / oscuro de la interfaz ---------- */
+/* ---------- Light / dark mode of the interface ---------- */
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   $('#theme-btn').textContent = t === 'light' ? '☀' : '☾';
@@ -1513,7 +1513,7 @@ function toggleTheme() {
 $('#theme-btn').onclick = toggleTheme;
 
 /* ---------------------------------------------------------
-   Buscador de fuentes
+   Font finder
    --------------------------------------------------------- */
 let fSlot = null, fTab = 'local', gCatalog = null, kbd = -1;
 const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -1530,7 +1530,7 @@ async function registerFonts(list) {
       const face = new FontFace(f.family, `url("${window.api.fileURL(f.file)}")`, { weight: String(f.weight), style: f.style });
       await face.load();
       document.fonts.add(face);
-    } catch { /* si falla, queda la del sistema */ }
+    } catch { /* if it fails, the system one stays */ }
   }
 }
 
@@ -1661,7 +1661,7 @@ document.addEventListener('mousedown', (e) => {
 });
 
 /* ---------------------------------------------------------
-   Eventos
+   Events
    --------------------------------------------------------- */
 src.addEventListener('input', () => { saveSoon(); applyMeta(); scheduleRender(); });
 src.addEventListener('keydown', (e) => {
@@ -1699,7 +1699,7 @@ $('#size').addEventListener('change', (e) => setMeta('letra', e.target.value));
 $('#continuo').addEventListener('change', (e) => setMeta('formato', e.target.checked ? 'continuo' : 'a4'));
 $('#bold-hl').addEventListener('change', (e) => setMeta('subrayar-negrita', e.target.checked ? 'si' : 'no', { relayout: false }));
 $('#zoom').addEventListener('input', (e) => setZoom(+e.target.value));
-// Arrastrar la vista previa para moverse (clic sin arrastrar = ir al texto de la caja)
+// Drag the preview to move around (click without dragging = go to the text of the box)
 const pane = $('#preview-pane');
 let pan = null, justPanned = false;
 pane.addEventListener('mousedown', (e) => {
@@ -1724,7 +1724,7 @@ window.addEventListener('mouseup', () => {
   pane.classList.remove('panning');
   setTimeout(() => (justPanned = false), 0);
 });
-// Ctrl + rueda: zoom hacia el punto del ratón
+// Ctrl + wheel: zoom towards the mouse
 pane.addEventListener('wheel', (e) => {
   if (!e.ctrlKey) return;
   e.preventDefault();
@@ -1748,7 +1748,7 @@ document.fonts.addEventListener('loadingdone', () => scheduleRender(100));
 window.addEventListener('beforeunload', () => { if (savePending && current) window.api.libWrite({ file: current.file, text: src.value }); persist(); });
 
 /* ---------------------------------------------------------
-   Paneles: ancho regulable (arrastrando el borde) y biblioteca plegable
+   Panels: adjustable width (dragging the edge) and folding library
    --------------------------------------------------------- */
 const LIB_W = 230, LIB_MIN = 150, LIB_MAX = 560, ED_MIN = 220, PREV_MIN = 220;
 function applyPanels() {
@@ -1777,7 +1777,7 @@ function dragResize(handle, onMove) {
     window.addEventListener('mouseup', up);
   });
 }
-// Biblioteca: si se estrecha por debajo del mínimo, se pliega
+// Library: if it gets narrower than the minimum, it folds
 dragResize($('#rz-lib'), {
   start: () => $('#lib').offsetWidth,
   move: (w0, dx) => {
@@ -1802,7 +1802,7 @@ $('#btn-collapse').onclick = () => toggleLib(true);
 $('#lib-expand').onclick = () => toggleLib(false);
 
 /* ---------------------------------------------------------
-   Arranque
+   Start
    --------------------------------------------------------- */
 (async function init() {
   const [st, sys, inst] = await Promise.all([
@@ -1819,7 +1819,7 @@ $('#lib-expand').onclick = () => toggleLib(false);
   setZoom(state.zoom || fitZoom(), false);
 
   await loadLib();
-  if (!lib.subjects.length) {                 // primera vez: asignatura de ejemplo
+  if (!lib.subjects.length) {                 // first time: sample subject
     const dir = await window.api.libNewSubject(say('Example'));
     await window.api.libNewTopic({ dir, name: say('01 Biomimetics'), text: window.EJEMPLO });
     state.openSubjects = [dir];
@@ -1829,5 +1829,5 @@ $('#lib-expand').onclick = () => toggleLib(false);
   if (state.lastFile && subjectOf(state.lastFile)) await openTopic(state.lastFile);
   else afterSwitch();
   pinBadge();
-  SERIE.refresh(pinState()); if (Date.now() - pinState().lastSync > WEEK) syncPinterest({ quiet: true });   // revisión semanal del tablero
+  SERIE.refresh(pinState()); if (Date.now() - pinState().lastSync > WEEK) syncPinterest({ quiet: true });   // weekly check of the board
 })();

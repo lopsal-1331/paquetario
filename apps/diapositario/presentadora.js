@@ -1,5 +1,5 @@
-/* Vista de presentadora: diapositiva actual, siguiente, notas y cronómetro.
-   Recibe el estado de la ventana principal y le devuelve órdenes (siguiente, anterior…). */
+/* Presenter view: current slide, next one, notes and timer.
+   Gets the state from the main window and sends back orders (next, previous…). */
 const $ = (s) => document.querySelector(s);
 const M = window.Motor;
 let st = null, deck = null, lastText = null, fits = [];
@@ -22,7 +22,7 @@ async function build() {
   const parsed = M.parse(st.text);
   const aspect = await M.loadAspects(parsed, imgURL, aspectCache);
   await Promise.all([parsed.meta['fuente-titulos'], parsed.meta['fuente-texto']].map((f) => document.fonts.load(`700 40px "${f}"`).catch(() => {})));
-  // ajuste de letra a tamaño real, igual que en la ventana principal
+  // font fitting at real size, as in the main window
   const meas = document.createElement('div');
   meas.style.cssText = `position:fixed;left:-20000px;top:0;visibility:hidden;${M.deckVars(parsed.meta)}`;
   meas.innerHTML = M.renderSlides(parsed, { img: imgURL, aspect }).join('');

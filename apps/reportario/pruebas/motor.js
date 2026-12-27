@@ -1,4 +1,4 @@
-// Pruebas del motor: node pruebas/motor.js
+// Tests of the engine: node pruebas/motor.js
 const ES = require('../es.js'); globalThis.say = (k) => ES[k] ?? k.split('¦')[0];   // the messages are checked in Spanish
 const M = require('../motor.js'), a = require('assert'); let n = 0;
 const t = (md, ...espera) => { const r = M.traducir(md, { claves: ['hart1968'], columnas: 1 }); for (const e of espera) { n++; if (e instanceof RegExp ? !e.test(r.tex) : !r.tex.includes(e)) { console.error('✗', JSON.stringify(md), '\n  esperaba', e, '\n  salió', r.tex); process.exitCode = 1; } } n++; if (r.tex.split('\n').length !== r.mapa.length) { console.error('✗ mapa', md); process.exitCode = 1; } return r; };
@@ -28,11 +28,11 @@ t('```python Suma\nx_1 = "a%"  # ñ\n```', 'language=Python,title={Suma}', 'x_1 
 t('\\begin{align}\nx &= 1\\\\\n\\end{align}\n\\vspace{1cm}\nHola \\textbf{100%}', '\\begin{align}\nx &= 1\\\\\n\\end{align}', '\\vspace{1cm}', '\\textbf{100\\%}');
 t('"hola" dijo', "``hola'' dijo"); t('a\n%% página %%\nb', '\\clearpage'); t('> cita', '\\begin{quote}\ncita\n\\end{quote}');
 a(M.traducir('hola 🙂').avisos.length === 1); a(M.traducir('$$\na').avisos.length === 1); a(M.traducir('@fig:no').avisos.length === 1);
-// tablas: ida y vuelta
+// tables: there and back
 const tb = M.leerTabla(['| a | b |', '|:-:|--:|', '| $\\|x\\|$ | `c|d` |']); a.deepStrictEqual(M.leerTabla(M.escribirTabla(tb)).filas[0], ['a', 'b']); a.strictEqual(tb.filas[1].length, 2, JSON.stringify(tb.filas));
-// datos: ida y vuelta
+// details: there and back
 const d = { titulo: 'Uno: dos "tres"', autores: 'A | 1; B' }; a.deepStrictEqual(M.leer(M.escribir(d, 'x\n')).meta, d); a.strictEqual(M.leer(M.escribir(d, 'x\n')).cuerpo, 'x\n');
-// .tex de verdad
+// a real .tex
 const hw = process.env.HW && require('fs').readFileSync(process.env.HW, 'utf8');
 if (hw) {
   let c = 0; for (const m of hw.matchAll(/\\begin\{tabularx?\}/g)) { const x = M.tabularEn(hw, m.index + 20); a(x, 'tabla ' + m.index); const id = (k) => Array.from({ length: k }, (_, i) => i); const y = M.tabularTex(hw, x, { filas: x.filas.map((f) => f.cel), al: x.cols.map((q) => q.t), de: id(x.filas.length), deCol: id(x.n) }); const nz = (z) => z.replace(/\s+/g, ''); a.strictEqual(nz(y), nz(hw)); c++; }

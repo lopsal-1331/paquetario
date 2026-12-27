@@ -1,13 +1,13 @@
-// Novelario — interfaz: estantería de novelas, libro abierto con páginas que se hacen solas, escribir con raya de diálogo
+// Novelario — interface: shelf of novels, open book with pages that make themselves, writing with dialogue dashes
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const M = window.Motor;
 
 let state = {};
 let lib = null;            // { root, tree }
-let nb = null;             // novela abierta: { file, name, dir, meta, body, cfg, caps, paginas }
-let cur = 0;               // página actual (índice en nb.paginas; -1 = interior de la tapa)
-let editing = null;        // { s, e } mientras el panel de escritura está abierto
+let nb = null;             // open novel: { file, name, dir, meta, body, cfg, caps, paginas }
+let cur = 0;               // current page (index in nb.paginas; -1 = inside of the cover)
+let editing = null;        // { s, e } while the writing panel is open
 let flipping = false;
 let sysFonts = [];
 const ratios = new Map(), loading = new Set();
@@ -17,7 +17,7 @@ const DIBUJOS = { marco: say('Frame'), liso: say('Plain'), bandas: say('Bands'),
 const LOMOS = { bandas: say('Gold bands'), filetes: say('Rules'), liso: say('Plain¦2'), tela: say('Cloth'), cuero: say('Leather') };
 
 /* ---------------------------------------------------------
-   Utilidades
+   Utilities
    --------------------------------------------------------- */
 const esc = M.esc;
 const tilde = (p) => String(p || '').replace(/^\/home\/[^/]+/, '~');
@@ -72,7 +72,7 @@ document.addEventListener('mousedown', (e) => {
 });
 
 /* ---------------------------------------------------------
-   Tapas y lomos
+   Covers and spines
    --------------------------------------------------------- */
 function portadaURL(meta, dir) {
   const p = meta.portada;
@@ -80,9 +80,9 @@ function portadaURL(meta, dir) {
   return api.fileURL(p.startsWith('/') ? p : `${dir}/${p}`);
 }
 const safeName = (n) => String(n || '').replace(/[\/\\:*?"<>|]/g, '').replace(/\s+/g, ' ').trim();
-// apellido(s) para el lomo: «Ana Pérez Gómez» → «Pérez Gómez»
+// surname(s) for the spine: «Ana Pérez Gómez» → «Pérez Gómez»
 const apellido = (a) => { const p = String(a || '').trim().split(/\s+/); return p.length > 1 ? p.slice(1).join(' ') : p[0] || ''; };
-// Letra de los títulos de las tapas a su medida: grande si es corto, más pequeña si es largo, sin partir palabras
+// Font of the cover titles made to measure: big if short, smaller if long, without cutting words
 function ajustarTitulos(root = document) {
   $$('.tapa .tapa-titulo', root).forEach((b) => {
     const tapa = b.closest('.tapa');
@@ -95,14 +95,14 @@ function ajustarTitulos(root = document) {
     for (b.style.fontSize = em + 'em'; !cabe() && em > 0.6; em -= 0.05) b.style.fontSize = em.toFixed(2) + 'em';
     if (b.scrollWidth > b.clientWidth + 1) b.classList.add('partir');
   });
-  // lomos: el título (en vertical, de abajo arriba) se encoge hasta que cabe; si el lomo es ancho, en dos líneas
+  // spines: the title (vertical, bottom to top) shrinks until it fits; if the spine is wide, in two lines
   $$('.lomo-libro', root).forEach((l) => {
     const t = $('.lomo-tit', l);
     if (!t || !l.offsetHeight) return;
     const cabe = () => t.scrollHeight <= t.clientHeight + 1 && t.scrollWidth <= t.clientWidth + 1;
     let px = Math.min(17, l.offsetWidth * 0.48);
     for (t.style.fontSize = px + 'px'; !cabe() && px > 7; px -= 0.5) t.style.fontSize = px + 'px';
-    const a = $('.lomo-autor', l);   // el apellido, entero: más pequeño si hace falta
+    const a = $('.lomo-autor', l);   // the surname, whole: smaller if needed
     if (a) for (let q = 10; a.scrollHeight > a.clientHeight + 1 && q > 6.5; q -= 0.5) a.style.fontSize = q + 'px';
   });
 }
@@ -132,7 +132,7 @@ function lomoHTML_(l) {
 }
 
 /* ---------------------------------------------------------
-   Estantería
+   Shelf
    --------------------------------------------------------- */
 function shelves() {
   const out = [];
@@ -215,7 +215,7 @@ $('#estantes').addEventListener('contextmenu', (e) => {
     if (b.dataset.a === 'del' && confirm(say('Move this novel to the trash?')) && await guard(() => api.libTrash(file))) loadLib();
   };
 });
-// El título va en «titulo:» y el archivo se llama igual (sin los signos que un archivo no admite)
+// The title goes in «titulo:» and the file has the same name (without the signs a file does not admit)
 async function renombrarNovela(file, name) {
   const txt = await guard(() => api.libRead(file));
   if (txt == null) return null;
@@ -252,7 +252,7 @@ $('#btn-estante').onclick = async () => {
 };
 $('#btn-root').onclick = async () => { if (await guard(() => api.libChooseRoot())) { state = await api.loadState(); loadLib(); } };
 
-/* ---------- Buscar en todas las novelas ---------- */
+/* ---------- Search in all the novels ---------- */
 const textCache = new Map();
 const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const runSearch = debounce(async () => {
@@ -284,10 +284,10 @@ $('#buscar').oninput = runSearch;
 $('#resultados').onclick = (e) => { const b = e.target.closest('.res'); if (b) openNotebook(b.dataset.file, { linea: +b.dataset.i }); };
 
 /* ---------------------------------------------------------
-   Nueva novela (y la misma ventana para terminar de importar una)
+   New novel (and the same dialog to finish importing one)
    --------------------------------------------------------- */
 const nueva = { tapa: TAPAS[0], 'tapa-dibujo': 'marco', lomo: 'bandas', tamano: 'novela', letra: 'EB Garamond' };
-let importada = null;   // { texto, de } si la ventana viene de «Importar…»
+let importada = null;   // { texto, de } if the dialog comes from «Import…»
 const paletaMeta = (p) => ({ 'color-papel': p.papel, tinta: p.tinta, titulos: p.titulos, acento: p.acento, tapa: p.tapa });
 function chips(el, options, value, onPick) {
   el.innerHTML = Object.entries(options).map(([k, v]) => `<button data-v="${esc(k)}" class="${k === value ? 'on' : ''}">${esc(typeof v === 'string' ? v : v.nombre)}</button>`).join('');
@@ -296,7 +296,7 @@ function chips(el, options, value, onPick) {
 function swatches(el, colors, value, onPick) {
   const has = colors.includes(String(value).toLowerCase());
   el.innerHTML = colors.map((c) => `<button data-v="${c}" style="background:${c}" class="${c === String(value).toLowerCase() ? 'on' : ''}" title="${c}"></button>`).join('') +
-    `<input type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(value) ? value : '#888888')}" title="Otro color" class="${has ? '' : 'on'}">`;
+    `<input type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(value) ? value : '#888888')}" title="${say('Another colour')}" class="${has ? '' : 'on'}">`;
   el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $$('button', el).forEach((x) => x.classList.toggle('on', x === b)); onPick(b.dataset.v); };
   $('input', el).oninput = (e) => { $$('button', el).forEach((x) => x.classList.remove('on')); onPick(e.target.value); };
 }
@@ -380,8 +380,8 @@ $('#n-crear').onclick = async () => {
   openNotebook(file);
 };
 
-/* ---------- Importar: Word, LaTeX, PDF o texto → una novela de la estantería ---------- */
-// Lo que llega de fuera se repasa: rayas de diálogo bien puestas, sin espacios dobles ni líneas en blanco de más
+/* ---------- Import: Word, LaTeX, PDF or text → a novel on the shelf ---------- */
+// What comes from outside is tidied up: dialogue dashes well placed, no double spaces or extra blank lines
 function pulirImportado(texto) {
   let code = false;
   return String(texto).split('\n').map((l) => {
@@ -407,7 +407,7 @@ $('#btn-importar').onclick = async () => {
 };
 
 /* ---------------------------------------------------------
-   Novela abierta
+   Open novel
    --------------------------------------------------------- */
 async function openNotebook(file, ir = {}) {
   const txt = await guard(() => api.libRead(file));
@@ -452,7 +452,7 @@ function updateCrumb() {
   c.innerHTML = `${rel ? esc(rel.replace(/\//g, ' / ')) + ' / ' : ''}<b>${esc(nb.name)}</b>${nb.meta.autor ? ' · ' + esc(nb.meta.autor) : ''}`;
 }
 
-/* ---------- Guardar ---------- */
+/* ---------- Save ---------- */
 let saveT = null;
 function scheduleSave() { $('#crumb').classList.add('dirty'); clearTimeout(saveT); saveT = setTimeout(saveNow, 700); }
 async function saveNow() {
@@ -463,7 +463,7 @@ async function saveNow() {
 }
 window.addEventListener('beforeunload', () => { if (saveT && nb) api.libWrite({ file: nb.file, text: M.serialize(nb.meta, nb.body) }); });
 
-/* ---------- Imágenes ---------- */
+/* ---------- Images ---------- */
 function imgURL(src) {
   if (/^(file:|data:|blob:)/.test(src)) return src;
   if (src.startsWith('/')) return api.fileURL(src);
@@ -484,13 +484,13 @@ function imgRatio(url) {
 }
 
 /* ---------------------------------------------------------
-   Páginas que se hacen solas
-   Cada capítulo se maqueta como un texto corrido en columnas del tamaño exacto de la página (CSS multicolumna):
-   el navegador parte los párrafos, respeta viudas y huérfanas, y cada columna es una página. Se mide una vez
-   (en #medir) y se guarda; para ver la página k se pone el mismo texto desplazado k columnas.
+   Pages that make themselves
+   Each chapter is laid out as running text in columns of the exact size of the page (CSS multi-column):
+   the browser breaks the paragraphs, respects widows and orphans, and each column is a page. It is measured once
+   (in #medir) and kept; to see page k, the same text is shown moved k columns.
    --------------------------------------------------------- */
-const GAP = 60;               // espacio entre columnas (no se ve: cada página recorta la suya)
-const PADX = 8, PADY = 6;     // margen de recorte, para no cortar los rasgos de las letras
+const GAP = 60;               // space between columns (not seen: each page clips its own)
+const PADX = 8, PADY = 6;     // clipping margin, so as not to cut the strokes of the letters
 let pagCache = new Map(), fontsVersion = 0;
 function clasesHoja() {
   const c = nb.cfg;
@@ -560,7 +560,7 @@ function capDeLinea(line) {
   if (k < 0) k = line < (nb.caps[0]?.l0 ?? 0) ? 0 : nb.caps.length - 1;
   return k;
 }
-// Página donde cae una línea (y, si se da la posición, el trozo del párrafo donde está el cursor)
+// Page where a line falls (and, if the position is given, the piece of the paragraph where the cursor is)
 function paginaDeLinea(line, pos = null) {
   if (!nb.caps.length) return 0;
   const cap = nb.caps[capDeLinea(line)];
@@ -578,7 +578,7 @@ function paginaDeLinea(line, pos = null) {
   return Math.min(cap.p0 + col, cap.p0 + cap.np - 1);
 }
 
-/* ---------- Pliego (dos páginas) o una página ---------- */
+/* ---------- Spread (two pages) or one page ---------- */
 let autoDoble = true;
 const doble = () => { const v = state.vista || 'auto'; return v === 'auto' ? autoDoble : v === 'doble'; };
 const zoomF = () => state.zoom || 1;
@@ -601,13 +601,13 @@ function recomputeVista() {
   if (nb && (state.vista || 'auto') === 'auto') { renderSpread(); return true; }
   return false;
 }
-// En doble página: la 1.ª página va a la derecha (a la izquierda, el interior de la tapa), como un libro de verdad
+// In double page: the 1st page goes on the right (on the left, the inside of the cover), as in a real book
 function spreadOf(i) { if (!doble()) return [i]; const k = Math.floor((i + 1) / 2); return [2 * k - 1, 2 * k]; }
 function sideOf(i) { return doble() && Math.abs(i % 2) === 1 ? 'izq' : 'der'; }
 function pageHTML(i, lado, imprimir = false) {
   const c = nb.cfg, PW = c.PW, PH = c.PH;
   const box = `width:${PW}px;height:${imprimir ? PH - 1 : PH}px`;
-  if (i < 0) {   // interior de la tapa
+  if (i < 0) {   // inside of the cover
     return `<div class="hoja contratapa lado-izq" style="${box};background:color-mix(in oklab, var(--tapa) 82%, #000)">` +
       `<div class="exlibris"><small>Ex libris</small><b lang="${LANG}">${esc(nb.name)}</b></div></div>`;
   }
@@ -711,7 +711,7 @@ $('#mesa').addEventListener('wheel', (e) => {
   });
 }, { passive: false });
 window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
-// Sin Ctrl, la rueda pasa páginas (si el libro cabe entero en la ventana)
+// Without Ctrl, the wheel turns pages (if the whole book fits in the window)
 let ruedaPag = 0, ruedaT = 0;
 $('#mesa').addEventListener('wheel', (e) => {
   if (e.ctrlKey || !nb || desborda() || flipping) return;
@@ -737,7 +737,7 @@ function updateBar() {
 }
 $('#salto').oninput = (e) => { cur = +e.target.value; renderSpread(); };
 
-/* ---------- Contador de palabras y objetivo del día ---------- */
+/* ---------- Word counter and goal of the day ---------- */
 function diarioInicio() {
   const d = (state.diario ||= {});
   if (d.fecha !== hoy()) { d.fecha = hoy(); d.base = {}; }
@@ -763,7 +763,7 @@ function pintarContador() {
     (obj ? ` / ${miles(obj)} <span class="barra"><i style="width:${(pct * 100).toFixed(0)}%"></i></span>${pct >= 1 ? ' ✓' : ''}` : '');
 }
 
-/* ---------- Pasar páginas ---------- */
+/* ---------- Turning pages ---------- */
 async function go(target, animate = true) {
   if (!nb || flipping) return;
   const n = nb.paginas.length;
@@ -832,7 +832,7 @@ $('#btn-vista').onclick = () => {
   setStatus({ auto: say('Automatic view: two pages if they fit well, one if the window is narrow or you zoom in.'), doble: say('Always two pages.'), una: say('Always one page.') }[state.vista]);
 };
 
-/* ---------- Pulsar en la hoja ---------- */
+/* ---------- Click on the sheet ---------- */
 let espacio = false, pan = null;
 const desborda = () => { const m = $('#mesa'); return m.scrollWidth > m.clientWidth + 2 || m.scrollHeight > m.clientHeight + 2; };
 window.addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && !/TEXTAREA|INPUT|SELECT/.test(document.activeElement?.tagName)) { espacio = true; $('#mesa').classList.add('mano'); e.preventDefault(); } });
@@ -867,8 +867,8 @@ window.addEventListener('mouseup', () => {
 });
 $('#mesa').addEventListener('auxclick', (e) => { if (e.button === 1) e.preventDefault(); });
 
-// Del sitio pulsado en la página al sitio en el texto: la línea (data-l) y, dentro, la letra exacta
-// (se cuentan solo letras y cifras, que son iguales en el texto y en la página)
+// From the place clicked in the page to the place in the text: the line (data-l) and, inside it, the exact letter
+// (only letters and digits are counted, which are the same in the text and in the page)
 function posDesdeClick(e, i) {
   const pg = nb.paginas[i];
   if (!pg || pg.t !== 'cap') return null;
@@ -908,7 +908,7 @@ function pulsarHoja(e) {
   if (pg.t !== 'cap') { e.preventDefault(); if (pg.t === 'portadilla' || pg.t === 'dedicatoria' || pg.t === 'creditos') $('#btn-ajustes').click(); return; }
   const t = e.target.closest('.tarea');
   if (t) { e.preventDefault(); toggleTask(nb.caps[pg.c].l0 + +t.dataset.l); return; }
-  if (e.target.closest('.foto')) return;   // la foto abre su control de tamaño
+  if (e.target.closest('.foto')) return;   // the photo opens its size control
   e.preventDefault();
   cur = i;
   const pos = posDesdeClick(e, i);
@@ -917,7 +917,7 @@ function pulsarHoja(e) {
 $('#libro').addEventListener('mousedown', pulsarHoja);
 $('#mesa').addEventListener('mousedown', (e) => { if (!e.target.closest('.slot') && !e.target.closest('.pasar')) commitEdit(); });
 
-// sel: posiciones en la novela entera (no en el panel)
+// sel: positions in the whole novel (not in the panel)
 function setBody(v, sel = null) {
   const [a, b] = sel || (editing ? selAbs() : [0, 0]);
   nb.body = v;
@@ -930,11 +930,11 @@ function toggleTask(l) {
   setBody(lines.join('\n'));
 }
 
-/* ---------- Escribir: el panel tiene solo el capítulo en curso; las páginas se rehacen mientras escribes ----------
-   editing.off = dónde empieza el capítulo en la novela; editing.fin = cuántos caracteres de novela quedan detrás.
-   nb.body es siempre la novela entera (cabeza + panel + cola); editing.s/e son posiciones en la novela entera. */
+/* ---------- Writing: the panel has only the current chapter; pages are remade while you write ----------
+   editing.off = where the chapter starts in the novel; editing.fin = how many characters of the novel are left after it.
+   nb.body is always the whole novel (head + panel + tail); editing.s/e are positions in the whole novel. */
 const edTA = () => $('#panel-ta');
-// el capítulo que contiene pos: [inicio, fin) en la novela (desde su «# » hasta el siguiente)
+// the chapter that contains pos: [start, end) in the novel (from its «# » to the next one)
 function limitesCap(body, pos) {
   const ini = [...new Set([0, ...M.capitulos(body).map((c) => posDeLinea(body, c.l0))])].sort((x, y) => x - y);
   let a = 0, b = body.length;
@@ -949,7 +949,7 @@ function ponerVentana(pos) {
   if (ta.value !== t) { ta.value = t; ta.scrollTop = 0; }
 }
 const selAbs = () => { const ta = edTA(); return [editing.off + ta.selectionStart, editing.off + ta.selectionEnd]; };
-// pone el cursor en la novela entera; si cae en otro capítulo, el panel pasa a ese capítulo
+// puts the cursor in the whole novel; if it falls in another chapter, the panel changes to that chapter
 function ponerSel(a, b = a) {
   const ta = edTA();
   if (a < editing.off || b > editing.off + ta.value.length) ponerVentana(a);
@@ -975,7 +975,7 @@ function startEdit(pos, desdeHoja = false) {
   if (!desdeHoja) { const p = paginaDeLinea(lineaDePos(nb.body, pos), pos); if (!spreadOf(cur).includes(p)) cur = p; }
   renderSpread();
 }
-// que se vea la línea del cursor en el editor (medida con un espejo del cuadro de texto)
+// make the line of the cursor visible in the editor (measured with a mirror of the text box)
 function centrarEditor(ta, pos) {
   const esp = (centrarEditor.m ||= Object.assign(document.createElement('div'), { className: 'espejo-ta' }));
   if (!esp.isConnected) document.body.append(esp);
@@ -992,7 +992,7 @@ function commitEdit(render = true) {
   $('#panel').classList.add('hidden');
   if (render) { recomputeVista(); renderSpread(); }
 }
-function soltarHoja() { /* con el panel, los menús de estilo no cierran la escritura */ }
+function soltarHoja() { /* with the panel, the style menus do not close the writing */ }
 
 let liveT = 0, liveCoste = 0;
 function liveRender() {
@@ -1006,7 +1006,7 @@ function liveRender() {
     renderSpread();
     liveCoste = performance.now() - t0;
   };
-  // capítulos muy largos: se espera a una pausa al teclear
+  // very long chapters: wait for a pause in the typing
   if (liveCoste > 45) liveT = setTimeout(hacer, 160); else liveT = requestAnimationFrame(hacer);
 }
 function marcarCursor(seguir = true) {
@@ -1055,10 +1055,10 @@ function seguirCursor(el) {
   $('#panel-cerrar').onclick = () => commitEdit();
 }
 
-/* ---------- Rayas de diálogo al escribir ----------
-   «-» al empezar la línea → «—»; « -» (con espacio delante) abre un inciso → «—» pegada a lo que sigue (el espacio
-   que se teclee justo después no se pone); el siguiente «-» lo cierra pegada a la palabra de antes. Entre letras se
-   queda el guion. Retroceso justo después lo vuelve guion. «—» + «-» = «--» (para escribir --- y cambiar de escena). */
+/* ---------- Dialogue dashes while writing ----------
+   «-» at the start of the line → «—»; « -» (with a space before) opens an aside → «—» joined to what follows (a space
+   typed right after is not written); the next «-» closes it joined to the word before. Between letters the
+   hyphen stays. Backspace right after turns it into a hyphen. «—» + «-» = «--» (to write --- and change scene). */
 const rayasActivas = () => state.rayas !== false;
 let ultimaRaya = null;   // { pos, abre, quitado }
 function enCodigo(v, s) {
@@ -1083,20 +1083,20 @@ function autoRaya(e, ta, v, s, en, set) {
   const ls = v.lastIndexOf('\n', s - 1) + 1, antes = v.slice(ls, s);
   if (/^\s*(\||%%|!\[|:::|```)/.test(antes)) return false;
   const pon = (a, txt, info) => { e.preventDefault(); teclear(ta, a, s, txt, set); ultimaRaya = info; return true; };
-  if (/^\s*$/.test(antes)) return pon(s, '—', { pos: s, abre: true });                         // empieza un diálogo
+  if (/^\s*$/.test(antes)) return pon(s, '—', { pos: s, abre: true });                         // starts a dialogue
   if (/^\s*—$/.test(antes)) { e.preventDefault(); teclear(ta, s - 1, s, '--', set); return true; }   // ---
   const prev = v[s - 1];
   if (prev === '-' || prev === '<' || /\d/.test(prev)) return false;
   const abiertas = (antes.replace(/^\s*—/, '').match(/—/g) || []).length % 2 === 1;
-  if (abiertas) {   // cierra el inciso, pegada a la palabra
+  if (abiertas) {   // closes the aside, joined to the word
     let a = s;
     while (a > ls && /[ \t]/.test(v[a - 1])) a--;
     return pon(a, '—', { pos: a, abre: false, quitado: v.slice(a, s) });
   }
-  if (/\s/.test(prev)) return pon(s, '—', { pos: s, abre: true });   // abre un inciso
+  if (/\s/.test(prev)) return pon(s, '—', { pos: s, abre: true });   // opens an aside
   return false;
 }
-// " → « o » según lo que haya delante (si está activado en ⚙ Libro)
+// " → « or » depending on what comes before (if turned on in ⚙ Book)
 function autoComillas(e, ta, v, s, en, set) {
   if (!state.comillas || e.key !== '"' || e.ctrlKey || e.altKey || enMate(v, s) || enCodigo(v, s)) return false;
   e.preventDefault();
@@ -1125,7 +1125,7 @@ function editorKeys(e) {
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); commitEdit(); return; }
   if (deshacerCorr(e, ta, v, s, en)) return;
   if (autoNombre(e, ta, v, s, en)) return editorKeys(e);
-  if (autoCorregir(e, ta, v, s, en)) return editorKeys(e);   // corregida la palabra, la tecla sigue su camino
+  if (autoCorregir(e, ta, v, s, en)) return editorKeys(e);   // once the word is corrected, the key goes its way
   if (autoRaya(e, ta, v, s, en, set)) return;
   if (deshacerMayus(e, ta, v, s, en, set)) return;
   if (autoComillas(e, ta, v, s, en, set)) return;
@@ -1188,7 +1188,7 @@ function editorKeys(e) {
     set(v.slice(0, a) + joined + v.slice(b), Math.max(a, s + delta0), en + (joined.length - (b - a)));
     return;
   }
-  if (e.key === 'Enter' && !e.shiftKey && s === en) {   // las listas (con * o número) y las cartas siguen solas; los diálogos no
+  if (e.key === 'Enter' && !e.shiftKey && s === en) {   // lists (with * or a number) and letters go on by themselves; dialogues do not
     const a = v.lastIndexOf('\n', s - 1) + 1;
     const line = v.slice(a, s);
     const m = line.match(/^(\s*)((?:[*•]\s+)?\[[ xX]\]\s+|[*•]\s+|(\d+)([.)])\s+|>\s?|!!\s)(.*)$/);
@@ -1203,7 +1203,7 @@ function editorKeys(e) {
   }
 }
 
-/* ---------- Fotos: botón, arrastrar y pegar (van donde está el cursor, o al principio de la página que ves) ---------- */
+/* ---------- Photos: button, drag and paste (they go at the cursor, or at the start of the page in view) ---------- */
 function lineaDePagina(i) {
   const pg = nb.paginas[i];
   if (!pg || pg.t !== 'cap') return nb.caps[0] ? nb.caps[0].l0 + 1 : 0;
@@ -1270,7 +1270,7 @@ $('#libro').addEventListener('drop', async (e) => {
   insertImages(paths, i);
 });
 
-/* ---------- Capítulos: nuevo, mover, borrar ---------- */
+/* ---------- Chapters: new, move, delete ---------- */
 function nuevoCapitulo(alFinal = false) {
   const nombre = say('Title of the chapter');
   if (editing && !alFinal) {
@@ -1328,7 +1328,7 @@ $('#pop-mas').onclick = (e) => {
   }
 };
 
-/* ---------- Índice: capítulos, apartados, páginas y palabras ---------- */
+/* ---------- Contents: chapters, sections, pages and words ---------- */
 $('#btn-indice').onclick = (e) => {
   const pop = $('#pop-indice');
   const c = nb.cfg;
@@ -1351,7 +1351,7 @@ $('#btn-indice').onclick = (e) => {
 };
 $('#btn-ayuda').onclick = (e) => openPop($('#pop-ayuda'), e.currentTarget);
 
-/* ---------- Ajustes del libro ---------- */
+/* ---------- Settings of the book ---------- */
 async function setMeta(k, v) {
   if (k === 'letra' || k === 'letra-titulos') await ensureFont(v);
   if (v === '' || v == null) delete nb.meta[k]; else nb.meta[k] = v;
@@ -1406,7 +1406,7 @@ $('#a-foto').onclick = async () => {
 $('#a-foto-quitar').onclick = () => { delete nb.meta.portada; setMeta('etiqueta', nb.meta.etiqueta || 'si'); $('#a-foto-quitar').classList.add('hidden'); };
 $('#a-carpeta').onclick = () => api.openPath(nb.dir);
 
-/* ---------- Barra de estilo ---------- */
+/* ---------- Style bar ---------- */
 function syncEstilo() {
   if (!nb) return;
   const c = nb.cfg;
@@ -1437,8 +1437,8 @@ rangoMeta('#e-escala', 'escala-letra'); rangoMeta('#e-inter', 'interlineado'); r
 rangoMeta('#e-tablas', 'escala-tablas'); rangoMeta('#e-formulas', 'escala-formulas');
 
 
-/* ---------- Paletas ---------- */
-// OKLCH → #hex (para generar paletas armoniosas con contraste)
+/* ---------- Palettes ---------- */
+// OKLCH → #hex (to generate harmonious palettes with contrast)
 function oklch(L, C, h) {
   const a = C * Math.cos(h * Math.PI / 180), b = C * Math.sin(h * Math.PI / 180);
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s2 = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
@@ -1522,7 +1522,7 @@ $('#pop-paletas').addEventListener('click', async (e) => {
   renderPaletas();
 });
 
-/* ---------- Pinterest: tu tablero de paletas → paletas de libro ---------- */
+/* ---------- Pinterest: your board of palettes → book palettes ---------- */
 const PIN_BOARD = '';
 const SEMANA = 7 * 24 * 3600 * 1000;
 const pinState = () => (state.pinterest ||= { board: PIN_BOARD, lastSync: 0, items: SERIE.items() });
@@ -1542,7 +1542,7 @@ function rgbToOklab(r, g, b) {
 }
 const labToLch = ([L, a, b]) => ({ L, C: Math.hypot(a, b), H: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 });
 const hexToLch = (h) => labToLch(rgbToOklab(...[1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16))));
-// Colores dominantes de una imagen (k-means en OKLab), con su peso
+// Dominant colours of an image (k-means in OKLab), with their weight
 function imagePalette(img, k = 7) {
   const S = 90, sc = Math.min(1, S / Math.max(img.width, img.height));
   const cv = document.createElement('canvas');
@@ -1578,7 +1578,7 @@ function imagePalette(img, k = 7) {
   });
   return out.sort((a, b) => b.w - a.w);
 }
-// De los colores del pin a paletas de libreta: una clara siempre y otra oscura si el pin es oscuro
+// From the colours of the pin to notebook palettes: always a light one, and a dark one if the pin is dark
 function paletasDePin(cols) {
   if (!cols.length) return [];
   const cl = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1604,7 +1604,7 @@ function paletasDePin(cols) {
 const loadImg = (s) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = s; });
 async function pinFromItem(it) {
   const img = await loadImg(it.data);
-  // si la descripción del pin trae los #hex, mandan esos
+  // if the description of the pin has the #hex, those rule
   const hexes = [...new Set((it.title.match(/#[0-9a-f]{6}\b/gi) || []).map((h) => h.toLowerCase()))];
   const cols = hexes.length >= 3 ? hexes.map((h) => ({ w: 1 / hexes.length, ...hexToLch(h) })) : imagePalette(img);
   const cv = document.createElement('canvas'), sc = 120 / img.height;
@@ -1625,7 +1625,7 @@ async function syncPinterest({ quiet = false } = {}) {
   try {
     const { items } = await api.pinFetch({ board: ps.board, known: ps.items.map((x) => x.guid) });
     const nuevos = [];
-    for (const it of items) { try { const p = await pinFromItem(it); if (p.paletas.length) nuevos.push(p); } catch { /* imagen ilegible */ } }
+    for (const it of items) { try { const p = await pinFromItem(it); if (p.paletas.length) nuevos.push(p); } catch { /* unreadable image */ } }
     ps.items = [...nuevos, ...ps.items];
     ps.lastSync = Date.now();
     persist();
@@ -1640,7 +1640,7 @@ async function syncPinterest({ quiet = false } = {}) {
 }
 $('#btn-paletas').onclick = (e) => {
   soltarHoja(); renderPaletas();
-  if (openPop($('#pop-paletas'), e.currentTarget)) {   // al verlas, dejan de ser «nuevas»
+  if (openPop($('#pop-paletas'), e.currentTarget)) {   // once seen, they stop being «new»
     const ps = pinState();
     if (ps.items.some((x) => x.nuevo)) { ps.items.forEach((x) => (x.nuevo = false)); persist(); setTimeout(pinBadge, 1500); }
   }
@@ -1657,7 +1657,7 @@ function openFontPicker(anchor, current, onPick, tab = null, anchorPop = null) {
   renderFontList();
   $('#letras-buscar').focus();
 }
-// La muestra de cada fuente se pinta solo cuando su fila se ve: así el scroll va fluido aunque haya cientos
+// The sample of each font is painted only when its row is seen: so scrolling is smooth even with hundreds
 const fontObs = new IntersectionObserver((ents) => {
   for (const e of ents) if (e.isIntersecting) { const m = $('.muestra', e.target); m.style.fontFamily = `'${e.target.dataset.f}', "EB Garamond"`; fontObs.unobserve(e.target); }
 }, { root: $('#letras-lista'), rootMargin: '120px' });
@@ -1686,8 +1686,8 @@ $('#letras-lista').onclick = (e) => {
   fontPick.onPick(b.dataset.f);
 };
 
-/* ---------- Tabla: elegir filas × columnas ---------- */
-const TR = 8, TC = 10;   // tamaño de la rejilla (para más, los números)
+/* ---------- Table: choose rows × columns ---------- */
+const TR = 8, TC = 10;   // size of the grid (for more, the numbers)
 function marcarRejilla(f, c) {
   const cab = $('#tabla-cab').checked;
   $$('#tabla-rejilla i').forEach((el) => {
@@ -1724,19 +1724,19 @@ $('#tabla-ok').onclick = () => {
     lines.push(fila(Array.from({ length: c }, (_, k) => `Col ${k + 1}`)));
     lines.push(fila(Array.from({ length: c }, () => '---')));
   }
-  // sin cabecera, la tabla necesita al menos una fila de texto; las celdas vacías llevan un espacio
+  // without a header, the table needs at least one row of text; empty cells have a space
   for (let r = 0; r < (cab ? f - 1 : f); r++) lines.push(fila(Array.from({ length: c }, () => ' ')));
   if (!cab && !lines.length) lines.push(fila(Array.from({ length: c }, () => ' ')));
   closePops();
-  insertSnippet(lines.join('\n'), false, cab ? [2, 7] : [2, 2]);   // queda seleccionado «Col 1» para escribir encima
+  insertSnippet(lines.join('\n'), false, cab ? [2, 7] : [2, 2]);   // «Col 1» stays selected to write over it
 };
 
-/* ---------- Modo claro / oscuro ---------- */
+/* ---------- Light / dark mode ---------- */
 function applyTheme(t) { document.documentElement.dataset.theme = t; $('#theme-btn').textContent = t === 'light' ? '☀' : '☾'; }
 function toggleTheme() { state.theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; applyTheme(state.theme); persist(); }
 $('#theme-btn').onclick = toggleTheme;
 
-/* ---------- Tamaño de letra del editor: Ctrl + rueda sobre el texto ---------- */
+/* ---------- Font size of the editor: Ctrl + wheel over the text ---------- */
 function setEditorFs(px) {
   state.editorFs = Math.max(10, Math.min(28, Math.round(px)));
   document.documentElement.style.setProperty('--ed-fs', state.editorFs + 'px');
@@ -1749,7 +1749,7 @@ $('#panel-ta').addEventListener('wheel', (e) => {
   setEditorFs((state.editorFs || 16) + (e.deltaY < 0 ? 1 : -1));
 }, { passive: false });
 
-/* ---------- Ancho del editor: arrastrar su borde izquierdo ---------- */
+/* ---------- Width of the editor: drag its left edge ---------- */
 function setPanelW(px, guardar = true) {
   const w = Math.round(Math.max(260, Math.min(window.innerWidth * 0.7, px)));
   document.documentElement.style.setProperty('--panel-w', w + 'px');
@@ -1769,23 +1769,23 @@ $('#panel-tirador').addEventListener('mousedown', (e) => {
 });
 $('#panel-tirador').addEventListener('dblclick', () => setPanelW(400));
 
-/* ---------- Autocompletado de pares y fórmulas (como en Obsidian) ---------- */
-// ¿El cursor está dentro de una fórmula? ($…$ en la línea, o entre líneas $$ … $$)
-/* ---------- Mayúscula automática al empezar frase (como en Word) ----------
-   Al empezar una línea (tras «# », «- », «1. », «> », «:::ejercicio »…) o tras . ! ? … y un espacio, la primera
-   letra va en mayúscula. No en código, fórmulas, directivas (%% { |) ni tras abreviaturas (etc., p. ej., pág.).
-   Ctrl+Z justo después la vuelve a minúscula. Se quita en ⚙ Libro (vale para todas). */
+/* ---------- Autocompletion of pairs and formulas (as in Obsidian) ---------- */
+// Is the cursor inside a formula? ($…$ in the line, or between lines $$ … $$)
+/* ---------- Automatic capital at the start of a sentence (as in Word) ----------
+   At the start of a line (after «# », «- », «1. », «> », «:::ejercicio »…) or after . ! ? … and a space, the first
+   letter is a capital. Not in code, formulas, directives (%% { |) or after abbreviations (etc., p. ej., pág.).
+   Ctrl+Z right after puts it back in lower case. Turned off in ⚙ Book (for all of them). */
 const ABREVIATURAS = new Set(['etc', 'eg', 'ie', 'mr', 'mrs', 'ms', 'ej', 'p', 'pág', 'págs', 'pag', 'fig', 'figs', 'núm', 'num', 'nº', 'aprox', 'vs', 'sr', 'sra', 'srta', 'dr', 'dra', 'prof', 'cap', 'vol', 'art', 'ed', 'cf', 'ss', 'pp', 'min', 'máx', 'max', 'mín', 'apdo', 'avda', 'eq', 'ec', 'obs', 'tel', 'ud', 'uds', 'izq', 'dcha', 'approx', 'resp', 'sig', 'sigs', 'tb', 'tmb', 'vid', 'op', 'cit', 'id', 'ib', 'ibid', 'al']);
 const mayusActiva = () => state.mayusculas !== false;
-let ultimaMayus = null;   // { ta, pos, letra } de la última mayúscula puesta sola
-// escribe como si se tecleara (así no se pierde el historial de Ctrl+Z del cuadro de texto)
+let ultimaMayus = null;   // { ta, pos, letra } of the last automatic capital
+// writes as if it were typed (so the Ctrl+Z history of the text box is not lost)
 function teclear(ta, a, b, txt, set) {
   ta.setSelectionRange(a, b);
   if (!document.execCommand('insertText', false, txt)) set(ta.value.slice(0, a) + txt + ta.value.slice(b), a + txt.length);
 }
 function autoMayus(e, ta, v, s, en, set) {
   if (!mayusActiva() || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || !/^\p{Ll}$/u.test(e.key)) return false;
-  if (e.key.toUpperCase() === e.key) return false;   // letras sin mayúscula (ß…)
+  if (e.key.toUpperCase() === e.key) return false;   // letters without a capital (ß…)
   if (!debeMayus(v, s)) return false;
   e.preventDefault();
   teclear(ta, s, en, e.key.toUpperCase(), set);
@@ -1808,26 +1808,26 @@ function deshacerMayus(e, ta, v, s, en, set) {
 function debeMayus(v, s) {
   if (enMate(v, s)) return false;
   const ls = v.lastIndexOf('\n', s - 1) + 1;
-  // dentro de un bloque ``` de código
+  // inside a ``` block of code
   let codigo = false;
   for (const l of v.slice(0, ls).split('\n')) if (/^\s*(```|~~~)/.test(l)) codigo = !codigo;
   if (codigo) return false;
   const linea = v.slice(ls, s);
-  if (/^\s*(%%|\{|\||```|~~~|!\[|<)/.test(linea)) return false;   // directivas, tablas, fotos, html
-  if ((linea.match(/`/g) || []).length % 2) return false;            // `código en línea`
+  if (/^\s*(%%|\{|\||```|~~~|!\[|<)/.test(linea)) return false;   // directives, tables, photos, html
+  if ((linea.match(/`/g) || []).length % 2) return false;            // `inline code`
   if (/(https?:\/\/|www\.)\S*$/.test(linea)) return false;
-  const antes = linea.replace(/[¿¡"'«“‘(\[*_=]+$/, '');                  // ¿, ¡, comillas, **, ==… al abrir
-  // empieza la línea (con su marca de título, lista, casilla, cita o bloque delante)
+  const antes = linea.replace(/[¿¡"'«“‘(\[*_=]+$/, '');                  // ¿, ¡, quotes, **, ==… when they open
+  // starts the line (with its title, list, checkbox, quote or block mark before)
   if (/^\s*(>\s*)*(#{1,6}\s+|—\s*|[-*+•]\s+(\[[ xX]\]\s+)?|\[[ xX]\]\s+|\d+[.)]\s+|[a-z][.)]\s+|:::[a-zñ]+\+?\s+)?$/.test(antes)) {
     return true;
   }
-  // tras . ! ? … (y quizá comillas o paréntesis de cierre) y un espacio
+  // after . ! ? … (and maybe closing quotes or brackets) and a space
   const m = antes.match(/(\S*?)([.!?…]+)["'»”’)\]*_=]*\s+$/);
   if (!m) return false;
   if (m[2] === '.') {
     const pal = m[1].replace(/^[¿¡"'«“(\[*_]+/, '').toLowerCase();
     if (ABREVIATURAS.has(pal) || ABREVIATURAS.has(pal.replace(/\./g, ''))) return false;
-    if (/^\p{L}$/u.test(pal) || /^(\p{L}\.)+\p{L}?$/u.test(pal)) return false;   // iniciales: J. R. R., p.ej.
+    if (/^\p{L}$/u.test(pal) || /^(\p{L}\.)+\p{L}?$/u.test(pal)) return false;   // initials: J. R. R., p.ej.
   }
   return true;
 }
@@ -1837,35 +1837,35 @@ function enMate(v, s) {
   for (const l of v.slice(0, ls).split('\n')) if (/^\s*\$\$\s*$/.test(l)) bloque = !bloque;
   if (bloque) return true;
   const antes = v.slice(ls, s).replace(/\\\$/g, '');
-  if (/^\s*\$\$/.test(antes)) return (antes.match(/\$\$/g) || []).length % 2 === 1;   // $$ … $$ en una línea
+  if (/^\s*\$\$/.test(antes)) return (antes.match(/\$\$/g) || []).length % 2 === 1;   // $$ … $$ in one line
   return (antes.replace(/\$\$/g, '').match(/\$/g) || []).length % 2 === 1;
 }
 const PARES = { '(': ')', '[': ']', '{': '}' };
 const CIERRES = new Set([')', ']', '}']);
-// comandos que se completan con sus llaves en cuanto se terminan de escribir (o con Tab)
+// commands completed with their braces as soon as they are written (or with Tab)
 const COMANDOS_MATE = {
   frac: '{}{}', dfrac: '{}{}', tfrac: '{}{}', binom: '{}{}', sqrt: '{}', vec: '{}', hat: '{}', bar: '{}', tilde: '{}', dot: '{}', ddot: '{}',
   overline: '{}', underline: '{}', overbrace: '{}', underbrace: '{}', mathbf: '{}', mathrm: '{}', mathcal: '{}', mathbb: '{}',
   boldsymbol: '{}', text: '{}', textbf: '{}', textit: '{}', operatorname: '{}', underset: '{}{}', overset: '{}{}', cancel: '{}', boxed: '{}',
 };
-const SOLO_CON_TAB = new Set(['text', 'bar', 'dot']);   // son el principio de otro comando
+const SOLO_CON_TAB = new Set(['text', 'bar', 'dot']);   // they are the beginning of another command
 function autoPares(e, ta, v, s, en, set) {
   if (e.ctrlKey || e.altKey || e.metaKey) return false;
   const sel = v.slice(s, en), sig = v[s] || '', ant = v[s - 1] || '';
   const mate = enMate(v, s);
   const hecho = (val, a, b = a) => { e.preventDefault(); set(val, a, b); return true; };
-  // sin, cos, alpha… dentro de una fórmula → \sin, \cos, \alpha
+  // sin, cos, alpha… inside a formula → \sin, \cos, \alpha
   if (mate && !sel && (e.key.length === 1 || e.key === 'Tab') && !enTexto(v, s)) {
     const letra = /^[a-zA-Z]$/.test(e.key);
     const pal = (v.slice(0, s) + (letra ? e.key : '')).match(/(^|[^a-zA-Z\\])([a-zA-Z]+)$/);
     if (pal && MATE_PALABRAS.has(pal[2])) {
       const ini = s + (letra ? 1 : 0) - pal[2].length;
-      const llaves = COMANDOS_MATE[pal[2]] || '';   // \text, \frac… llevan sus llaves
-      if (letra && !/[a-zA-Z]/.test(sig) && MATE_YA.has(pal[2])) {   // completa al escribir la última letra
+      const llaves = COMANDOS_MATE[pal[2]] || '';   // \text, \frac… have their braces
+      if (letra && !/[a-zA-Z]/.test(sig) && MATE_YA.has(pal[2])) {   // completes when the last letter is written
         return hecho(v.slice(0, ini) + '\\' + v.slice(ini, s) + e.key + llaves + v.slice(s), s + 2 + (llaves ? 1 : 0));
       }
-      if (!letra) {   // al terminar la palabra (espacio, paréntesis, ^, Tab…)
-        if (llaves && /^( |Tab|\{)$/.test(e.key) && sig !== '{') {   // text + espacio / { / Tab → \text{|}
+      if (!letra) {   // when the word ends (space, bracket, ^, Tab…)
+        if (llaves && /^( |Tab|\{)$/.test(e.key) && sig !== '{') {   // text + space / { / Tab → \text{|}
           return hecho(v.slice(0, ini) + '\\' + v.slice(ini, s) + llaves + v.slice(s), s + 2);
         }
         set(v.slice(0, ini) + '\\' + v.slice(ini), s + 1);
@@ -1874,13 +1874,13 @@ function autoPares(e, ta, v, s, en, set) {
       }
     }
   }
-  // Backspace entre un par vacío: borra los dos
+  // Backspace in an empty pair: deletes both
   if (e.key === 'Backspace' && !sel && s > 0) {
     const par = PARES[ant] || (ant === '$' ? '$' : null);
     if (par && sig === par && !(ant === '$' && v[s - 2] === '$')) return hecho(v.slice(0, s - 1) + v.slice(s + 1), s - 1);
     return false;
   }
-  // Tab dentro de una fórmula: completar \comando, o saltar al siguiente hueco {} / fuera de la llave
+  // Tab inside a formula: complete \command, or jump to the next gap {} / out of the brace
   if (e.key === 'Tab' && !e.shiftKey && !sel && mate) {
     const m = v.slice(0, s).match(/\\([a-zA-Z]+)$/);
     if (m && COMANDOS_MATE[m[1]] && sig !== '{') return hecho(v.slice(0, s) + COMANDOS_MATE[m[1]] + v.slice(s), s + 1);
@@ -1891,16 +1891,16 @@ function autoPares(e, ta, v, s, en, set) {
       if (v[tras] === '{') return hecho(v, tras + 1);   // \frac{a|}{} → \frac{a}{|}
       return hecho(v, tras);
     }
-    if (resto.startsWith('$')) return hecho(v, s + (resto.startsWith('$$') ? 2 : 1));   // salir de la fórmula
+    if (resto.startsWith('$')) return hecho(v, s + (resto.startsWith('$$') ? 2 : 1));   // leave the formula
     return false;
   }
   if (e.key.length !== 1) return false;
   const c = e.key;
-  // saltar por encima del cierre que ya está escrito
+  // jump over the closing one that is already written
   if (!sel && (CIERRES.has(c) || c === '$') && sig === c) {
     if (c !== '$' || mate) return hecho(v, s + 1);
   }
-  // abrir: (  [  {  → par; con selección, la envuelve
+  // open: (  [  {  → pair; with a selection, wraps it
   if (PARES[c]) {
     if (mate && c === '{' && ant === '\\') return hecho(v.slice(0, s) + '{' + sel + '\\}' + v.slice(en), s + 1, en + 1);   // \{ … \}
     if (mate && /\\left$/.test(v.slice(0, s))) {   // \left( → \left( | \right)
@@ -1908,11 +1908,11 @@ function autoPares(e, ta, v, s, en, set) {
       return hecho(v.slice(0, s) + c + ' ' + sel + ' \\right' + cierre + v.slice(en), s + 2, s + 2 + sel.length);
     }
     if (sel) return hecho(v.slice(0, s) + c + sel + PARES[c] + v.slice(en), s + 1, en + 1);
-    if (c !== '{' && !mate && /[\wáéíóúñ]/i.test(sig)) return false;   // fuera de fórmulas, no delante de una palabra
-    if (c === '[' && !mate && /^\s*([-*+]|\d+\.)\s*$/.test(v.slice(v.lastIndexOf('\n', s - 1) + 1, s))) return false;   // «- [ ]» de las casillas
+    if (c !== '{' && !mate && /[\wáéíóúñ]/i.test(sig)) return false;   // outside formulas, not before a word
+    if (c === '[' && !mate && /^\s*([-*+]|\d+\.)\s*$/.test(v.slice(v.lastIndexOf('\n', s - 1) + 1, s))) return false;   // «- [ ]» of the checkboxes
     return hecho(v.slice(0, s) + c + PARES[c] + v.slice(s), s + 1);
   }
-  // $ → $|$ (o envuelve la selección)
+  // $ → $|$ (or wraps the selection)
   if (c === '$') {
     if (sel) return hecho(v.slice(0, s) + '$' + sel + '$' + v.slice(en), s + 1, en + 1);
     if (ant === '\\' || /\d/.test(ant) || /[\w]/.test(sig) || mate) return false;
@@ -1923,17 +1923,17 @@ function autoPares(e, ta, v, s, en, set) {
   if (c === '/' && !sel) {
     const ini = numeradorDesde(v, s);
     let num = v.slice(ini, s);
-    if (num.length > 1 && num[0] === '(' && num.at(-1) === ')') num = num.slice(1, -1);   // el paréntesis desaparece
+    if (num.length > 1 && num[0] === '(' && num.at(-1) === ')') num = num.slice(1, -1);   // the brackets disappear
     const val = v.slice(0, ini) + '\\frac{' + num + '}{}' + v.slice(s);
-    const pos = ini + 6 + num.length + (num ? 2 : 0);   // en el denominador (o en el numerador si no había nada)
+    const pos = ini + 6 + num.length + (num ? 2 : 0);   // in the denominator (or in the numerator if there was nothing)
     return hecho(val, num ? pos : ini + 6);
   }
-  // ^ y _ → ^{|} y _{|}
+  // ^ and _ → ^{|} and _{|}
   if ((c === '^' || c === '_') && sig !== '{' && ant !== '\\') {
     if (sel) return hecho(v.slice(0, s) + c + '{' + sel + '}' + v.slice(en), s + 2, en + 2);
     return hecho(v.slice(0, s) + c + '{}' + v.slice(s), s + 2);
   }
-  // \frac, \sqrt… se completan al escribir su última letra (si no son el principio de otro comando)
+  // \frac, \sqrt… are completed when their last letter is written (if they are not the beginning of another command)
   if (/[a-zA-Z]/.test(c) && !sel && !/[a-zA-Z{]/.test(sig)) {
     const m = (v.slice(0, s) + c).match(/\\([a-zA-Z]+)$/);
     if (m && COMANDOS_MATE[m[1]] && !SOLO_CON_TAB.has(m[1])) return hecho(v.slice(0, s) + c + COMANDOS_MATE[m[1]] + v.slice(s), s + 2);
@@ -1941,9 +1941,9 @@ function autoPares(e, ta, v, s, en, set) {
   return false;
 }
 
-// Dónde empieza lo que va encima de la fracción al escribir «/» justo después
+// Where what goes above the fraction starts, when typing «/» right after it
 function numeradorDesde(v, s) {
-  const pareja = (i, abre, cierra) => {   // v[i] es el cierre: busca su apertura
+  const pareja = (i, abre, cierra) => {   // v[i] is the closing one: look for its opening
     let d = 0;
     for (let k = i; k >= 0; k--) { if (v[k] === cierra) d++; else if (v[k] === abre && --d === 0) return k; }
     return -1;
@@ -1961,8 +1961,8 @@ function numeradorDesde(v, s) {
   return i;
 }
 
-// Palabras de fórmulas que llevan barra. Las que son el principio de otra (sin → sinh, inf → infty…) o muy cortas
-// se completan al terminar la palabra; el resto, al escribir su última letra.
+// Formula words that take a backslash. Those that are the beginning of another (sin → sinh, inf → infty…) or very short
+// are completed when the word ends; the rest, when their last letter is written.
 const MATE_PALABRAS = new Set(('alpha beta gamma Gamma delta Delta epsilon varepsilon zeta eta theta Theta vartheta iota kappa lambda Lambda ' +
   'mu nu xi Xi pi Pi rho varrho sigma Sigma tau upsilon phi Phi varphi chi psi Psi omega Omega ' +
   'sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh coth ln log exp lim max min det sup inf infty partial nabla ' +
@@ -1970,7 +1970,7 @@ const MATE_PALABRAS = new Set(('alpha beta gamma Gamma delta Delta epsilon varep
   'rightarrow leftarrow Rightarrow Leftarrow iff implies mapsto quad qquad ' +
   'frac dfrac sqrt vec hat tilde text textbf textit mathbf mathrm mathbb mathcal overline underline binom boxed cancel operatorname').split(' '));
 const MATE_YA = new Set([...MATE_PALABRAS].filter((w) => w.length >= 3 && ![...MATE_PALABRAS].some((o) => o !== w && o.startsWith(w))));
-// ¿Dentro de \text{…}, \mathrm{…} u \operatorname{…}? (ahí no se tocan las palabras)
+// Inside \text{…}, \mathrm{…} or \operatorname{…}? (words are not touched there)
 function enTexto(v, s) {
   const ls = v.lastIndexOf('\n', s - 1) + 1;
   let d = 0;
@@ -1981,7 +1981,7 @@ function enTexto(v, s) {
   return false;
 }
 
-/* ---------- Plegar la barra de estilo (paletas, colores, letra…) ---------- */
+/* ---------- Fold the style bar (palettes, colours, font…) ---------- */
 function toggleEstilo(mostrar = !!state.estiloOculto, guardar = true) {
   $('#nb-estilo').classList.toggle('plegada', !mostrar);
   $('#btn-estilo').textContent = mostrar ? '🎨 ▴' : '🎨 ▾';
@@ -1991,7 +1991,7 @@ function toggleEstilo(mostrar = !!state.estiloOculto, guardar = true) {
 }
 $('#btn-estilo').onclick = () => toggleEstilo();
 
-/* ---------- Pestaña de símbolos ---------- */
+/* ---------- Symbols tab ---------- */
 const SIMBOLOS = {
   [say('Novel')]: '« » “ ” ‘ ’ — – … ¿ ¡ ⁂ ❦ ❧ ☙ ✦ ✧ § ¶ † ‡ ° · • ‹ ›',
   [say('Shapes')]: '★ ☆ ✦ ✧ ✱ ✶ ■ □ ▪ ▫ ◼ ◻ ▲ △ ▼ ▽ ▶ ▷ ◀ ◁ ► ◄ ◆ ◇ ❖ ● ○ ◉ ◎ ◐ ◑ ⬤ ◯ ♦ ♢ ♠ ♣ ♥ ♡ ⬟ ⬢ ⬡ ⯃',
@@ -2001,7 +2001,7 @@ const SIMBOLOS = {
   [say('Maths')]: '± ∓ × ÷ · ≈ ≠ ≡ ≤ ≥ ≪ ≫ ∝ ∞ √ ∑ ∏ ∫ ∮ ∂ ∇ ∆ ∈ ∉ ⊂ ⊆ ∪ ∩ ∅ ∀ ∃ ¬ ∧ ∨ ⊕ ⊗ ⊥ ∥ ∠ ℝ ℕ ℤ ℚ ℂ',
   [say('Greek')]: 'α β γ δ ε ζ η θ λ μ ν ξ π ρ σ τ φ χ ψ ω Γ Δ Θ Λ Ξ Π Σ Φ Ψ Ω',
 };
-// variación «texto» (U+FE0E) para los que algunas fuentes pintan como emoji de colores
+// «text» variation (U+FE0E) for those that some fonts paint as colour emoji
 const VS_TEXTO = new Set('▶ ◀ ▪ ▫ ◼ ◻ ♠ ♣ ♥ ♦ ✔ ☑ ↔ ↕ ↗ ↘ ↙ ↖ ↪ ↩ ⤴ ⤵ ⚠ ✳ ☼ ❖ ✱ ©  ® ™ ⬛ ⬜'.split(' '));
 const simTexto = (c) => (VS_TEXTO.has(c) ? c + '\uFE0E' : c);
 function pintarSimbolos() {
@@ -2026,14 +2026,14 @@ function usarSimbolo(c, copiar) {
   }
 }
 $('#btn-simbolos').onclick = (e) => { pintarSimbolos(); openPop($('#pop-simbolos'), e.currentTarget); };
-$('#btn-simbolos').addEventListener('mousedown', (e) => e.preventDefault());   // que el editor no pierda el cursor
+$('#btn-simbolos').addEventListener('mousedown', (e) => e.preventDefault());   // the editor must not lose the cursor
 $('#pop-simbolos').addEventListener('mousedown', (e) => { if (e.target.closest('.sim')) e.preventDefault(); });
 $('#pop-simbolos').addEventListener('click', (e) => { const b = e.target.closest('.sim'); if (b) usarSimbolo(b.dataset.c, e.ctrlKey); });
 $('#pop-simbolos').addEventListener('contextmenu', (e) => { const b = e.target.closest('.sim'); if (b) { e.preventDefault(); usarSimbolo(b.dataset.c, true); } });
 
-const MK_O = 30;   // parte pegada sobre la hoja (igual que --mO)
+const MK_O = 30;   // part stuck on the sheet (same as --mO)
 const SIMBOLOS_MARCA = ['★', '♥', '!', '?', '✓', '✗', '⚑', '✎', '⚠', '☀', '✿', '♪', '∑', 'π', '●', '▲', '■', '◆'];
-// #hex → [L, C, h] en OKLCH (lo contrario de oklch())
+// #hex → [L, C, h] in OKLCH (the opposite of oklch())
 function hexOklch(hex) {
   const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const [r, g, b] = [1, 3, 5].map((k) => lin(parseInt(hex.slice(k, k + 2), 16)));
@@ -2045,8 +2045,8 @@ function hexOklch(hex) {
   const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
   return [L, Math.hypot(A, B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
 }
-// Colores de marcador a juego con la paleta de la libreta: los tonos de su subrayador, títulos, tapa y tinta,
-// con la luz y la viveza de un post-it, más sus tonos vecinos (8 en total, el último neutro)
+// Bookmark colours to match the palette of the notebook: the hues of its highlighter, titles, cover and ink,
+// with the lightness and vividness of a sticky note, plus their neighbours (8 in all, the last one neutral)
 function coloresMarcaLibreta(c = nb?.cfg) {
   if (!c) return [];
   const oscuro = c.paper.oscuro, L = oscuro ? 0.74 : 0.82;
@@ -2055,13 +2055,13 @@ function coloresMarcaLibreta(c = nb?.cfg) {
   const Cb = Cs.length ? Math.max(0.07, Math.min(0.13, Cs[Cs.length >> 1] * 1.1)) : 0.06;
   const hues = [];
   const dist = (x, h) => Math.min(Math.abs(x - h), 360 - Math.abs(x - h));
-  const viveza = {};   // cada tono de la paleta guarda su propia viveza (el subrayador amarillo sigue siendo amarillo)
+  const viveza = {};   // each hue of the palette keeps its own vividness (the yellow highlighter is still yellow)
   fuentes.forEach(([, C, h]) => { if (hues.every((x) => dist(x, h) > 24)) { hues.push(h); viveza[h] = Math.max(0.07, Math.min(0.15, C)); } });
-  if (!hues.length) {   // paleta casi gris: el matiz de su color más vivo
+  if (!hues.length) {   // almost grey palette: the hue of its most vivid colour
     const viva = [c.acento, c.titulos, c.tapa].filter(M.isHex).map(hexOklch).sort((x, y) => y[1] - x[1])[0];
     hues.push(viva && viva[1] > 0.008 ? viva[2] : oscuro ? 250 : 85);
   }
-  // primero los tonos de la paleta; luego sus vecinos (±35°, ±70°) y, si faltan, versiones más hondas o más claras
+  // first the hues of the palette; then their neighbours (±35°, ±70°) and, if some are missing, deeper or lighter versions
   const out = hues.map((h) => [L, Math.max(Cb, viveza[h] || 0), h]);
   for (const off of [35, -35, 70, -70]) hues.forEach((h) => {
     const t = (h + off + 360) % 360;
@@ -2069,11 +2069,11 @@ function coloresMarcaLibreta(c = nb?.cfg) {
   });
   hues.forEach((h) => out.push([L - 0.13, Cb * 1.15, h], [L + 0.07, Cb * 0.55, h]));
   const cols = out.slice(0, 7).map(([l, C, h]) => oklch(l, C, h));
-  cols.push(M.mix(c.paper.fondo, c.tinta, oscuro ? 0.55 : 0.35));   // neutro: la tinta sobre el papel
+  cols.push(M.mix(c.paper.fondo, c.tinta, oscuro ? 0.55 : 0.35));   // neutral: the ink on the paper
   return [...new Set(cols.map((x) => x.toLowerCase()))];
 }
 
-/* ---------- Exportar: libro (PDF), manuscrito (PDF) y Word ---------- */
+/* ---------- Export: book (PDF), manuscript (PDF) and Word ---------- */
 $('#btn-pdf').onclick = (e) => openPop($('#pop-exportar'), e.currentTarget);
 $('#pop-exportar').onclick = (e) => { const b = e.target.closest('[data-exp]'); if (!b) return; closePops(); if (b.dataset.exp === 'docx') exportDocx(); else if (b.dataset.exp === 'epub') exportEpub(); else exportPDF(b.dataset.exp); };
 async function cargarFotos() {
@@ -2093,7 +2093,7 @@ function avisoGuardado(out, que) {
   m.innerHTML = `${que} ${say('saved:')} ${esc(tilde(out))} · <a href="#" id="open-pdf">${say('open')}</a>`;
   $('#open-pdf').onclick = (ev) => { ev.preventDefault(); api.openPath(out); };
 }
-// HTML del manuscrito: título, autor y palabras en la primera hoja; cada capítulo en hoja nueva; a doble espacio
+// HTML of the manuscript: title, author and words on the first sheet; each chapter on a new sheet; double spaced
 function manuscritoHTML() {
   const c = { ...M.config({ ...nb.meta, silabear: 'no', capitular: 'no' }) };
   const ctx = { cfg: c, url: imgURL, ratio: imgRatio };
@@ -2123,7 +2123,7 @@ async function exportPDF(modo = 'libro') {
   } else {
     pr.className = 'libro-print';
     pr.style.cssText = M.vars(c);
-    // en papel, las páginas impares a la derecha (lomo a la izquierda) y las pares al revés
+    // on paper, odd pages on the right (spine on the left) and even ones the other way round
     pr.innerHTML = `<style>@page { size: ${c.size.w}mm ${c.size.h}mm; margin: 0 }</style>` +
       (state.pdfTapa !== false ? tapaImpresa() : '') +
       nb.paginas.map((_p, i) => pageHTML(i, i % 2 ? 'izq' : 'der', true)).join('');
@@ -2136,7 +2136,7 @@ async function exportPDF(modo = 'libro') {
   if (out) avisoGuardado(out, modo === 'manuscrito' ? say('Manuscript') : 'PDF');
   else setStatus(say('Export cancelled.'));
 }
-// La tapa como primera hoja del PDF del libro
+// The cover as the first sheet of the PDF of the book
 function tapaImpresa() {
   const c = nb.cfg;
   return `<div class="hoja imp tapa-imp" style="width:${c.PW}px;height:${c.PH - 1}px">${tapaHTML(nb.meta, nb.name, c.PH - 1, nb.dir)}</div>`;
@@ -2147,7 +2147,7 @@ async function exportDocx() {
   await saveNow();
   setStatus(say('Preparing the Word file (with LibreOffice)…'));
   await cargarFotos();
-  // Word no entiende las clases: estilos en línea y saltos de página
+  // Word does not understand classes: inline styles and page breaks
   const doc = document.createElement('div');
   doc.innerHTML = manuscritoHTML();
   const P = 'font-family:"Times New Roman";font-size:12pt;line-height:200%;margin:0;';
@@ -2175,9 +2175,9 @@ async function exportDocx() {
   if (out) avisoGuardado(out, 'Word'); else setStatus(say('Export cancelled.'));
 }
 
-/* ---------- ePub: libro electrónico (EPUB 3, con índice y tapa) ----------
-   Cada capítulo es un XHTML hecho con el mismo motor (sin guiones blandos: el lector parte las palabras solo).
-   La tapa se dibuja en un lienzo con los colores y la letra del libro; si hay foto de portada, se usa la foto. */
+/* ---------- ePub: electronic book (EPUB 3, with contents and cover) ----------
+   Each chapter is an XHTML made with the same engine (without soft hyphens: the reader breaks the words itself).
+   The cover is drawn on a canvas with the colours and font of the book; if there is a cover photo, the photo is used. */
 const xmlEsc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function tapaEpub() {
   const c = nb.cfg, W = 1600, H = 2400;
@@ -2216,7 +2216,7 @@ async function exportEpub() {
   const ctx = { cfg: c, url: imgURL, ratio: imgRatio };
   const files = [], fotos = new Map();
   const autor = nb.meta.autor || '';
-  // HTML del motor → XHTML válido; las fotos pasan a images/
+  // HTML of the engine → valid XHTML; photos go to images/
   const aXHTML = (html) => {
     const d = document.createElement('div');
     d.innerHTML = html.replace(/\u00ad/g, '');
@@ -2226,7 +2226,7 @@ async function exportEpub() {
     $$('.foto', d).forEach((x) => x.removeAttribute('style'));
     $$('img', d).forEach((im) => {
       let ruta = '';
-      try { ruta = decodeURIComponent(new URL(im.getAttribute('src')).pathname); } catch { /* sigue */ }
+      try { ruta = decodeURIComponent(new URL(im.getAttribute('src')).pathname); } catch { /* go on */ }
       if (!fotos.has(ruta)) fotos.set(ruta, `images/foto${fotos.size + 1}${(ruta.match(/\.\w+$/) || ['.jpg'])[0].toLowerCase()}`);
       im.setAttribute('src', fotos.get(ruta)); im.removeAttribute('style'); im.removeAttribute('draggable');
       im.setAttribute('alt', im.closest('figure')?.querySelector('figcaption')?.textContent || '');
@@ -2235,7 +2235,7 @@ async function exportEpub() {
       .replace(/ xmlns="http:\/\/www\.w3\.org\/1999\/xhtml"/g, '');
   };
   const pagina = (titulo, cuerpo, clase = '') => `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${LANG}" lang="${LANG}">\n<head><meta charset="utf-8"/><title>${xmlEsc(titulo)}</title><link rel="stylesheet" type="text/css" href="estilo.css"/></head>\n<body${clase ? ` class="${clase}"` : ''}>\n${cuerpo}\n</body>\n</html>\n`;
-  // tapa
+  // cover
   const fotoTapa = nb.meta.portada ? (nb.meta.portada.startsWith('/') ? nb.meta.portada : nb.dir + '/' + nb.meta.portada) : '';
   const tapaArchivo = fotoTapa ? 'images/tapa' + (fotoTapa.match(/\.\w+$/) || ['.jpg'])[0].toLowerCase() : 'images/tapa.jpg';
   files.push(fotoTapa ? { path: 'OEBPS/' + tapaArchivo, from: fotoTapa } : { path: 'OEBPS/' + tapaArchivo, data: tapaEpub() });
@@ -2345,8 +2345,8 @@ ${toc.map((t, k) => `<navPoint id="n${k + 1}" playOrder="${k + 1}"><navLabel><te
   if (out) avisoGuardado(out, 'ePub'); else setStatus(say('Export cancelled.'));
 }
 
-/* ---------- Letras: tamaño automático y buscador ---------- */
-// Cada fuente tiene un tamaño distinto a igual cuerpo: se mide su altura de la «x» y se iguala a la de EB Garamond
+/* ---------- Fonts: automatic size and finder ---------- */
+// Each font has a different size at the same body: its x-height is measured and matched to that of EB Garamond
 const medidas = new Map();
 async function xHeight(f) {
   await document.fonts.load(`80px "${f}"`).catch(() => {});
@@ -2364,7 +2364,7 @@ async function ensureFont(f) {
   M.setAutoEscala(f, Math.max(0.72, Math.min(1.3, (ref * M.ESCALA_FUENTE['EB Garamond']) / xh)));
 }
 
-/* ---------- Otros: tablas, fórmulas y código ---------- */
+/* ---------- Others: tables, formulas and code ---------- */
 const ESTILOS_CODIGO = { libreta: say('Soft background'), invertido: say('Inverted (dark)'), recuadro: say('Box'), 'sin-fondo': say('No background') };
 function syncCodigo() {
   const c = { ...M.DEFAULTS, ...nb.meta };
@@ -2384,7 +2384,7 @@ $('#c-linea-x').oninput = (e) => { $('#c-linea-v').textContent = Math.round(e.ta
 $('#c-bloque-x').oninput = (e) => { $('#c-bloque-v').textContent = Math.round(e.target.value * 100) + '%'; setMeta('escala-codigo-bloque', e.target.value); };
 $('#c-colorear').onchange = (e) => setMeta('colorear-codigo', e.target.checked ? 'si' : 'no');
 
-/* ---------- Insertar ---------- */
+/* ---------- Insert ---------- */
 const PLANTILLAS = {
   escena: '***',
   dialogo: '—',
@@ -2414,7 +2414,7 @@ const PLANTILLAS = {
   contras: ':::contras\n* \n:::',
 };
 $('#btn-insertar').onclick = (e) => openPop($('#pop-insertar'), e.currentTarget);
-// Mete un trozo de texto donde está el cursor (los bloques, en su propia línea); sel = trozo a dejar seleccionado
+// Puts a piece of text at the cursor (blocks, on their own line); sel = piece to leave selected
 async function insertSnippet(t, enLinea = false, sel = null) {
   if (!editing) { startEdit(posDeLinea(nb.body, lineaDePagina(cur))); await sleep(30); }
   const ta = edTA();
@@ -2439,7 +2439,7 @@ $('#pop-insertar').onclick = async (e) => {
   insertSnippet(PLANTILLAS[b.dataset.ins], b.dataset.ins === 'formula-linea');
 };
 
-/* ---------- Teclado ---------- */
+/* ---------- Keyboard ---------- */
 document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (e.ctrlKey && e.shiftKey && k === 'l') { e.preventDefault(); toggleTheme(); return; }
@@ -2468,7 +2468,7 @@ document.addEventListener('keydown', (e) => {
 });
 $('#scrim').onclick = () => { if (!$('#dlg-nueva').classList.contains('hidden')) closeDialog(); };
 
-/* ---------- Arranque ---------- */
+/* ---------- Start ---------- */
 async function createExample() {
   const dir = await guard(() => api.libNewFolder({ parent: lib.root, name: say('My novels') }));
   if (!dir) return;
@@ -2494,8 +2494,8 @@ async function createExample() {
   updateCrumb();
 })();
 
-/* ---------- Tamaño de una foto: pulsarla abre un control (escribe |NN% en su línea) ---------- */
-let fotoSel = null;   // { l: línea en el texto }
+/* ---------- Size of a photo: clicking it opens a control (writes |NN% in its line) ---------- */
+let fotoSel = null;   // { l: line in the text }
 function ponerTamFoto(tam) {
   if (!fotoSel) return;
   const lines = nb.body.split('\n');
@@ -2521,16 +2521,16 @@ $('#libro').addEventListener('click', (e) => {
 $('#foto-tam').oninput = debounce((e) => ponerTamFoto(+e.target.value), 120);
 $('#foto-auto').onclick = () => { ponerTamFoto(null); $('#foto-tam').value = 100; };
 
-/* ---------- Cuando terminan de cargar las fuentes (cursivas, negritas…): se vuelve a medir ---------- */
+/* ---------- When the fonts finish loading (italics, bold…): measure again ---------- */
 let fuentesT = 0;
 document.fonts.addEventListener('loadingdone', () => {
   clearTimeout(fuentesT);
   fuentesT = setTimeout(() => { if (nb && !flipping) { fontsVersion++; repaginar(); renderSpread(); } }, 120);
 });
 
-/* ---------- Marcadores ----------
-   Post-its alargados que sobresalen de la página. Cada uno es una línea del texto (%% marcador … %%) y sale en la
-   página donde cae esa línea: si el texto se mueve, el marcador va con él. */
+/* ---------- Bookmarks ----------
+   Long sticky notes that stick out of the page. Each one is a line of the text (%% marcador … %%) and shows in the
+   page where that line falls: if the text moves, the bookmark goes with it. */
 function marcadores() {
   const out = [];
   nb.body.split('\n').forEach((t, l) => { const m = M.leerMarca(t); if (m) out.push({ ...m, l }); });
@@ -2569,7 +2569,7 @@ function renderMarcas() {
   }
   capas.sort((a, b) => b.dist - a.dist).forEach((c) => c.sl.insertAdjacentHTML('beforeend', c.html));
 }
-// Cambia (o quita, con m = null) el marcador de la línea l
+// Changes (or removes, with m = null) the bookmark of line l
 function guardarMarca(l, m) {
   const v = nb.body;
   const lines = v.split('\n');
@@ -2629,8 +2629,8 @@ function abrirMarca(l) {
     `<div class="mk-fila"><span title="${say('Colours that match the palette of this book')}">${say('Book')}</span><div class="swatches mk-color" data-fila="libro"></div></div>` +
     `<div class="mk-fila"><span>${say('Classic')}</span><div class="swatches mk-color" data-fila="clasicos"></div></div>` +
     `<div class="mk-fila"><span>${say('Edge')}</span><div class="chips" id="mk-lado"></div></div>` +
-    `<input type="text" id="mk-texto" maxlength="16" placeholder="En blanco, unas letras o un símbolo" value="${esc(m.texto || '')}">` +
-    `<div class="mk-simbolos">${SIMBOLOS_MARCA.map((s) => `<button data-s="${esc(s)}" title="Poner ${esc(s)}">${esc(s)}</button>`).join('')}</div>` +
+    `<input type="text" id="mk-texto" maxlength="16" placeholder="${say('Blank, a few letters or a symbol')}" value="${esc(m.texto || '')}">` +
+    `<div class="mk-simbolos">${SIMBOLOS_MARCA.map((s) => `<button data-s="${esc(s)}" title="${say('Put')} ${esc(s)}">${esc(s)}</button>`).join('')}</div>` +
     `<div class="mk-acciones"><button id="mk-blanco">${say('Blank')}</button><button id="mk-quitar" class="peligro">${say('Remove bookmark')}</button></div>`;
   const aplicar = debounce(() => guardarMarca(l, m), 60);
   const filas = { libro: coloresMarcaLibreta(), clasicos: nombres.map(([, c]) => c) };
@@ -2642,7 +2642,7 @@ function abrirMarca(l) {
   };
   $$('.mk-color', pop).forEach((el) => {
     el.innerHTML = filas[el.dataset.fila].map((c) => `<button data-v="${c}" style="background:${c}" title="${esc((nombres.find(([, v]) => v === c) || [c])[0])}"></button>`).join('') +
-      (el.dataset.fila === 'clasicos' ? `<input type="color" title="Otro color" value="${esc(M.colorMarca(m.color))}">` : '');
+      (el.dataset.fila === 'clasicos' ? `<input type="color" title="${say('Another colour')}" value="${esc(M.colorMarca(m.color))}">` : '');
     el.onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
       const n = nombres.find(([, v]) => v === b.dataset.v);
@@ -2664,7 +2664,7 @@ function abrirMarca(l) {
   openPop(pop, el);
   inp.focus(); inp.select();
 }
-// Nuevo marcador en la página que ves: una línea justo antes del primer párrafo que empieza en ella
+// New bookmark in the page in view: a line right before the first paragraph that starts in it
 $('#btn-marca').onclick = () => {
   if (!nb) return;
   const i = editing ? paginaDeLinea(lineaDePos(nb.body, selAbs()[0]), selAbs()[0]) : cur;
@@ -2679,7 +2679,7 @@ $('#btn-marca').onclick = () => {
   const color = libro.find((c) => !usados.has(c)) || libro[todas.length % libro.length] || 'amarillo';
   const lines = nb.body.split('\n');
   let l = lineaDePagina(i);
-  if (/^#\s/.test(lines[l] || '')) {   // primera página del capítulo: el marcador va tras su título (y subtítulo), no en el anterior
+  if (/^#\s/.test(lines[l] || '')) {   // first page of the chapter: the bookmark goes after its title (and subtitle), not in the previous one
     l++;
     while (l < lines.length && (!lines[l].trim() || /^##\s/.test(lines[l]))) l++;
   }
@@ -2692,8 +2692,8 @@ $('#btn-marca').onclick = () => {
   setStatus(say('Bookmark set: drag it along the edge of the page; click to change its colour or write on it.'));
 };
 
-/* ---------- Sinónimos (clic derecho en el panel; el menú lo monta main.js) ---------- */
-// la palabra bajo el cursor o seleccionada en el panel: { palabra, a, b } o null
+/* ---------- Synonyms (right click in the panel; main.js builds the menu) ---------- */
+// the word under the cursor or selected in the panel: { palabra, a, b } or null
 function palabraMenu() {
   const ta = edTA();
   if (!ta || document.activeElement !== ta) return null;
@@ -2703,37 +2703,37 @@ function palabraMenu() {
   const palabra = v.slice(a, b);
   return palabra && /^[\p{L}\p{M}]+$/u.test(palabra) ? { palabra, a, b } : null;
 }
-// cambia ese trozo por el sinónimo (con deshacer: Ctrl+Z)
+// changes that piece for the synonym (can be undone: Ctrl+Z)
 function cambiarPalabra(a, b, nueva) {
   const ta = edTA();
   ta.focus(); ta.setSelectionRange(a, b);
   if (!document.execCommand('insertText', false, nueva)) { ta.setRangeText(nueva, a, b, 'end'); ta.dispatchEvent(new Event('input')); }
 }
 
-/* ---------- Autocorrección de errores claros ----------
-   Al acabar una palabra (espacio, Intro o puntuación), si el corrector la da por mala y una de sus sugerencias es
-   un arreglo inequívoco, la cambia: tilde que falta (cancion → canción), dos letras seguidas cambiadas de orden
-   (qeu → que) o una letra repetida de más (mañanna → mañana) o una letra que falta en palabras de 4 o más (aunqe → aunque).
-   Retroceso justo después deja la palabra como estaba
-   (y ya no se vuelve a tocar en esta sesión). Las palabras con mayúscula (nombres) solo se tocan para la tilde. */
+/* ---------- Autocorrection of clear mistakes (Spanish) ----------
+   When a word ends (space, Enter or punctuation), if the spell checker rejects it and one of its suggestions is
+   an unmistakable fix, it is changed: missing accent (cancion → canción), two consecutive letters swapped
+   (qeu → que), a repeated letter (mañanna → mañana) or a missing letter in words of 4 or more (aunqe → aunque).
+   Backspace right after leaves the word as it was
+   (and it is not touched again in this session). In words with a capital (names) only the accent is fixed. */
 const autocorrActiva = () => (state.autocorregir ?? LANG === 'es');
 let ultimaCorr = null;            // { ta, a, orig, nueva, pos }
-const noCorregir = new Set();     // las que deshizo con Retroceso
+const noCorregir = new Set();     // those undone with Backspace
 const sinTildes = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');
 function arregloClaro(w, sug) {
   const lw = w.toLowerCase(), ls = sug.toLowerCase();
   if (ls === lw || /\s/.test(sug)) return false;
   if (sinTildes(ls) === sinTildes(lw) && ls.length === lw.length) return 'tilde';
-  if (w[0] !== lw[0]) return false;     // con mayúscula, solo tildes
+  if (w[0] !== lw[0]) return false;     // with a capital, only accents
   if (lw.length < 3) return false;
-  if (ls.length === lw.length) {        // dos letras seguidas cambiadas
+  if (ls.length === lw.length) {        // two consecutive letters swapped
     const d = [...lw].map((c, i) => (c !== ls[i] ? i : -1)).filter((i) => i >= 0);
     if (d.length === 2 && d[1] === d[0] + 1 && lw[d[0]] === ls[d[1]] && lw[d[1]] === ls[d[0]]) return 'orden';
   }
-  if (ls.length === lw.length - 1) {    // una letra repetida de más
+  if (ls.length === lw.length - 1) {    // an extra repeated letter
     for (let i = 1; i < lw.length; i++) if (lw[i] === lw[i - 1] && lw.slice(0, i) + lw.slice(i + 1) === ls) return 'doble';
   }
-  if (ls.length === lw.length + 1 && lw.length >= 4) {   // una letra que falta (aunqe → aunque)
+  if (ls.length === lw.length + 1 && lw.length >= 4) {   // a missing letter (aunqe → aunque)
     for (let i = 1; i < ls.length; i++) if (ls.slice(0, i) + ls.slice(i + 1) === lw) return 'falta';
   }
   return false;
@@ -2745,12 +2745,12 @@ function autoCorregir(e, ta, v, s, en) {
   if (!m) return false;
   const w = m[0], a = s - w.length;
   if (/[\p{L}\p{N}_'’@/\\-]/u.test(v[a - 1] || '') || w.length < 2 || noCorregir.has(w) || enCodigo(v, s)) return false;
-  if (w === w.toUpperCase() && w.length > 1) return false;     // SIGLAS o gritos
+  if (w === w.toUpperCase() && w.length > 1) return false;     // ACRONYMS or shouting
   if (!window.api.malEscrita(w)) return false;
   const sugs = window.api.sugerencias(w).slice(0, 4);
   const claros = sugs.filter((x) => arregloClaro(w, x));
   if (!claros.length) return false;
-  // si hay más de un arreglo claro distinto, no está claro
+  // if there is more than one different clear fix, it is not clear
   if (new Set(claros.map((x) => x.toLowerCase())).size > 1) return false;
   let nueva = claros[0];
   if (w[0] !== w[0].toLowerCase()) nueva = nueva[0].toUpperCase() + nueva.slice(1);
@@ -2776,11 +2776,11 @@ function deshacerCorr(e, ta, v, s, en) {
   return true;
 }
 
-/* ---------- Nombres de personajes con mayúscula ----------
-   rosa → Rosa al acabar la palabra. Nombres: los de Ajustes («personajes: Rosa, Luz») y los detectados solos
-   (palabras que en la novela van con mayúscula en mitad de frase, nunca en minúscula y que no están en el diccionario). */
+/* ---------- Names of characters with a capital ----------
+   rosa → Rosa when the word ends. Names: those of the settings («personajes: Rosa, Luz») and those detected
+   (words that have a capital in the middle of a sentence, never in lower case, and are not in the dictionary). */
 const nombresActiva = () => state.nombres !== false;
-let cacheNombres = null;   // { file, t, auto:Set, mapa:Map minúscula → Nombre }
+let cacheNombres = null;   // { file, t, auto:Set, mapa:Map lower case → Name }
 function nombresNovela(fresco = false) {
   if (!nb) return { auto: new Set(), mapa: new Map() };
   if (!fresco && cacheNombres && cacheNombres.file === nb.file && cacheNombres.lista === (nb.meta.personajes || '') && Date.now() - cacheNombres.t < 60000) return cacheNombres;
@@ -2792,7 +2792,7 @@ function nombresNovela(fresco = false) {
     if (w.length < 2) continue;
     if (/^\p{Ll}/u.test(w)) { min.set(w, (min.get(w) || 0) + 1); continue; }
     if (!/^\p{Lu}[\p{Ll}\p{M}]+$/u.test(w)) continue;
-    // ¿mitad de frase? lo de antes (saltando espacios, comillas y rayas) no es fin de frase ni inicio de línea
+    // middle of a sentence? what comes before (skipping spaces, quotes and dashes) is not the end of a sentence or the start of a line
     let i = m.index - 1;
     while (i >= 0 && /[ \t«“"'(—–*_¿¡-]/.test(txt[i])) i--;
     if (i < 0 || /[.!?…:\n#>]/.test(txt[i])) continue;
@@ -2802,7 +2802,7 @@ function nombresNovela(fresco = false) {
   for (const [w, n] of may) {
     const l = w.toLowerCase();
     if (n < 2 || (min.get(l) || 0) > n / 10) continue;
-    if (window.api.malEscrita && !window.api.malEscrita(l)) continue;   // es una palabra normal (Luz → luz)
+    if (window.api.malEscrita && !window.api.malEscrita(l)) continue;   // it is a normal word (Luz → luz)
     auto.add(w);
   }
   const mapa = new Map();

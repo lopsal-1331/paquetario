@@ -1,4 +1,4 @@
-// Novelario — proceso principal (ventana, estantería de novelas, importar, imágenes, PDF y Word)
+// Novelario — main process (window, shelf of novels, import, images, PDF and Word)
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -7,7 +7,7 @@ const { execFile } = require('child_process');
 
 const HOME = os.homedir();
 const DATA_DIR = process.env.NOVELARIO_DATA || path.join(process.env.XDG_DATA_HOME || path.join(HOME, '.local/share'), 'novelario');
-const SELFTEST = process.env.NOVELARIO_SELFTEST;   // carpeta de salida de la autoprueba
+const SELFTEST = process.env.NOVELARIO_SELFTEST;   // output folder of the self-test
 const say = require('./i18n.js')(DATA_DIR, 'NOVELARIO');   // interface language
 const STATE = path.join(DATA_DIR, 'estado.json');
 
@@ -24,7 +24,7 @@ function createWindow() {
     icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true, show: !SELFTEST || !!process.env.NOVELARIO_SELFTEST_VISIBLE,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
   });
-  // el zoom de la ventana entera (Ctrl+rueda / pellizco) nunca: el zoom es el del libro
+  // never zoom the whole window (Ctrl+wheel / pinch): the zoom is that of the book
   win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
   win.webContents.on('zoom-changed', () => win.webContents.setZoomLevel(0));
   win.removeMenu();
@@ -53,8 +53,8 @@ function createWindow() {
     if (input.type === 'keyDown' && input.control && input.shift && input.key.toLowerCase() === 'i') win.webContents.toggleDevTools();
   });
 }
-// ---------- Sinónimos (tesauro de LibreOffice, OpenThesaurus español, LGPL) ----------
-// en DATA_DIR/sinonimos/th_es_v2.dat (o en la carpeta de datos normal si DATA_DIR es de prueba)
+// ---------- Synonyms (LibreOffice thesaurus, Spanish OpenThesaurus, LGPL) ----------
+// in DATA_DIR/sinonimos/th_es_v2.dat (or in the normal data folder if DATA_DIR is a test one)
 let TESAURO = null;
 function cargarTesauro() {
   if (TESAURO) return TESAURO;
@@ -75,7 +75,7 @@ function cargarTesauro() {
 }
 function sinonimos(palabra) {
   const T = cargarTesauro(), w = palabra.toLowerCase();
-  // la palabra tal cual y, si no está, su forma base (plural, femenino)
+  // the word as it is and, if it is not there, its base form (plural, feminine)
   const prueba = [w];
   if (/es$/.test(w)) prueba.push(w.slice(0, -2));
   if (/s$/.test(w)) prueba.push(w.slice(0, -1));
@@ -83,7 +83,7 @@ function sinonimos(palabra) {
   if (/a$/.test(w)) prueba.push(w.slice(0, -1) + 'o');
   const base = prueba.find((x) => T.has(x));
   if (!base) return [];
-  // si se buscó por la forma base, los sinónimos se ponen en femenino y plural como la palabra
+  // if it was found by the base form, synonyms are put in feminine and plural like the word
   const fem = base !== w && /o$/.test(base) && /as?$/.test(w), pl = base !== w && /s$/.test(w);
   const flex = (s) => {
     if (s.includes(' ')) return s;
@@ -98,16 +98,16 @@ function sinonimos(palabra) {
     .map(flex).map((s) => (mayus ? s[0].toUpperCase() + s.slice(1) : s))).filter((ls) => ls.length);
 }
 
-// ---------- Corrector ortográfico (español) ----------
-// Subraya en rojo; clic derecho: las palabras por las que se puede cambiar y «Añadir al diccionario»
-// (las palabras añadidas se guardan en el diccionario propio de la app y valen para siempre).
+// ---------- Spell checker ----------
+// Red underline; right click: the words it can be changed for and «Add to the dictionary»
+// (added words are kept in the app's own dictionary, for good).
 function ortografia(w) {
   const ses = w.webContents.session;
   try { ses.setSpellCheckerLanguages(LANG === 'es' ? ['es-ES'] : ['en-GB', 'es-ES']); } catch (err) { console.error('corrector:', err.message); }
   ses.setSpellCheckerEnabled(true);
   w.webContents.on('context-menu', async (_e, p) => {
     const plantilla = [];
-    // sinónimos de la palabra bajo el cursor (en el panel de escribir)
+    // synonyms of the word under the cursor (in the writing panel)
     let pm = null;
     if (p.isEditable) pm = await w.webContents.executeJavaScript('typeof palabraMenu === "function" ? palabraMenu() : null').catch(() => null);
     const sentidos = pm ? sinonimos(pm.palabra) : [];
@@ -144,20 +144,20 @@ function ortografia(w) {
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());
 
-// ---------- Estado ----------
+// ---------- State ----------
 ipcMain.handle('state:load', () => readJSON(STATE, {}));
 ipcMain.handle('state:save', (_e, state) => { fs.writeFileSync(STATE, JSON.stringify(state, null, 2)); return true; });
 
-// ---------- Biblioteca: raíz → estanterías (carpetas) → novelas (.md) ----------
+// ---------- Library: root → shelves (folders) → novels (.md) ----------
 const DEFAULT_LIB = path.join(HOME, 'WRITING/NOVELARIO');
 const libRoot = () => process.env.NOVELARIO_LIB || readJSON(STATE, {}).libRoot || DEFAULT_LIB;
 const safeName = (n) => String(n || '').replace(/[\/\\:*?"<>|]/g, '').replace(/\s+/g, ' ').trim();
 const inside = (p) => path.resolve(p).startsWith(path.resolve(libRoot()) + path.sep);
 const byName = (a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
 
-// Título que se ve: el del frontmatter («titulo:») o el nombre del archivo
+// Title that is shown: that of the front matter («titulo:») or the file name
 function tituloNovela(meta, base) { return meta.titulo || base; }
-// Lo justo para dibujar el lomo sin abrir la novela: frontmatter, palabras y capítulos
+// Just enough to draw the spine without opening the novel: front matter, words and chapters
 function notebookMeta(file) {
   const txt = fs.readFileSync(file, 'utf8');
   const meta = {};
@@ -229,7 +229,7 @@ ipcMain.handle('lib:rename', (_e, { from, name }) => {
   fs.renameSync(from, to);
   return to;
 });
-// Mover una novela a otra estantería: sus imágenes (las que use) viajan con ella
+// Move a novel to another shelf: its images (the ones it uses) travel with it
 ipcMain.handle('lib:move', (_e, { file, toDir }) => {
   toDir = toDir || libRoot();
   if (!inside(file) || !inside(path.join(toDir, 'x'))) throw new Error(say('Outside the library'));
@@ -254,8 +254,8 @@ ipcMain.handle('lib:move', (_e, { file, toDir }) => {
 ipcMain.handle('lib:trash', async (_e, p) => { if (!inside(p)) return false; await shell.trashItem(p); return true; });
 
 // ---------- PDF ----------
-// modo «libro»: una hoja por página, del tamaño del libro (lo marca el @page de la página).
-// modo «manuscrito»: A4 a doble espacio, con autor y título arriba y el número de página abajo (para concursos y editoriales).
+// mode «libro» (book): one sheet per page, in the size of the book (set by the @page of the page).
+// mode «manuscrito» (manuscript): double-spaced A4, with author and title at the top and page number at the bottom.
 ipcMain.handle('pdf:export', async (_e, { suggested, dir, modo = 'libro', cabecera = '' }) => {
   const nombre = (suggested || say('novel')) + (modo === 'manuscrito' ? ` (${say('manuscript')})` : '') + '.pdf';
   if (SELFTEST) return writePDF(path.join(SELFTEST, nombre), modo, cabecera);
@@ -277,14 +277,14 @@ async function writePDF(out, modo = 'libro', cabecera = '') {
       footerTemplate: `<div style="width:100%;font:10pt 'Times New Roman',serif;text-align:center;margin-bottom:10mm"><span class="pageNumber"></span></div>`,
     });
   }
-  // los márgenes del papel salen del color de fondo de la ventana (oscuro): en blanco mientras se imprime
+  // the margins of the paper take the background colour of the window (dark): white while printing
   win.setBackgroundColor('#ffffff');
   let data;
   try { data = await win.webContents.printToPDF(opts); } finally { win.setBackgroundColor('#17161b'); }
   fs.writeFileSync(out, data);
   return out;
 }
-// ---------- Word (.docx) con LibreOffice: el manuscrito en HTML → docx ----------
+// ---------- Word (.docx) with LibreOffice: the manuscript in HTML → docx ----------
 ipcMain.handle('docx:export', async (_e, { suggested, dir, html }) => {
   const nombre = (suggested || 'novela') + '.docx';
   let dest;
@@ -308,8 +308,8 @@ ipcMain.handle('docx:export', async (_e, { suggested, dir, html }) => {
   return dest;
 });
 
-// ---------- ePub: los archivos los prepara app.js; aquí se empaquetan (mimetype primero y sin comprimir) ----------
-// files: [{ path, text } | { path, data (base64) } | { path, from (ruta de una foto de la estantería) }]
+// ---------- ePub: app.js prepares the files; here they are packed (mimetype first and not compressed) ----------
+// files: [{ path, text } | { path, data (base64) } | { path, from (path of a photo of the shelf) }]
 ipcMain.handle('epub:export', async (_e, { suggested, dir, files }) => {
   const nombre = (suggested || 'novela') + '.epub';
   let dest;
@@ -342,7 +342,7 @@ ipcMain.handle('epub:export', async (_e, { suggested, dir, files }) => {
   return dest;
 });
 
-// ---------- Importar: .md .txt .tex (con sus \input) .docx .odt .doc .rtf .pdf → texto de novela ----------
+// ---------- Import: .md .txt .tex (with its \input) .docx .odt .doc .rtf .pdf → text of a novel ----------
 ipcMain.handle('lib:import-pick', async () => {
   const r = await dialog.showOpenDialog(win, {
     title: say('Import a novel'), defaultPath: path.join(HOME, 'WRITING'), properties: ['openFile'],
@@ -358,7 +358,7 @@ async function importar(file) {
   if (ext === '.tex') return texANovela(file);
   if (ext === '.docx') return docxANovela(file, base);
   if (ext === '.pdf') return pdfANovela(file, base);
-  // .doc .odt .rtf: LibreOffice lo pasa a .docx y se lee igual
+  // .doc .odt .rtf: LibreOffice turns it into .docx and it is read the same way
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'novelario-'));
   try {
     await run('soffice', ['--headless', '--convert-to', 'docx:MS Word 2007 XML', '--outdir', tmp, file]);
@@ -367,7 +367,7 @@ async function importar(file) {
     return await docxANovela(path.join(tmp, out), base);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
-// LaTeX (como tu plantilla de novela): \chapter, \dl, \inc, entorno dialogo, \escena, carta, \epigrafe…
+// LaTeX: \chapter, \dl, \inc, environment dialogo, \escena, carta, \epigrafe…
 function texANovela(file) {
   const dir = path.dirname(file);
   let t = fs.readFileSync(file, 'utf8');
@@ -378,14 +378,14 @@ function texANovela(file) {
   const doc = t.match(/\\begin\{document\}([\s\S]*?)\\end\{document\}/);
   if (doc) t = doc[1];
   if (/\\mainmatter/.test(t)) t = t.slice(t.indexOf('\\mainmatter') + 11);
-  // \input{capitulos/01} → su contenido
+  // \input{capitulos/01} → its content
   for (let k = 0; k < 5 && /\\(input|include)\{/.test(t); k++) {
     t = t.replace(/\\(?:input|include)\{([^}]+)\}/g, (_m, f) => {
       const p = path.resolve(dir, f.endsWith('.tex') ? f : f + '.tex');
       return fs.existsSync(p) ? '\n' + sinComentarios(fs.readFileSync(p, 'utf8')) + '\n' : '';
     });
   }
-  // argumento entre llaves (admite llaves anidadas)
+  // argument between braces (admits nested braces)
   const arg = (s, i) => { let d = 0, j = i; for (; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}' && --d === 0) break; } return [s.slice(i + 1, j), j + 1]; };
   const conArgs = (s, nombre, n, f) => {
     const re = new RegExp(`\\\\${nombre}\\*?\\s*(?=\\{)`, 'g');
@@ -428,12 +428,12 @@ function texANovela(file) {
     .replace(/\\textemdash(\{\})?/g, '—').replace(/\\raya\b(\{\})?/g, '—').replace(/\\textasteriskcentered/g, '*')
     .replace(/\\\\(\[[^\]]*\])?/g, '\n').replace(/~/g, '\u00a0').replace(/\\,/g, '\u202f').replace(/\\([&%#$_{}])/g, '$1')
     .replace(/\\par\b/g, '\n\n').replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?/g, '').replace(/[{}]/g, '');
-  // párrafos de TeX (separados por una línea en blanco) → una línea cada uno
+  // TeX paragraphs (separated by a blank line) → one line each
   const texto = t.split(/\n\s*\n/).map((p) => p.split('\n').map((l) => l.trim()).filter(Boolean)).filter((p) => p.length)
     .map((ls) => (/^(#|:::|>|\* \* \*)/.test(ls[0]) ? ls.join('\n') : ls.join(' ').replace(/\s+/g, ' '))).join('\n\n');
   return { titulo: titulo || path.basename(file, '.tex'), subtitulo, autor, texto: texto.replace(/\u0001SN\u0001/g, '{-}') + '\n' };
 }
-// Word: párrafos, títulos (Título 1 = capítulo) y listas con guion = diálogo; cursiva y negrita
+// Word: paragraphs, titles (Heading 1 = chapter) and hyphen lists = dialogue; italics and bold
 async function docxANovela(file, base) {
   const xml = await run('unzip', ['-p', file, 'word/document.xml']);
   const ent = (x) => x.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
@@ -455,8 +455,8 @@ async function docxANovela(file, base) {
       const pre = t.match(/^\s*/)[0], post = t.match(/\s*$/)[0];
       txt += pre + (b ? '**' : '') + (it ? '*' : '') + core + (it ? '*' : '') + (b ? '**' : '') + post;
     }
-    txt = txt.replace(/\*\*\s*\*\*/g, '').replace(/(?<!\*)\*\s*\*(?!\*)/g, '');   // marcas seguidas: una sola
-    // un salto de línea dentro de un párrafo de Word suele ser sin querer: se une, salvo tras un punto
+    txt = txt.replace(/\*\*\s*\*\*/g, '').replace(/(?<!\*)\*\s*\*(?!\*)/g, '');   // consecutive marks: only one
+    // a line break inside a Word paragraph is usually unintended: it is joined, except after a full stop
     txt = txt.replace(/\n/g, (_m, off) => (/[.!?…»”:]\**\s*$/.test(txt.slice(0, off)) ? '\n' : ' '));
     const lineas = txt.split('\n').map((x) => x.replace(/\s+/g, ' ').trim());
     if (/^(Title|Titulo|Título)$/i.test(st)) { if (lineas.join(' ').trim()) titulo = titulo || lineas.join(' ').replace(/\*/g, '').trim(); continue; }
@@ -464,7 +464,7 @@ async function docxANovela(file, base) {
     if (h) { const tt = lineas.join(' ').replace(/\*/g, '').trim(); if (!tt) continue; antesDelPrimero = false; out.push('', `${'#'.repeat(Math.min(3, +h[1]))} ${tt}`, ''); continue; }
     for (const l of lineas) {
       if (!l) continue;
-      if (antesDelPrimero && titulo && l.length < 70) { extra.push(l.replace(/\*/g, '')); continue; }   // subtítulo, autor, año…
+      if (antesDelPrimero && titulo && l.length < 70) { extra.push(l.replace(/\*/g, '')); continue; }   // subtitle, author, year…
       out.push(lista && !/^[—–-]/.test(l) ? '—' + l : l, '');
     }
   }
@@ -473,14 +473,14 @@ async function docxANovela(file, base) {
     if (!subtitulo) subtitulo = x; else if (!autor) autor = x;
   }
   let texto = out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
-  // sin estilo «Título»: si empieza con «# Título» y una línea corta (el autor) antes del siguiente título, son la portada
+  // without a «Title» style: if it starts with «# Title» and a short line (the author) before the next title, they are the front page
   if (!titulo) {
     const m = texto.match(/^# (.{1,60})\n\n([^\n#]{2,60})\n\n(?=# )/);
     if (m && !/[.!?]$/.test(m[2])) { titulo = m[1]; autor = autor || m[2]; texto = texto.slice(m[0].length); }
   }
   return { titulo: titulo || base, subtitulo, autor, texto };
 }
-// PDF: se rehacen los párrafos (las líneas del PDF están cortadas a lo ancho de la página)
+// PDF: paragraphs are rebuilt (the lines of the PDF are cut to the width of the page)
 async function pdfANovela(file, base) {
   const raw = await run('pdftotext', ['-enc', 'UTF-8', file, '-']);
   const ls = raw.replace(/\f/g, '\n').split('\n').map((l) => l.trim()).filter((l) => !/^\d{1,4}$/.test(l));
@@ -493,21 +493,21 @@ async function pdfANovela(file, base) {
     if (/^[-–—]/.test(l)) cerrar();
     if (cur.endsWith('-') && /^\p{Ll}/u.test(l)) cur = cur.slice(0, -1) + l;
     else cur += (cur ? ' ' : '') + l;
-    if (/[.!?…»”]$/.test(l) && l.length < 55) cerrar();   // línea corta acabada en punto: fin de párrafo
+    if (/[.!?…»”]$/.test(l) && l.length < 55) cerrar();   // short line that ends in a full stop: end of paragraph
   }
   cerrar();
   return { titulo: base, texto: out.join('\n\n') + '\n' };
 }
 ipcMain.handle('shell:open', (_e, p) => shell.openPath(p));
 
-// ---------- Fuentes del sistema ----------
+// ---------- System fonts ----------
 ipcMain.handle('fonts:system', async () => {
   const out = await run('fc-list', ['--format', '%{family[0]}\n']).catch(() => '');
   return [...new Set(out.split('\n').map((s) => s.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
 });
 
-// ---------- Pinterest (mismo tablero que el Esquemario y el Diapositario) ----------
-// Pinterest: lee el RSS público de un tablero y descarga las imágenes de los pines nuevos
+// ---------- Pinterest (same board as Esquemario and Diapositario) ----------
+// Pinterest: reads the public RSS of a board and downloads the images of the new pins
 const PIN_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
 const unXml = (t) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -534,13 +534,13 @@ ipcMain.handle('pin:fetch', async (_e, { board, known = [] }) => {
       const type = r.headers.get('content-type') || 'image/jpeg';
       it.data = `data:${type};base64,` + Buffer.from(await r.arrayBuffer()).toString('base64');
       out.push(it);
-    } catch { /* imagen que no baja: se intentará en la próxima sincronización */ }
+    } catch { /* image that does not download: it will be tried in the next sync */ }
   }
   return { items: out, total: items.length };
 });
 
 
-// ---------- Imágenes: junto a la novela, en <estantería>/imagenes/ ----------
+// ---------- Images: next to the novel, in <shelf>/imagenes/ ----------
 const IMG_EXT = /\.(png|jpe?g|gif|webp|svg|avif)$/i;
 function uniqueIn(dir, name) {
   const ext = path.extname(name), base = path.basename(name, ext).replace(/[^\w\-áéíóúñü ]/gi, '').trim() || 'imagen';
@@ -558,7 +558,7 @@ ipcMain.handle('img:save', (_e, { md, name, data, from }) => {
   else fs.writeFileSync(path.join(dir, fname), Buffer.from(data, 'base64'));
   return 'imagenes/' + fname;
 });
-// Foto de portada: solo se elige aquí; se copia al crear/guardar la novela (img:save con from)
+// Cover photo: here it is only chosen; it is copied when the novel is created/saved (img:save with from)
 ipcMain.handle('img:choose', async () => {
   const r = await dialog.showOpenDialog(win, {
     title: say('Cover photo'), properties: ['openFile'],

@@ -465,5 +465,8 @@ const ES = {
   "Cons": "Contras",
   "Limitations": "Limitaciones",
   "New notebook on this shelf": "Nueva libreta en esta estantería",
+  "Another colour": "Otro color",
+  "Blank, a few letters or a symbol": "En blanco, unas letras o un símbolo",
+  "Put": "Poner",
 };
 if (typeof module === 'object' && module.exports) module.exports = ES; else window.ES = ES;

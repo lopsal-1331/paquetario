@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Diapositario · revisión semanal del tablero de Pinterest «diapo-inspo».
-// Solo actúa entre semana antes de las 10:00 y si ha pasado una semana desde la última revisión (para no gastar tokens
-// en horas de uso). Si hay pines nuevos: descarga las imágenes, guarda copia de motor.js/slides.css/README.md y lanza
-// Claude Code sin ventana para que cree estilos nuevos. Si algo falla, restaura la copia.
-// Uso: revisar.mjs [--forzar] [--prueba]   (--prueba: descarga pero no llama a Claude)
+// Diapositario · weekly review of a Pinterest board of slides.
+// It only acts on weekdays before 10:00 and if a week has passed since the last review (so as not to spend tokens
+// in working hours). If there are new pins: downloads the images, keeps a copy of the files it may change and starts
+// Claude Code without a window to create new styles. If anything fails, it restores the copy.
+// Usage: revisar.mjs [--forzar] [--prueba]   (--forzar: at any time; --prueba: downloads but does not call Claude)
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -17,10 +17,11 @@ if (!BOARD) { console.error('Set DIAPO_BOARD to the RSS address of a public Pint
 const STATE = path.join(HERE, 'estado.json');
 const LOG = path.join(HERE, 'registro.log');
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
-const WEEK = 7 * 24 * 3600e3 - 12 * 3600e3;          // una semana (con medio día de margen)
+const WEEK = 7 * 24 * 3600e3 - 12 * 3600e3;          // a week (with half a day of margin)
 const args = new Set(process.argv.slice(2));
 
-const log = (m) => { const l = `[${new Date().toLocaleString('es-ES')}] ${m}`; console.log(l); fs.appendFileSync(LOG, l + '\n'); };
+const es = /^es/i.test(process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || ''), say = (en, sp) => (es ? sp : en); // notifications: in the language of the system
+const log = (m) => { const l = `[${new Date().toLocaleString()}] ${m}`; console.log(l); fs.appendFileSync(LOG, l + '\n'); };
 const notify = (t, b) => spawn('notify-send', ['-a', 'Diapositario', t, b], { stdio: 'ignore' }).on('error', () => {});
 const load = () => { try { return JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch { return { vistos: [], ultima: 0 }; } };
 const save = (st) => fs.writeFileSync(STATE, JSON.stringify(st, null, 2));
@@ -30,25 +31,25 @@ async function main() {
   const now = new Date(), st = load();
   const laborable = now.getDay() >= 1 && now.getDay() <= 5, temprano = now.getHours() < 10;
   if (!args.has('--forzar')) {
-    if (!laborable || !temprano) return log('Fuera de horario (solo laborables antes de las 10:00): no hago nada.');
-    if (Date.now() - (st.ultima || 0) < WEEK) return log('Aún no ha pasado una semana desde la última revisión.');
+    if (!laborable || !temprano) return log('Out of hours (only weekdays before 10:00): nothing done.');
+    if (Date.now() - (st.ultima || 0) < WEEK) return log('A week has not passed since the last review.');
   }
   const res = await fetch(BOARD, { headers: { 'User-Agent': UA } });
-  if (!res.ok) throw new Error(`Pinterest respondió ${res.status}`);
+  if (!res.ok) throw new Error(`Pinterest answered ${res.status}`);
   const xml = await res.text();
   const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]) => {
     const tag = (t) => unXml((it.match(new RegExp(`<${t}>([\\s\\S]*?)</${t}>`)) || [, ''])[1]).trim();
     return { guid: tag('guid') || tag('link'), link: tag('link'), title: tag('title'), img: (tag('description').match(/<img[^>]+src="([^"]+)"/) || [])[1] };
   }).filter((x) => x.guid && x.img);
   const nuevos = items.filter((x) => !st.vistos.includes(x.guid));
-  if (!nuevos.length) { st.ultima = Date.now(); save(st); return log('No hay pines nuevos en diapo-inspo.'); }
+  if (!nuevos.length) { st.ultima = Date.now(); save(st); return log('No new pins on the board.'); }
 
   const dia = now.toISOString().slice(0, 10);
   const dir = path.join(HERE, dia);
   fs.mkdirSync(path.join(dir, 'copia'), { recursive: true });
   const txt = [];
   for (const [i, it] of nuevos.entries()) {
-    for (const size of ['736x', '474x', '236x']) {           // la mayor resolución disponible
+    for (const size of ['736x', '474x', '236x']) {           // the highest resolution available
       try {
         const u = new URL(it.img.replace(/\/\d+x\//, `/${size}/`));
         if (!/(^|\.)pinimg\.com$/.test(u.hostname)) break;
@@ -56,19 +57,19 @@ async function main() {
         if (!r.ok) continue;
         fs.writeFileSync(path.join(dir, `pin-${i + 1}.jpg`), Buffer.from(await r.arrayBuffer()));
         break;
-      } catch { /* siguiente tamaño */ }
+      } catch { /* next size */ }
     }
-    txt.push(`pin-${i + 1}.jpg · ${it.link}\n${it.title || '(sin descripción)'}\n`);
+    txt.push(`pin-${i + 1}.jpg · ${it.link}\n${it.title || '(no description)'}\n`);
   }
   fs.writeFileSync(path.join(dir, 'pines.txt'), txt.join('\n'));
   const fotos = fs.readdirSync(dir).filter((f) => /^pin-\d+\.jpg$/.test(f));
-  log(`${nuevos.length} pin(es) nuevo(s) → ${dir} (${fotos.length} imagen(es))`);
-  if (!fotos.length) throw new Error('No se pudo descargar ninguna imagen');
-  if (args.has('--prueba')) return log('Modo prueba: no llamo a Claude.');
+  log(`${nuevos.length} new pin(s) → ${dir} (${fotos.length} image(s))`);
+  if (!fotos.length) throw new Error('No image could be downloaded');
+  if (args.has('--prueba')) return log('Test mode: Claude is not called.');
 
   const why = process.env.DIAPO_PUBLISH === '1' ? blocked(APP) : 'DIAPO_PUBLISH is not set';
   for (const f of FILES) fs.copyFileSync(path.join(APP, f), path.join(dir, 'copia', f));
-  const restore = (why) => { for (const f of FILES) fs.copyFileSync(path.join(dir, 'copia', f), path.join(APP, f)); log(`Restaurada la copia: ${why}`); };
+  const restore = (why) => { for (const f of FILES) fs.copyFileSync(path.join(dir, 'copia', f), path.join(APP, f)); log(`Copy restored: ${why}`); };
 
   const prompt = fs.readFileSync(path.join(HERE, 'encargo.md'), 'utf8')
     .replaceAll('{{CARPETA}}', dir).replaceAll('see the LANG variable', process.env.LANG || 'en').replaceAll('{{FOTO}}', path.join(dir, fotos[0]));
@@ -80,29 +81,29 @@ async function main() {
       { cwd: APP, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (out += d));
-    const t = setTimeout(() => { p.kill(); log('Claude tardó demasiado (60 min): detenido.'); }, 60 * 60e3);
+    const t = setTimeout(() => { p.kill(); log('Claude took too long (60 min): stopped.'); }, 60 * 60e3);
     p.on('close', (c) => { clearTimeout(t); fs.writeFileSync(path.join(dir, 'claude.log'), out); resolve(c); });
-    p.on('error', (e) => { clearTimeout(t); log('No se pudo lanzar claude: ' + e.message); resolve(-1); });
+    p.on('error', (e) => { clearTimeout(t); log('claude could not be started: ' + e.message); resolve(-1); });
   });
 
-  // Verificación independiente: sintaxis y que todos los estilos pasen la comprobación
+  // Independent check: syntax, and all the styles pass the check
   const syntax = spawnSync('node', ['--check', path.join(APP, 'motor.js')]);
   const check = spawnSync('node', [path.join(HERE, 'comprobar.js')], { cwd: APP });
   if (code !== 0 || syntax.status !== 0 || check.status !== 0) {
-    restore(code !== 0 ? `claude salió con ${code}` : syntax.status !== 0 ? 'motor.js con errores de sintaxis' : 'algún estilo no pasa la comprobación');
-    notify('Diapositario: revisión semanal fallida', 'No he cambiado nada. Mira inspiracion/registro.log');
-    throw new Error('revisión fallida (copia restaurada)');
+    restore(code !== 0 ? `claude ended with ${code}` : syntax.status !== 0 ? 'motor.js has syntax errors' : 'some style does not pass the check');
+    notify(say('Diapositario: weekly review failed', 'Diapositario: revisión semanal fallida'), say('Nothing was changed. See inspiracion/registro.log', 'No he cambiado nada. Mira inspiracion/registro.log'));
+    throw new Error('review failed (copy restored)');
   }
   st.vistos.push(...nuevos.map((x) => x.guid)); st.ultima = Date.now(); save(st);
   let resumen = 'Estilos nuevos a partir de tu tablero diapo-inspo.';
   try { resumen = fs.readFileSync(path.join(dir, 'NOTAS.md'), 'utf8').split('\n').find((l) => l.trim()).replace(/^#+\s*/, ''); } catch {}
   fs.appendFileSync(path.join(HERE, 'HISTORIAL.md'), `- ${dia}: ${resumen} (${nuevos.length} pin(es); detalles en inspiracion/${dia}/NOTAS.md)\n`);
-  log('Hecho: ' + resumen);
+  log('Done: ' + resumen);
   let subido = '';
   if (process.env.DIAPO_PUBLISH === '1') {
-    try { if (why) throw new Error(why); if (publish(APP, dia)) subido = ' Subidos a GitHub.'; } catch (e) { subido = ' Sin subir a GitHub: ' + e.message; }
-    log('GitHub:' + (subido || ' nada que subir.'));
+    try { if (why) throw new Error(why); if (publish(APP, dia)) subido = say(' Published on GitHub.', ' Subidos a GitHub.'); } catch (e) { subido = say(' Not published: ', ' Sin subir a GitHub: ') + e.message; }
+    log('GitHub:' + (subido || ' nothing to publish.'));
   }
-  notify('Diapositario: estilos nuevos', resumen + subido);
+  notify(say('Diapositario: new styles', 'Diapositario: estilos nuevos'), resumen + subido);
 }
 main().catch((e) => { log('Error: ' + e.message); process.exit(1); });

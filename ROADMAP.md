@@ -1,7 +1,6 @@
 # Roadmap
 
-- [x] English interface and documentation in all the apps (Spanish stays as an option)
-- [ ] English comments in the code of Esquemario, Diapositario, Libretario, Novelario and Reportario
+- [x] English interface, comments and documentation in all the apps (Spanish stays as an option)
 - [ ] English words for the file formats (`:::exercise` besides `:::ejercicio`…)
 - [ ] Ask for the library folder on first start instead of assuming `~/ESTUDIOS` or `~/WRITING`
 - [ ] `install.sh`: detects the distribution, lets you choose apps, creates the menu entries

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Pruebas dentro de la app, con biblioteca y datos de usar y tirar: pruebas/app.sh <salida> <prueba> ['js previo']
+# Tests inside the app, with throwaway library and data: pruebas/app.sh <output> <test> ['previous js']
 A="$(cd "$(dirname "$0")/.." && pwd)"; O="$1/$2"; mkdir -p "$O/lib" "$O/datos"
 JS="(async()=>{ await window.listo; $3; $(grep -v '^//' "$A/pruebas/app/_comun.js")
 try { $(cat "$A/pruebas/app/$2.js")

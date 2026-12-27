@@ -1,5 +1,5 @@
 /* =========================================================
-   Esquemario — interfaz + maqueta de las páginas
+   Esquemario — interface + layout of the pages
    ========================================================= */
 :root {
   --ui-bg: #17191d;
@@ -12,7 +12,7 @@
   --ui-font: "Fredoka", system-ui, sans-serif;
   --ui-hover: #323741;
   --ui-hover-line: #4b5260;
-  --ui-desk: #0f1114;          /* fondo detrás de las páginas */
+  --ui-desk: #0f1114;          /* background behind the pages */
   --ui-ring: rgba(255,255,255,.22);
   --ui-shadow: rgba(0,0,0,.5);
   --ui-danger: #ff7b7b;
@@ -20,7 +20,7 @@
   --ui-warn: #ffb347;
   color-scheme: dark;
 
-  /* Colores del esquema (los cambia app.js) */
+  /* Colours of the topic (app.js changes them) */
   --caja: #2f8f83;
   --titulo: #0d5c56;
   --negrita: #1f2328;
@@ -29,7 +29,7 @@
   --escala: 1;
 }
 
-/* Modo claro de la interfaz (las páginas siguen siendo blancas: son lo que se imprime) */
+/* Light mode of the interface (pages are still white: they are what gets printed) */
 :root[data-theme="light"] {
   --ui-bg: #fbf9f6;
   --ui-bg2: #f2efea;
@@ -72,7 +72,7 @@ input[type=range] { accent-color: var(--ui-accent); width: 110px; }
 .mini { font-size: 11px; color: var(--ui-muted); }
 .hidden { display: none !important; }
 
-/* ---------- Barras ---------- */
+/* ---------- Bars ---------- */
 #topbar {
   display: flex; align-items: center; gap: 16px;
   padding: 8px 14px; background: var(--ui-bg2); border-bottom: 1px solid var(--ui-line);
@@ -100,7 +100,7 @@ input[type=range] { accent-color: var(--ui-accent); width: 110px; }
 .check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 
 main { flex: 1; display: flex; min-height: 0; }
-/* ---------- Biblioteca ---------- */
+/* ---------- Library ---------- */
 #lib {
   width: 230px; min-width: 0; flex-shrink: 0; display: flex; flex-direction: column;
   background: var(--ui-bg2); border-right: 1px solid var(--ui-line);
@@ -110,7 +110,7 @@ main { flex: 1; display: flex; min-height: 0; }
 .lib-head button { padding: 1px 8px; font-size: 15px; }
 .lib-btns { display: flex; gap: 2px; flex-shrink: 0; }
 #btn-collapse { color: var(--ui-muted); }
-/* Biblioteca plegada: solo queda una tira estrecha para volver a abrirla */
+/* Folded library: only a narrow strip is left to open it again */
 #lib-expand {
   display: none; width: 22px; flex-shrink: 0; padding: 0; border: 0; border-radius: 0;
   border-right: 1px solid var(--ui-line); background: var(--ui-bg2); color: var(--ui-muted); font-size: 14px;
@@ -118,7 +118,7 @@ main { flex: 1; display: flex; min-height: 0; }
 #lib-expand:hover { color: var(--ui-text); background: var(--ui-bg3); }
 main.lib-collapsed #lib, main.lib-collapsed #rz-lib { display: none; }
 main.lib-collapsed #lib-expand { display: block; }
-/* Bordes arrastrables entre paneles */
+/* Draggable edges between panels */
 .resizer {
   width: 5px; margin: 0 -2px; flex-shrink: 0; position: relative; z-index: 5; cursor: col-resize;
   background: transparent; transition: background .12s;
@@ -189,7 +189,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 #preview-pane.panning, #preview-pane.panning * { cursor: grabbing !important; user-select: none; }
 #pages {
   padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 24px;
-  width: max-content; min-width: 100%;   /* con zoom grande se puede llegar a los bordes */
+  width: max-content; min-width: 100%;   /* with a large zoom the edges can be reached */
 }
 
 #status {
@@ -255,7 +255,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .gen-modes button { padding: 2px 8px; font-size: 11.5px; border-radius: 99px; }
 .gen-modes button.on { background: var(--ui-accent); border-color: var(--ui-accent); color: #fff; }
 #gen-list { display: flex; flex-direction: column; gap: 5px; }
-/* Mini vista de cómo queda la combinación en una caja */
+/* Small view of how the combination looks in a box */
 .gen-card {
   flex: 1; min-width: 0; background: #fff; border-radius: 6px; overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--g-caja) 38%, white);
@@ -289,7 +289,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .font-item small { font: 11px var(--ui-font); color: var(--ui-muted); flex-shrink: 0; }
 .font-item span { overflow: hidden; text-overflow: ellipsis; }
 
-/* ---------- Ayuda ---------- */
+/* ---------- Help ---------- */
 .modal { position: fixed; inset: 0; z-index: 60; background: var(--ui-scrim); display: grid; place-items: center; }
 .modal-box {
   position: relative; width: min(720px, 92vw); max-height: 88vh; overflow: auto;
@@ -302,7 +302,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .modal .close { position: absolute; top: 12px; right: 12px; }
 
 /* =========================================================
-   PÁGINA A4 APAISADA (297 × 210 mm) — a tamaño real
+   LANDSCAPE A4 PAGE (297 × 210 mm) — at real size
    ========================================================= */
 .page {
   --c-borde: color-mix(in srgb, var(--caja) 38%, white);
@@ -350,7 +350,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
   font-size: 6.3pt; color: #9aa0a9; font-family: var(--f-texto);
 }
 
-/* ---------- Caja ---------- */
+/* ---------- Box ---------- */
 .card {
   position: absolute;
   border: 0.3mm solid var(--c-borde); border-radius: 2mm;
@@ -414,10 +414,10 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .card .flujo .paso strong { color: inherit; background: none; }
 .card .flujo .fl { color: var(--titulo); font-weight: 700; }
 
-/* ---------- Medidor (fuera de la vista) ---------- */
+/* ---------- Measurer (out of sight) ---------- */
 #measure { position: fixed; left: -5000px; top: 0; visibility: hidden; pointer-events: none; }
 
-/* ---------- Impresión / PDF ---------- */
+/* ---------- Printing / PDF ---------- */
 @page { size: 297mm 210mm; margin: 0; }
 @media print {
   html, body { height: auto; overflow: visible; background: #fff; display: block; }

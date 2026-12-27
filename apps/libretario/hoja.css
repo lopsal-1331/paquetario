@@ -1,5 +1,5 @@
 /* =========================================================
-   Libretario — la hoja (papel, tinta, esquemas) y las tapas
+   Libretario — the sheet (paper, ink, layouts) and the covers
    ========================================================= */
 .hoja {
   --fuerte: color-mix(in oklab, var(--acento) 35%, var(--tinta));
@@ -23,7 +23,7 @@
   background-size: var(--g) var(--g);
   background-position: 0 calc(var(--base) + 2px);
 }
-/* sombra del pliegue y agujeros de la encuadernación, en el lado del lomo */
+/* shadow of the fold and holes of the binding, on the side of the spine */
 .hoja::before {
   content: ""; position: absolute; top: 0; bottom: 0; width: 34px; pointer-events: none; z-index: 3;
 }
@@ -32,7 +32,7 @@
 .hoja.enc-espiral::after, .hoja.enc-anillas::after {
   content: ""; position: absolute; top: 0; bottom: 0; width: 14px; pointer-events: none; z-index: 3;
   background-image: var(--img-agujeros);
-  background-size: 14px var(--g); background-repeat: repeat-y; background-position: 0 calc(var(--base) - var(--g) * .5);   /* a la altura de cada fila de puntos */
+  background-size: 14px var(--g); background-repeat: repeat-y; background-position: 0 calc(var(--base) - var(--g) * .5);   /* at the height of each row of dots */
 }
 .hoja.enc-anillas::after { background-image: var(--img-anillas); background-size: 14px calc(var(--g) * 4); background-position: 0 calc(var(--base) - var(--g) * 2); }
 .hoja.lado-der::after { left: 4px; }
@@ -46,7 +46,7 @@
 .hoja.lado-der .num { right: calc(var(--g) * 1.5); }
 .hoja.lado-izq .num { left: calc(var(--g) * 1.5); }
 
-/* ---------- Texto: cada bloque mide renglones enteros ---------- */
+/* ---------- Text: each block measures whole lines ---------- */
 .texto { min-width: 0; overflow-wrap: anywhere; }
 .texto.crece { flex: 1; }
 .texto > *, .ideas > *, .resumen > * { margin: 0; min-height: var(--g); }
@@ -58,7 +58,7 @@
   width: fit-content; max-width: 100%;
   padding: 0 2px; text-align: left;
 }
-/* subrayado de rotulador: trazo irregular por detrás de la mitad baja de las letras; en títulos de varias líneas, uno por línea */
+/* marker underline: irregular stroke behind the lower half of the letters; in titles of several lines, one per line */
 .hoja h1 .h1t {
   background: var(--trazo) 0 calc(100% - .12em) / 100% .5em no-repeat;
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
@@ -68,7 +68,7 @@
   font-size: calc(var(--fs) * 1.2); line-height: var(--g); width: fit-content; max-width: 100%;
   background: var(--img-banda) 0 0 / 100% 100% no-repeat; padding: 0 3px;
 }
-/* los títulos son más grandes que el texto: se recolocan para que su línea base caiga en la misma línea de puntos/rayas */
+/* titles are bigger than the text: they are moved so that their baseline falls on the same line of dots/rules */
 .hoja h2, .hoja h3 { position: relative; top: calc(var(--ad, .28) * (var(--fs) - 1em)); }
 .hoja h1 { position: relative; top: calc(var(--g) / 2 - 2px + var(--ad, .28) * (var(--fs) - 1em)); }
 .hoja h3 { font-size: calc(var(--fs) * 1.08); line-height: var(--g); text-decoration: underline 2px var(--fuerte); text-underline-offset: 3px; }
@@ -85,7 +85,7 @@
 }
 .hoja .flecha { color: var(--fuerte); font-weight: 700; }
 .vineta { display: flex; align-items: baseline; }
-/* la viñeta (a veces de otra fuente) no puede hacer el renglón más alto: se alinea por la línea base y no ocupa alto */
+/* the bullet (sometimes from another font) cannot make the line taller: aligned by the baseline, it takes no height */
 .vineta .bola { flex: none; width: var(--g); color: var(--fuerte); font-weight: 700; line-height: 0; }
 .vineta.numerada .bola, .vineta.flechita .bola { width: calc(var(--g) * 1.35); }
 .vineta > span:last-child { min-width: 0; }
@@ -107,10 +107,10 @@
   border-radius: 1px 1px 10px 1px;
 }
 .posit p { margin: 0; min-height: var(--g); }
-.importante { padding: calc(var(--g) * .5) calc(var(--g) * .5); margin: calc(var(--g) * .5) 0;   /* margen + relleno = un renglón: el texto sigue en las líneas */ outline: 1.7px dashed var(--fuerte); outline-offset: -5px; border-radius: 8px; }
+.importante { padding: calc(var(--g) * .5) calc(var(--g) * .5); margin: calc(var(--g) * .5) 0;   /* margin + padding = one line: the text stays on the lines */ outline: 1.7px dashed var(--fuerte); outline-offset: -5px; border-radius: 8px; }
 .importante p { margin: 0; }
 
-/* ---------- Fotos (nunca se recortan) ---------- */
+/* ---------- Photos (never cropped) ---------- */
 .fotos { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .fila { display: flex; justify-content: center; align-items: flex-start; }
 .foto { margin: 0; position: relative; flex: none; }
@@ -130,7 +130,7 @@
 .lado .col-fotos { flex: none; width: var(--cw); display: flex; flex-direction: column; gap: 0; }
 .lado .texto { flex: 1; }
 
-/* ---------- Esquemas de texto ---------- */
+/* ---------- Text layouts ---------- */
 .esq-dos-columnas .texto.columnas { column-count: 2; column-gap: var(--g); column-fill: auto; height: 100%; column-rule: 1.5px dashed color-mix(in srgb, var(--punto) 90%, transparent); }
 .esq-dos-columnas .texto.columnas > * { break-inside: avoid; }
 .cornell { flex: 1; display: flex; flex-direction: column; }
@@ -143,7 +143,7 @@
 
 .hoja.oscuro .foto img { box-shadow: 0 1px 4px rgba(0,0,0,.6); }
 
-/* ---------- Tapas (estantería y portada) ---------- */
+/* ---------- Covers (shelf and front page) ---------- */
 .tapa {
   --t: var(--tapa, #c96f53);
   position: relative; border-radius: 4px 10px 10px 4px; overflow: hidden;
@@ -179,7 +179,7 @@
 .texto.cabecera { flex: none; }
 .hoja.oscuro mark { color: #26252b; }
 
-/* ---------- Fórmulas, tablas, código ---------- */
+/* ---------- Formulas, tables, code ---------- */
 .hoja .mate .katex { font-size: calc(1em * var(--fx, 1)); }
 .formula { display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .formula .katex-display { margin: 0; }
@@ -194,7 +194,7 @@
   font-family: var(--fc-bloque), "Victor Mono", monospace; font-weight: 500; font-size: calc(var(--fs) * .64 * var(--xc-bloque, 1));
   line-height: max(var(--g), 1.3em); color: var(--c-fg, var(--tinta));
 }
-/* estilos de bloque de código, todos con los colores de la libreta */
+/* styles of code blocks, all with the colours of the notebook */
 .cod-libreta .codigo { background: color-mix(in srgb, var(--acento) 16%, transparent); box-shadow: inset 3px 0 0 var(--acento); border-radius: 2px 6px 6px 2px; }
 .cod-sin-fondo .codigo { background: none; box-shadow: inset 2px 0 0 color-mix(in srgb, var(--tinta) 35%, transparent); border-radius: 0; }
 .cod-recuadro .codigo { background: none; outline: 1.5px dashed color-mix(in srgb, var(--tinta) 45%, transparent); outline-offset: -1.5px; }
@@ -206,9 +206,9 @@
 .codigo .c-fn { color: var(--c-fn); }
 .codigo .c-dec { color: var(--c-dec); }
 
-/* ---------- Bloques: ejercicio, ejemplo, solución, definición, teorema ---------- */
-/* el título de un bloque ocupa justo un renglón y el cuerpo empieza en el siguiente: así todo cae en las líneas */
-.bloque { border-radius: 8px; padding: 0 calc(var(--g) * .5) 0; overflow: hidden; }   /* sin relleno abajo: el bloque acaba en su último renglón */
+/* ---------- Blocks: exercise, example, solution, definition, theorem ---------- */
+/* the title of a block takes exactly one line and the body starts on the next: so everything falls on the lines */
+.bloque { border-radius: 8px; padding: 0 calc(var(--g) * .5) 0; overflow: hidden; }   /* no padding below: the block ends on its last line */
 .bloque .b-tit { display: flex; align-items: baseline; gap: 8px; height: var(--g); line-height: var(--g); margin: 0; white-space: nowrap; overflow: hidden; }
 .bloque .b-etq { font-weight: 700; color: var(--titulos, var(--tinta)); padding: 0 8px; border-radius: 20px; line-height: var(--g); }
 .bloque .b-tit > * { line-height: var(--g); }
@@ -226,16 +226,16 @@
 .b-teorema .b-etq { padding-left: 0; }
 .hoja.oscuro .b-ejercicio .b-etq { color: #26252b; }
 
-/* ---------- Texto justificado (por defecto; se quita en ⚙ Libreta) ---------- */
+/* ---------- Justified text (default; turned off in ⚙ Notebook) ---------- */
 .hoja.justificado .area { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
 .hoja.justificado .tabla th, .hoja.justificado .tabla td { text-align: left; }
 .hoja.justificado .codigo, .hoja.justificado .b-tit { text-align: left; }
-/* las celdas no cortan palabras por la mitad («Esta|do»): las columnas se reparten según el texto */
+/* cells do not cut words in half: the columns are shared out by their text */
 .tabla { flex-direction: column; align-items: stretch; justify-content: center; }
 .tabla table { width: 100%; }
 .tabla th, .tabla td { overflow-wrap: normal; word-break: normal; hyphens: manual; }
 
-/* ---------- Mini mapas mentales y árboles ---------- */
+/* ---------- Small mind maps and trees ---------- */
 .mm { --linea: color-mix(in srgb, var(--rama, var(--tinta)) 70%, transparent); overflow: hidden; text-align: left; }
 .mm ul { list-style: none; margin: 0; padding: 0; }
 .mm .nodo { display: inline-block; border-radius: 10px; padding: 0 .45em; line-height: 1.25; }
@@ -244,14 +244,14 @@
 .mm .n2 { background: color-mix(in srgb, var(--rama) 14%, transparent); }
 .mm .n3 { padding: 0 .2em; }
 .hoja.oscuro .mm .n0 { color: #26252b; }
-/* árbol vertical (como ├─ └─, pero dibujado) */
+/* vertical tree (like ├─ └─, but drawn) */
 .arbol { font-size: calc(.92em * var(--xm, 1)); padding: calc(var(--g) * .2) 0; }
 .arbol ul ul { padding-left: 1.15em; }
 .arbol li { position: relative; padding: 2px 0 2px 1.05em; }
 .arbol > ul > li { padding-left: 0; }
 .arbol ul ul > li::before { content: ""; position: absolute; left: 0; top: 0; width: .85em; height: calc(2px + .65em); border-left: 1.6px solid var(--linea); border-bottom: 1.6px solid var(--linea); border-bottom-left-radius: 9px; }
 .arbol ul ul > li:not(:last-child)::after { content: ""; position: absolute; left: 0; top: calc(2px + .65em); bottom: 0; border-left: 1.6px solid var(--linea); }
-/* mapa mental horizontal: raíz a la izquierda, ramas a la derecha */
+/* horizontal mind map: root on the left, branches on the right */
 .mapa { font-size: calc(.8em * var(--xm, 1)); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(var(--g) * .25) 0; }
 .mapa .mm-raiz { display: flex; align-items: center; }
 .mapa .nodo { max-width: 9.5em; text-align: center; }
@@ -265,20 +265,20 @@
 .mapa li:only-child::after { display: none; }
 .mapa .mm-raiz > ul::before { border-color: color-mix(in srgb, var(--tinta) 55%, transparent); }
 
-/* ---------- Pros, contras, limitaciones (verde, rojo y ámbar suavizados con la tinta de la libreta) ---------- */
+/* ---------- Pros, cons, limitations (green, red and amber softened with the ink of the notebook) ---------- */
 .b-pros { --bc: color-mix(in oklab, #2f9e5b 78%, var(--tinta)); }
 .b-contras { --bc: color-mix(in oklab, #d1453b 78%, var(--tinta)); }
 .b-limitaciones { --bc: color-mix(in oklab, #d68a12 80%, var(--tinta)); }
 .b-pros, .b-contras, .b-limitaciones { background: color-mix(in srgb, var(--bc) 10%, transparent); box-shadow: inset 4px 0 0 var(--bc); border-radius: 2px 8px 8px 2px; }
 .b-pros .b-etq, .b-contras .b-etq, .b-limitaciones .b-etq { color: var(--bc); padding-left: 2px; }
 .b-limitaciones { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--bc) 10%, transparent) 0 10px, color-mix(in srgb, var(--bc) 5%, transparent) 10px 20px); }
-/* viñetas: + en pros, − en contras, ! en limitaciones */
+/* bullets: + in pros, − in cons, ! in limitations */
 .b-pros .vineta:not(.numerada):not(.flechita) .bola, .b-contras .vineta:not(.numerada):not(.flechita) .bola, .b-limitaciones .vineta:not(.numerada):not(.flechita) .bola { font-size: 0; }
 .b-pros .vineta:not(.numerada):not(.flechita) .bola::before { content: "+"; font-size: var(--fs); color: var(--bc); }
 .b-contras .vineta:not(.numerada):not(.flechita) .bola::before { content: "−"; font-size: var(--fs); color: var(--bc); }
 .b-limitaciones .vineta:not(.numerada):not(.flechita) .bola::before { content: "!"; font-size: var(--fs); color: var(--bc); }
 
-/* ---------- Diagramas de flujo: cajas iguales, centradas, con flechas ---------- */
+/* ---------- Flow charts: equal boxes, centred, with arrows ---------- */
 .flujo { --fl: color-mix(in srgb, var(--tinta) 65%, transparent); --fh: 14px; font-size: calc(.82em * var(--xm, 1)); display: flex; flex-direction: column; align-items: center; padding: calc(var(--g) * .25) 0; overflow: hidden; }
 .fl-tit { font-weight: 700; color: var(--titulos, var(--tinta)); margin-bottom: 4px; text-align: center; }
 .fl-seq, .fl-paso, .fl-rama { display: flex; align-items: center; }
@@ -287,14 +287,14 @@
   padding: 3px 6px; line-height: 1.2; border-radius: 8px; box-sizing: border-box;
   background: color-mix(in srgb, var(--acento) 22%, var(--papel)); box-shadow: inset 0 0 0 1.6px var(--fuerte);
 }
-/* circular: cajas en un anillo, flechas curvas en sentido horario (anilloFlujo las coloca) */
+/* circular: boxes in a ring, curved arrows clockwise (anilloFlujo places them) */
 .fc-anillo { position: relative; flex: none; }
 .flujoc .fl-caja { position: absolute; }
 .fc-flechas { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .fc-arco { fill: none; stroke: var(--fl); stroke-width: 1.6; }
 .fc-punta { fill: var(--fl); }
 .fc-centro { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; text-align: center; font-weight: 700; color: var(--titulos, var(--tinta)); line-height: 1.2; }
-/* vertical: de arriba abajo */
+/* vertical: top to bottom */
 .flujov .fl-seq, .flujov .fl-paso, .flujov .fl-rama { flex-direction: column; }
 .flujov .fl-flecha { position: relative; width: 0; height: 18px; border-left: 1.6px solid var(--fl); flex: none; }
 .flujov .fl-flecha::after { content: ""; position: absolute; left: -5px; bottom: -1px; border: 4.5px solid transparent; border-top: 6px solid var(--fl); border-bottom: 0; }
@@ -305,7 +305,7 @@
 .flujov .fl-rama:first-child::before { left: 50%; }
 .flujov .fl-rama:last-child::before { right: 50%; }
 .flujov .fl-rama::after { content: ""; position: absolute; top: 0; left: 50%; height: calc(var(--fh) - 1px); border-left: 1.6px solid var(--fl); }
-/* horizontal: de izquierda a derecha */
+/* horizontal: left to right */
 .flujoh .fl-seq, .flujoh .fl-paso, .flujoh .fl-rama { flex-direction: row; }
 .flujoh .fl-flecha { position: relative; height: 0; width: 18px; border-top: 1.6px solid var(--fl); flex: none; }
 .flujoh .fl-flecha::after { content: ""; position: absolute; right: -1px; top: -5.5px; border: 4.5px solid transparent; border-left: 6px solid var(--fl); border-right: 0; }
@@ -318,7 +318,7 @@
 .flujoh .fl-rama::after { content: ""; position: absolute; left: 0; top: 50%; width: calc(var(--fh) - 1px); border-top: 1.6px solid var(--fl); }
 .flujo .fl-rama:only-child::before { display: none; }
 
-/* las ramas se juntan antes del paso siguiente */
+/* branches join before the next step */
 .flujov .fl-ramas.une { align-items: stretch; }
 .flujov .fl-ramas.une > .fl-rama { padding-bottom: var(--fh); }
 .flujov .fl-baja { flex: 1; width: 0; min-height: 0; border-left: 1.6px solid var(--fl); }
@@ -338,68 +338,68 @@
 .flujoh .fl-rama:last-child > .fl-cierre { bottom: 50%; }
 .flujoh .fl-rama:last-child > .fl-cierre::before { top: auto; bottom: -1.6px; }
 
-/* $$…$$ en mitad de una frase: fórmula grande en su propia línea, centrada */
+/* $$…$$ in the middle of a sentence: large formula on its own line, centred */
 .hoja .mate.grande { display: block; text-align: center; margin: 2px 0; }
 .hoja .mate.grande .katex-display { margin: 0; }
 
-/* :::concepto — ficha con pestaña de color (títulos de la libreta) y fondo del subrayador */
+/* :::concepto — card with a colour tab (titles of the notebook) and the background of the highlighter */
 .b-concepto { background: color-mix(in srgb, var(--acento) 14%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--titulos, var(--tinta)) 45%, transparent); border-radius: 10px; }
 .b-concepto .b-etq { display: inline-block; padding: 0 .5em; margin-left: -2px; border-radius: 6px; background: var(--titulos, var(--tinta)); color: var(--papel); line-height: var(--g); }
-/* más aire dentro del concepto: a los lados, medio renglón abajo, y la etiqueta sin tocar el borde de arriba */
+/* more air inside the concept: at the sides, half a line below, and the label not touching the top edge */
 .hoja .b-concepto { padding: 0 calc(var(--g) * .9) calc(var(--g) * .5); }
 .hoja .b-concepto .b-tit { padding-left: 0; margin-left: calc(var(--g) * -.4); }
 .hoja .b-concepto .b-etq { line-height: calc(var(--g) * .8); margin-top: calc(var(--g) * .1); }
 
-/* :::quote Autor — cita con comillas grandes */
+/* :::quote Author — quote with large quotation marks */
 .b-quote { position: relative; padding-left: calc(var(--g) * 1.6) !important; padding-right: calc(var(--g) * .6) !important; background: color-mix(in srgb, var(--acento) 10%, transparent); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--titulos, var(--tinta)) 55%, transparent); border-radius: 2px 10px 10px 2px; }
 .b-quote .b-cuerpo { font-style: italic; color: color-mix(in srgb, var(--tinta) 88%, var(--titulos, var(--tinta))); }
 .b-quote .q-comillas { position: absolute; left: calc(var(--g) * .25); top: calc(var(--g) * -.15); font: 700 calc(var(--fs) * 2.6)/1 Georgia, "DejaVu Serif", serif; color: color-mix(in srgb, var(--titulos, var(--tinta)) 70%, transparent); pointer-events: none; }
 .b-quote .q-autor { text-align: right; font-size: .9em; color: var(--titulos, var(--tinta)); line-height: var(--g); }
 
-/* símbolos ★ ■ ▲ ✓ … siempre como texto negro (con la tinta), nunca como emoji de colores */
+/* symbols ★ ■ ▲ ✓ … always as black text (with the ink), never as colour emoji */
 .hoja { font-variant-emoji: text; }
 
-/* :::resumen — recuadro de doble línea, con la etiqueta centrada en el borde de arriba */
+/* :::resumen — double-line box, with the label centred on the top edge */
 .b-resumen { position: relative; background: color-mix(in srgb, var(--titulos, var(--tinta)) 5%, transparent); border-radius: 8px;
-  /* doble línea dibujada por dentro (sin borde, que desplazaría los renglones) */
+  /* double line drawn inside (no border, which would move the lines) */
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--titulos, var(--tinta)) 70%, transparent), inset 0 0 0 3.5px var(--papel), inset 0 0 0 5px color-mix(in srgb, var(--titulos, var(--tinta)) 70%, transparent); }
 .b-resumen .b-tit { justify-content: center; text-align: center; }
 .b-resumen .b-etq { color: var(--titulos, var(--tinta)); letter-spacing: .06em; text-transform: uppercase; font-size: .85em; }
 .b-resumen .b-cuerpo { padding-top: 0; }
-/* aire dentro de la doble línea: a los lados y medio renglón abajo (snap redondea a renglones enteros);
-   el título, algo más pequeño y bajado, para que no roce la línea de arriba */
+/* air inside the double line: at the sides and half a line below (snap rounds to whole lines);
+   the title, a bit smaller and lower, so as not to touch the line above */
 .hoja .b-resumen { padding: 0 calc(var(--g) * .9) calc(var(--g) * .5); }
 .hoja .b-resumen .b-tit { font-size: .85em; padding-top: calc(var(--g) * .12); box-sizing: border-box; overflow: visible; }
-.hoja .b-resumen .b-nombre { overflow: visible; }   /* sin recortar las letras altas (la l de «esencial») */
+.hoja .b-resumen .b-nombre { overflow: visible; }   /* do not clip tall letters (such as l) */
 .hoja .b-resumen .b-etq { font-size: 1em; padding: 0; }
 
-/* :::hip (hipótesis) y :::sup (supuesto): etiqueta con letra en un círculo; hip con raya continua, sup con raya discontinua */
+/* :::hip (hypothesis) and :::sup (assumption): label with a letter in a circle; hip with a solid line, sup with a dashed one */
 .b-hip, .b-sup { --bc: var(--titulos, var(--tinta)); border-radius: 2px 8px 8px 2px; }
 .b-hip { background: color-mix(in srgb, var(--acento) 12%, transparent); box-shadow: inset 3px 0 0 var(--bc); }
 .b-sup { background: repeating-linear-gradient(to bottom, var(--bc) 0 6px, transparent 6px 10px) left / 2.5px 100% no-repeat, color-mix(in srgb, var(--bc) 5%, transparent); }
 .b-hip .b-etq, .b-sup .b-etq { color: var(--bc); }
 .b-sup .b-cuerpo { font-style: italic; }
 
-/* foto al lado: flota y el texto la rodea (y sigue por debajo cuando la foto termina) */
+/* photo beside: it floats and the text goes round it (and goes on below when the photo ends) */
 .lado-flot { display: flow-root; }
 .lado-flot > .col-fotos { width: var(--cw); display: flex; flex-direction: column; }
 .lado-flot.derecha > .col-fotos { float: right; margin: 0 0 0 var(--g); }
 .lado-flot.izquierda > .col-fotos { float: left; margin: 0 var(--g) 0 0; }
-/* lo que no es texto corrido (tablas, bloques, código, mapas…) se pone al lado de la foto sin meterse debajo */
+/* what is not running text (tables, blocks, code, maps…) goes beside the photo without getting under it */
 .lado-flot > .tabla, .lado-flot > .bloque, .lado-flot > .codigo, .lado-flot > .formula, .lado-flot > .mm, .lado-flot > .importante { display: flow-root; }
 .tras-texto { margin-top: var(--g); }
 
-/* foto en su sitio del texto: centrada, con medio renglón de aire arriba y abajo (en total, un renglón) */
+/* photo in its place in the text: centred, with half a line of air above and below (one line in all) */
 .foto-linea { display: flex; justify-content: center; padding: calc(var(--g) * .5) 0; }
 
-/* :::conclusion — cierre: raya gruesa abajo, fondo que se intensifica hacia el final y etiqueta ∴ */
+/* :::conclusion — closing: thick rule below, background that gets stronger towards the end and label ∴ */
 .b-conclusion { --bc: var(--titulos, var(--tinta)); border-radius: 8px 8px 2px 2px;
   background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--acento) 26%, transparent));
   box-shadow: inset 0 -3px 0 var(--bc), inset 0 0 0 1px color-mix(in srgb, var(--bc) 18%, transparent); }
 .b-conclusion .b-etq { color: var(--bc); padding-left: 0; }
 .b-conclusion .b-cuerpo { font-weight: 600; }
 
-/* :::q Pregunta — pregunta numerada (P1) y su respuesta (R) debajo */
+/* :::q Question — numbered question (P1) and its answer (R) below */
 .b-q { padding: 0 calc(var(--g) * .5) 0 calc(var(--g) * .3); background: color-mix(in srgb, var(--acento) 8%, transparent); }
 .b-q .q-preg { display: flex; align-items: flex-start; gap: 8px; font-weight: 700; color: var(--titulos, var(--tinta)); line-height: var(--g); }
 .b-q .q-resp { display: flex; align-items: flex-start; gap: 8px; }
@@ -408,11 +408,11 @@
   background: var(--titulos, var(--tinta)); color: var(--papel); }
 .b-q .q-n.r { background: none; color: var(--fuerte); box-shadow: inset 0 0 0 1.5px var(--fuerte); }
 
-/* ---------- PDF: todo en vectores ---------- */
+/* ---------- PDF: everything as vectors ---------- */
 .hoja.imp { background-image: none !important; }
 .hoja.imp::after { display: none; }
 .papel-svg { position: absolute; left: 0; top: 0; pointer-events: none; }
-/* subrayados con trazo de subrayado de texto (vectorial, semitransparente, también en títulos de varias líneas) */
+/* underlines made with a text underline (vector, semi-transparent, also in titles of several lines) */
 .hoja.imp h1 .h1t { background: none; text-decoration: underline color-mix(in srgb, var(--acento) 55%, transparent); text-decoration-thickness: .42em; text-underline-offset: -.24em; text-decoration-skip-ink: none; }
 .hoja.imp h2 { background: none; text-decoration: underline color-mix(in srgb, var(--acento) 50%, transparent); text-decoration-thickness: .36em; text-underline-offset: -.2em; text-decoration-skip-ink: none; }
 .hoja.imp mark { background: color-mix(in srgb, var(--acento) 85%, transparent); }

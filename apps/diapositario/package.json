@@ -2,7 +2,7 @@
   "name": "diapositario",
   "productName": "Diapositario",
   "version": "1.0.0",
-  "description": "Diapositivas escritas en texto, con diseño automático, estilos, paletas y modo presentación",
+  "description": "Slides written as text, with automatic layout, styles, palettes and a presenter view",
   "main": "main.js",
   "scripts": {
     "start": "electron43 ."

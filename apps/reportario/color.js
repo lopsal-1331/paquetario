@@ -1,4 +1,4 @@
-// Reportario — colores: paletas al azar y sacadas de Pinterest (mismo método que en el Libretario)
+// Reportario — colours: random palettes and those taken from Pinterest (same method as in Libretario)
 function oklch(L, C, h) {
   const a = C * Math.cos(h * Math.PI / 180), b = C * Math.sin(h * Math.PI / 180);
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s2 = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
@@ -15,7 +15,7 @@ function rgbToOklab(r, g, b) {
 }
 const labToLch = ([L, a, b]) => ({ L, C: Math.hypot(a, b), H: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 });
 const hexToLch = (h) => labToLch(rgbToOklab(...[1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16))));
-// Colores dominantes de una imagen (k-means en OKLab), con su peso
+// Dominant colours of an image (k-means in OKLab), with their weight
 function imagePalette(img, k = 7) {
   const S = 90, sc = Math.min(1, S / Math.max(img.width, img.height));
   const cv = document.createElement('canvas');
@@ -54,7 +54,7 @@ function imagePalette(img, k = 7) {
 const loadImg = (s) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = s; });
 const lumin = (h) => { const [r, g, b] = [1, 3, 5].map((k) => { const v = parseInt(h.slice(k, k + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contraste = (a, b) => { const [x, y] = [lumin(a), lumin(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-// cinco papeles legibles sobre papel blanco: principal oscuro, secundario vivo, claro, gris y fondo
+// five roles legible on white paper: dark main, vivid secondary, light, grey and background
 function paletaDesde(h1, c1, h2, c2, nombre) {
   let L = 0.33, principal = oklch(L, Math.min(c1, 0.1), h1); while (contraste(principal, '#ffffff') < 9 && L > 0.15) principal = oklch((L -= 0.02), Math.min(c1, 0.1), h1);
   let S = 0.58, secundario = oklch(S, Math.min(Math.max(c2, 0.07), 0.19), h2); while (contraste(secundario, '#ffffff') < 4.5 && S > 0.3) secundario = oklch((S -= 0.02), Math.min(Math.max(c2, 0.07), 0.17), h2);

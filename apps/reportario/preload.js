@@ -14,7 +14,7 @@ contextBridge.exposeInMainWorld('api', {
   fileURL: (p) => pathToFileURL(p).href,
   alCerrar: (f) => ipcRenderer.on('cerrar', () => f()),
   alCorregir: (f) => ipcRenderer.on('ortografia', (_e, d) => f(d)),
-  // los trozos `rv = …` de tus snippets, en una caja aparte y con límite de tiempo
+  // the `rv = …` pieces of your snippets, in a separate sandbox and with a time limit
   evalSnip: (codigo, m) => ipcRenderer.sendSync('snips:eval', codigo, [...m].map((x) => x ?? '')),
 });
 contextBridge.exposeInMainWorld('language', { now: ipcRenderer.sendSync('lang:get'), set: (l) => ipcRenderer.invoke('lang:set', l) });

@@ -1,12 +1,12 @@
 /* =========================================================
-   Diapositario — motor compartido (ventana principal y presentadora)
-   texto → diapositivas: lectura, elección de diseño, decoración, colores
+   Diapositario — shared engine (main window and presenter view)
+   text → slides: reading, choice of layout, decoration, colours
    ========================================================= */
 (function () {
 'use strict';
 
 /* ---------------------------------------------------------
-   Estilos: tipografía + paleta + decoración + carácter (slides.css .e-<id>)
+   Styles: typography + palette + decoration + character (slides.css .e-<id>)
    --------------------------------------------------------- */
 const ESTILOS = {
   editorial: { nombre: 'Editorial', desc: say('Elegant serif, cream paper, terracotta'),
@@ -33,7 +33,7 @@ const ESTILOS = {
   minimal: { nombre: 'Minimal', desc: say('Lots of space, a single accent'),
     'fuente-titulos': 'Manrope', 'fuente-texto': 'Manrope',
     fondo: '#FFFFFF', tinta: '#18181B', acento: '#2563EB', acento2: '#64748B', suave: '#F1F5F9', decoracion: 'ninguna' },
-  // ---- inspirados en tendencias de Pinterest (dic 2026) ----
+  // ---- inspired by Pinterest trends (Dec 2026) ----
   bento: { nombre: 'Bento', desc: say('Everything in rounded blocks, like a bento box'),
     'fuente-titulos': 'Inter Tight', 'fuente-texto': 'Inter',
     fondo: '#ECEEF2', tinta: '#15171C', acento: '#D63F1C', acento2: '#3B5BDB', suave: '#FFFFFF', decoracion: 'ninguna' },
@@ -55,7 +55,7 @@ const ESTILOS = {
   y2k: { nombre: 'Y2K', desc: say('Lilac, sparkles and blurred gradients'),
     'fuente-titulos': 'Unbounded', 'fuente-texto': 'Outfit',
     fondo: '#F3EFFF', tinta: '#201838', acento: '#6A3DF0', acento2: '#E0479E', suave: '#E6DCFF', decoracion: 'destellos' },
-  // ---- inspirados en el tablero «diapo-inspo» (12 dic 2026) ----
+  // ---- inspired by the Pinterest board (12 Dec 2026) ----
   cianotipia: { nombre: say('Cyanotype'), desc: say('Pressed flowers in Prussian blue, light serif and thin rules'),
     'fuente-titulos': 'Newsreader', 'fuente-texto': 'Jost',
     fondo: '#EEF1F4', tinta: '#1E2B42', acento: '#2F4F86', acento2: '#7D8FA8', suave: '#DCE3EB', decoracion: 'prensado' },
@@ -65,7 +65,7 @@ const ESTILOS = {
   selva: { nombre: say('Jungle'), desc: say('Forest green, lime and fat italic headlines'),
     'fuente-titulos': 'Shrikhand', 'fuente-texto': 'Sora',
     fondo: '#1E2A1C', tinta: '#EEF6D0', acento: '#D4F27A', acento2: '#9CC07A', suave: '#2B3A28', decoracion: 'botanica' },
-  // ---- inspirados en el tablero «diapo-inspo» (22 dic 2026) ----
+  // ---- inspired by the Pinterest board (22 Dec 2026) ----
   rotativa: { nombre: say('Press'), desc: say("Condensed capitals, cream paper, navy and olive, printer's marks"),
     'fuente-titulos': 'Anton', 'fuente-texto': 'Work Sans',
     fondo: '#EFEADD', tinta: '#191917', acento: '#263766', acento2: '#6E6B24', suave: '#DCD8BC', decoracion: 'imprenta' },
@@ -84,7 +84,7 @@ const DECORACIONES = { ninguna: say('None'), formas: say('Organic shapes'), punt
   celeste: say('Moons and stars') };
 
 const DEFAULTS = { estilo: 'editorial', ...pickStyle('editorial'), numeros: 'si', semilla: '1', transicion: 'suave', margen: 'amplios' };
-// Margen obligatorio (px en el lienzo de 1280×720): horizontal; el vertical es ~0,72 de él
+// Fixed margin (px on the 1280×720 canvas): horizontal; the vertical one is ~0.72 of it
 const MARGENES = { estrechos: { nombre: say('Narrow'), x: 64 }, normales: { nombre: say('Normal'), x: 88 }, amplios: { nombre: say('Wide'), x: 112 }, 'muy-amplios': { nombre: say('Very wide'), x: 144 } };
 const margins = (m) => { const x = (MARGENES[m.margen] || MARGENES.amplios).x; return { mx: x, my: Math.round(x * 0.72) }; };
 function pickStyle(id) {
@@ -101,7 +101,7 @@ function fullMeta(meta) {
 }
 
 /* ---------------------------------------------------------
-   Utilidades de color (sRGB, OKLab/OKLCH, contraste WCAG)
+   Colour tools (sRGB, OKLab/OKLCH, WCAG contrast)
    --------------------------------------------------------- */
 const validHex = (h) => /^#[0-9a-f]{6}$/i.test(h || '');
 const hexRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -124,7 +124,7 @@ function oklchToRgb(L, C, H) {
     -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
 }
-// OKLCH → hex; si se sale del gamut sRGB, baja el croma hasta que quepa
+// OKLCH → hex; if it is out of the sRGB gamut, chroma goes down until it fits
 function oklch(L, C, H) {
   L = Math.min(1, Math.max(0, L)); C = Math.max(0, C);
   let rgb = oklchToRgb(L, C, H);
@@ -143,14 +143,14 @@ function rgbToOklab(r, g, b) {
 }
 const labToLch = ([L, a, b]) => ({ L, C: Math.hypot(a, b), H: wrapH(Math.atan2(b, a) * 180 / Math.PI) });
 const hexToLch = (hex) => labToLch(rgbToOklab(...hexRgb(hex)));
-// Mueve la luminosidad (sin tocar el tono) hasta cumplir la prueba
+// Moves the lightness (without touching the hue) until the test passes
 function fitL(c, test, dir) {
   for (let L = c.L; L >= 0.08 && L <= 0.99; L += dir * 0.012) { const h = oklch(L, c.C, c.H); if (test(h)) return h; }
   return oklch(dir < 0 ? 0.15 : 0.97, c.C * 0.6, c.H);
 }
 const onColor = (bg, ink) => (contrast(bg, ink) >= 4.5 ? ink : contrast(bg, '#FFFFFF') >= contrast(bg, '#141414') ? '#FFFFFF' : '#141414');
 
-/* ---------- Generador de paletas de 5 colores con contraste garantizado ---------- */
+/* ---------- Generator of 5-colour palettes with guaranteed contrast ---------- */
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const PAL_MODOS = {
@@ -192,16 +192,16 @@ function genPalette(modo = 'sorpresa') {
   return { ...pickStyle('editorial'), modo };
 }
 
-/* ---------- Paleta extraída de una imagen (Pinterest) → 1-2 paletas de diapositiva ---------- */
+/* ---------- Palette taken from an image (Pinterest) → 1-2 slide palettes ---------- */
 function paletteFromColors(cols) {
-  // cols: [{hex, L, C, H, w}] → { claro, oscuro }
+  // cols: [{hex, L, C, H, w}] → { claro (light), oscuro (dark) }
   if (!cols.length) return [];
   const byL = [...cols].sort((a, b) => b.L - a.L);
   const vivid = [...cols].sort((a, b) => (b.C * 2 + b.w * 0.3) - (a.C * 2 + a.w * 0.3));
   const light = byL[0], dark = byL[byL.length - 1];
   const a1 = vivid[0], a2 = vivid.find((c) => c !== a1 && hueDiff(c.H, a1.H) > 25) || vivid[1] || a1;
   const out = [];
-  {   // claro: fondo = el más claro (casi neutro), tinta = el más oscuro
+  {   // light: background = the lightest (almost neutral), ink = the darkest
     const fondo = oklch(Math.max(0.95, light.L), Math.min(light.C, 0.03), light.H);
     const tinta = fitL({ ...dark, C: Math.min(dark.C, 0.06) }, (h) => contrast(h, fondo) >= 8, -1);
     const acento = fitL(a1, (h) => contrast(h, fondo) >= 3.2, -1);
@@ -209,7 +209,7 @@ function paletteFromColors(cols) {
     const p = { fondo, tinta, acento, acento2, suave: mix(acento, fondo, 0.13), modo: 'claro' };
     out.push(p);
   }
-  {   // oscuro: fondo = el más oscuro, tinta = el más claro
+  {   // dark: background = the darkest, ink = the lightest
     const fondo = oklch(Math.min(0.22, dark.L), Math.min(dark.C, 0.06), dark.H);
     const tinta = fitL({ ...light, C: Math.min(light.C, 0.04) }, (h) => contrast(h, fondo) >= 8, 1);
     const acento = fitL(a1, (h) => contrast(h, fondo) >= 3.5, 1);
@@ -220,7 +220,7 @@ function paletteFromColors(cols) {
 }
 
 /* ---------------------------------------------------------
-   Texto en línea (negrita, cursiva, ==resaltado==, `código`, $math$, flechas)
+   Inline text (bold, italics, ==highlight==, `code`, $math$, arrows)
    --------------------------------------------------------- */
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function tex(src, display) {
@@ -248,7 +248,7 @@ function inline(s) {
 const plain = (s) => s.replace(/[*_=`$~^]/g, '');
 
 /* ---------------------------------------------------------
-   Lectura: frontmatter + diapositivas separadas por «---»
+   Reading: front matter + slides separated by «---»
    --------------------------------------------------------- */
 function splitFront(text) {
   const m = text.match(/^---[ \t]*\n([\s\S]*?)\n---[ \t]*(\n|$)/);
@@ -272,7 +272,7 @@ const LAYOUTS = {
 };
 const LIST_RE = /^(\s*)([-*+•]|\d+[.)])\s+(.*)$/;
 const IMG_RE = /^\s*!\[([^\]]*)\]\(([^)]+)\)\s*(?:\{([^{}]*)\})?\s*$/;
-// ![pie](foto.jpg){rellenar 50% 20%} · {tamaño 45%} · {entera}
+// ![caption](foto.jpg){rellenar 50% 20%} · {tamaño 45%} · {entera}
 function parseImgOpts(str) {
   const o = { fit: 'entera', pos: null, size: null };
   const toks = String(str || '').toLowerCase().split(/[\s,]+/).filter(Boolean);
@@ -292,15 +292,15 @@ function imgOptsText(o) {
   return [o.fit === 'rellenar' ? 'rellenar' : null, o.fit === 'rellenar' && o.pos ? `${Math.round(o.pos[0])}% ${Math.round(o.pos[1])}%` : null,
     o.size ? `tamaño ${o.size}%` : null].filter(Boolean).join(' ');
 }
-// Caja del tamaño exacto de la imagen que cabe en maxW × maxH (sin recortar ni dejar franjas)
+// Box of the exact size of the image that fits in maxW × maxH (no cropping, no bands)
 function fitBox(ar, maxW, maxH) { const w = Math.min(maxW, maxH * ar); return { w: Math.round(w), h: Math.round(w / ar) }; }
-// <img> con su encaje: entera (contain) o rellenar (cover + punto de encuadre)
+// <img> with its fit: whole (contain) or fill (cover + framing point)
 function imgTag(b, ctx, extra = '') {
   const o = b.opts || {}, fill = o.fit === 'rellenar';
   const pos = o.pos ? `${o.pos[0]}% ${o.pos[1]}%` : '50% 50%';
   return `<img src="${esc(ctx.img(b.src))}" alt=""${b.k != null ? ` data-k="${b.k}"` : ''} data-fit="${fill ? 'rellenar' : 'entera'}" style="object-fit:${fill ? 'cover' : 'contain'};object-position:${pos};${extra}">`;
 }
-// Líneas que ocupa un texto de px de letra en un ancho w (estimación algo holgada, para reservar sitio a los pies)
+// Lines taken by a text of px font size in a width w (a loose estimate, to keep room for captions)
 const nLines = (txt, w, px) => Math.max(1, Math.ceil(plain(String(txt || '')).length * px * 0.56 / Math.max(40, w)));
 const aspectOf = (b, ctx) => (b && ctx.aspect && ctx.aspect(b.src)) || 1.5;
 const DIR_RE = /\s*\{([^{}]*)\}\s*$/;
@@ -380,9 +380,9 @@ function parseSlide(chunk, index) {
   }
   flush();
   if (math) push({ t: 'math', tex: math.join('\n') });
-  s.blocks.filter((b) => b.t === 'img').forEach((b, k) => { b.k = k; });   // n.º de imagen dentro de la diapositiva
+  s.blocks.filter((b) => b.t === 'img').forEach((b, k) => { b.k = k; });   // number of the image inside the slide
   s.layout = s.dir.layout || detectLayout(s);
-  s.variant = s.dir.v || 0;      // 0 = automática
+  s.variant = s.dir.v || 0;      // 0 = automatic
   return s;
 }
 function parseDir(str, dir) {
@@ -423,7 +423,7 @@ function detectLayout(s) {
 }
 
 /* ---------------------------------------------------------
-   Azar con semilla (la decoración no cambia al escribir, sí al pulsar 🎲)
+   Seeded random (the decoration does not change while typing, only when pressing 🎲)
    --------------------------------------------------------- */
 function rng(seed) {
   let a = seed >>> 0;
@@ -432,7 +432,7 @@ function rng(seed) {
 const hashStr = (s) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
 
 /* ---------------------------------------------------------
-   Decoración generativa (SVG 1280×720)
+   Generative decoration (SVG 1280×720)
    --------------------------------------------------------- */
 const W = 1280, H = 720;
 function blobPath(cx, cy, r, R, n = 7) {
@@ -448,8 +448,8 @@ function blobPath(cx, cy, r, R, n = 7) {
   }
   return d + 'Z';
 }
-const CORNERS = [[0, 0], [W, 0], [W, H], [0, H]];   // 0 arriba-izq · 1 arriba-der · 2 abajo-der · 3 abajo-izq
-// Esquinas que deja libres cada diseño (el texto o el pie ocupan las demás)
+const CORNERS = [[0, 0], [W, 0], [W, H], [0, H]];   // 0 top left · 1 top right · 2 bottom right · 3 bottom left
+// Corners each layout leaves free (the text or the footer take the others)
 function freeCorners(s, big) {
   const L = s.layout, v = s.v;
   if (L === 'portada' || L === 'cierre') return v === 2 ? [0, 3] : v === 3 ? [1, 2] : [1, 3, 2, 0];
@@ -464,7 +464,7 @@ function decoration(kind, s, meta, seed, intensity) {
   const big = intensity === 'alta', small = intensity === 'baja';
   const sc = big ? 1.25 : small ? 0.7 : 1;
   let out = '';
-  // esquinas: el pie (número y texto) va abajo a la izquierda, así que con pie se decora solo el lado derecho
+  // corners: the footer (number and text) goes bottom left, so with a footer only the right side is decorated
   const order = freeCorners(s, big);
   const c1 = order[Math.floor(R() * order.length)];
   const rest = order.filter((c) => c !== c1);
@@ -517,7 +517,7 @@ function decoration(kind, s, meta, seed, intensity) {
     }
   }
   else if (kind === 'riso') {
-    // dos círculos de tinta que se solapan (multiplicar) + trama de puntos que se desvanece + grano
+    // two overlapping circles of ink (multiply) + fading halftone + grain
     const [x, y] = at(c1), rr = 190 * sc;
     out += `<g style="mix-blend-mode:multiply"><circle cx="${x + (x ? -1 : 1) * 60}" cy="${y + (y ? -1 : 1) * 40}" r="${rr}" fill="var(--acento)" opacity=".85"/>`;
     out += `<circle cx="${x + (x ? -1 : 1) * 170 * sc}" cy="${y + (y ? -1 : 1) * 120 * sc}" r="${rr * 0.62}" fill="var(--acento2)" opacity=".85"/></g>`;
@@ -531,7 +531,7 @@ function decoration(kind, s, meta, seed, intensity) {
     }
     out += `<rect width="${W}" height="${H}" filter="url(#grano-${seed})" opacity=".5"/>`;
   } else if (kind === 'collage') {
-    // trozo de papel rasgado + tiras de cinta + garabatos
+    // piece of torn paper + strips of tape + scribbles
     const [x, y] = at(c1);
     const pts = [];
     const pw = 300 * sc, ph = 220 * sc, ox = x ? W - pw + 40 : -40, oy = y ? H - ph + 30 : -30;
@@ -547,14 +547,14 @@ function decoration(kind, s, meta, seed, intensity) {
       out += `<path d="M${sx},${sy} l6,16 l17,1 l-13,10 l5,17 l-15,-10 l-15,10 l5,-17 l-13,-10 l17,-1 Z" fill="none" stroke="var(--acento)" stroke-width="2.5" stroke-linejoin="round"/>`;
     }
   } else if (kind === 'marco') {
-    // doble filete dorado dentro del margen, con adornos en las esquinas
+    // double gold rule inside the margin, with ornaments in the corners
     const a = 30, b = 40, op = big ? 0.95 : 0.75;
     out += `<rect x="${a}" y="${a}" width="${W - 2 * a}" height="${H - 2 * a}" fill="none" stroke="var(--acento)" stroke-width="1.6" opacity="${op}"/>`;
     out += `<rect x="${b}" y="${b}" width="${W - 2 * b}" height="${H - 2 * b}" fill="none" stroke="var(--acento)" stroke-width=".8" opacity="${op * 0.8}"/>`;
     for (const [cx, cy] of [[b, b], [W - b, b], [W - b, H - b], [b, H - b]]) out += `<path d="M${cx - 9},${cy} L${cx},${cy - 9} L${cx + 9},${cy} L${cx},${cy + 9} Z" fill="var(--acento)" opacity="${op}"/>`;
     if (big) out += `<path d="M${W / 2 - 60},${b} q30,-14 60,0 q30,14 60,0" fill="none" stroke="var(--acento)" stroke-width="1.4"/><path d="M${W / 2 - 60},${H - b} q30,14 60,0 q30,-14 60,0" fill="none" stroke="var(--acento)" stroke-width="1.4"/>`;
   } else if (kind === 'botanica') {
-    // ramas que crecen desde las esquinas: tallo curvo, hojas a lo largo y alguna flor
+    // branches growing from the corners: curved stem, leaves along it and some flower
     const branch = (x0, y0, ang, len) => {
       let g = '', x = x0, y = y0, a = ang;
       const steps = 9, seg = len / steps;
@@ -578,7 +578,7 @@ function decoration(kind, s, meta, seed, intensity) {
     out += branch(x, y, base - 0.5, 330 * sc) + branch(x, y, base + 0.45, 260 * sc);
     if (!small) { const [x2, y2] = at(c2); out += branch(x2, y2, Math.atan2(H / 2 - y2, W / 2 - x2) + 0.2, 230 * sc); }
   } else if (kind === 'destellos' || kind === 'aurora') {
-    // manchas de color muy difuminadas (degradado de malla) + destellos de cuatro puntas
+    // very blurred patches of colour (mesh gradient) + four-pointed sparkles
     const [x, y] = at(c1), [x2, y2] = at(c2);
     out += `<g filter="url(#difu-${seed})" opacity="${kind === 'aurora' ? 0.75 : 0.6}"><circle cx="${x}" cy="${y}" r="${260 * sc}" fill="var(--acento)"/>
       <circle cx="${x2}" cy="${y2}" r="${230 * sc}" fill="var(--acento2)"/>${big ? `<circle cx="${W * (0.3 + R() * 0.4)}" cy="${y ? 0 : H}" r="${170 * sc}" fill="var(--acento2)"/>` : ''}</g>`;
@@ -591,7 +591,7 @@ function decoration(kind, s, meta, seed, intensity) {
       }
     }
   } else if (kind === 'prensado') {
-    // flor prensada, como un cianotipo: pétalos en gota con nervios claros que asoman por una esquina + grano de papel
+    // pressed flower, like a cyanotype: drop-shaped petals with light veins showing in a corner + paper grain
     const f = (v) => v.toFixed(1);
     const flor = (fx, fy, r, n, op) => {
       let g = `<g opacity="${op}" transform="rotate(${f(R() * 360)} ${f(fx)} ${f(fy)})">`;
@@ -605,14 +605,14 @@ function decoration(kind, s, meta, seed, intensity) {
       for (let k = 0; k < 16; k++) { const a = R() * 6.283, d = R() * r * 0.2; g += `<circle cx="${f(fx + Math.cos(a) * d)}" cy="${f(fy + Math.sin(a) * d)}" r="${f(1.4 + R() * 2.2)}" fill="var(--acento2)"/>`; }
       return g + '</g>';
     };
-    // intensa solo en portada/sección/cierre; en las de contenido, tenue para que el texto se lea si la roza
+    // strong only in front page/section/closing; faint in content slides, so that the text is legible if it touches it
     const [x, y] = at(c1), r = 230 * sc;
     out += flor(x + (x ? 1 : -1) * 20, y + (y ? 1 : -1) * 20, r, 7 + Math.floor(R() * 3), big ? 0.85 : small ? 0.26 : 0.38);
     if (!small) { const [x2, y2] = at(c2); out += flor(x2 + (x2 ? -1 : 1) * 70, y2 + (y2 ? -1 : 1) * 60, 105 * sc, 6 + Math.floor(R() * 3), 0.32); }
     if (big) out += `<rect x="26" y="26" width="${W - 52}" height="${H - 52}" fill="none" stroke="var(--acento2)" stroke-width="1" opacity=".7"/>`;
     out += `<rect width="${W}" height="${H}" filter="url(#grano-${seed})" opacity=".35"/>`;
   } else if (kind === 'cenefa') {
-    // cenefa de azulejo dentro del margen (frutos, hojitas y florecillas; cuadros en las esquinas) + mantel de cuadros en portadas
+    // tile border inside the margin (fruits, little leaves and flowers; checks in the corners) + chequered tablecloth in front pages
     const a = 14, bw = 26, o = a + bw, f = (v) => v.toFixed(1);
     if (big) out += `<defs><pattern id="cuadros-${seed}" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="18" height="36" fill="var(--acento2)" opacity=".07"/><rect width="36" height="18" fill="var(--acento2)" opacity=".07"/></pattern></defs><rect x="${o}" y="${o}" width="${W - 2 * o}" height="${H - 2 * o}" fill="url(#cuadros-${seed})"/>`;
     out += `<path d="M${a},${a} H${W - a} V${H - a} H${a} Z M${o},${o} V${H - o} H${W - o} V${o} Z" fill="var(--suave)" fill-rule="evenodd"/>`;
@@ -625,7 +625,7 @@ function decoration(kind, s, meta, seed, intensity) {
     for (let i = 0, cy = o + step / 2; cy < H - o; cy += step, i++) out += motivo(mid, cy, i + 1, -90) + motivo(W - mid, H - cy, i + 1, 90);
     for (const [cx, cy] of [[a, a], [W - o, a], [W - o, H - o], [a, H - o]]) out += `<rect x="${cx}" y="${cy}" width="${bw}" height="${bw}" fill="var(--acento2)"/>` + `<circle cx="${cx + bw / 2}" cy="${cy + bw / 2}" r="6" fill="var(--suave)"/><circle cx="${cx + bw / 2}" cy="${cy + bw / 2}" r="2.5" fill="var(--acento)"/>`;
   } else if (kind === 'imprenta') {
-    // pliego de imprenta: marcas de corte en las esquinas, código de barras y cinta de color en el canto derecho (todo dentro del margen)
+    // printer's sheet: crop marks in the corners, bar code and colour strip on the right edge (all inside the margin)
     const k = 22, l = 16, op = small ? 0.35 : 0.6;
     for (const [cx, cy] of CORNERS) {
       const sx = cx ? -1 : 1, sy = cy ? -1 : 1, px = cx + sx * k, py = cy + sy * k;
@@ -634,19 +634,19 @@ function decoration(kind, s, meta, seed, intensity) {
     const tira = big ? 26 : 12;
     out += `<rect x="${W - tira}" y="0" width="${tira}" height="${H}" fill="var(--acento2)" opacity="${small ? 0.55 : 0.9}"/>`;
     if (!small) {
-      // código de barras en el canto libre (arriba o abajo, nunca encima del pie de la izquierda)
+      // bar code on the free edge (top or bottom, never over the footer on the left)
       const top = c1 === 0 || c1 === 1, bx = W * (0.6 + R() * 0.12), by = top ? 16 : H - 16 - 22;
       let x = bx;
       for (let i = 0; i < 34; i++) { const w = R() < 0.3 ? 3 : R() < 0.5 ? 2 : 1; out += `<rect x="${x.toFixed(1)}" y="${by}" width="${w}" height="22" fill="var(--tinta)" opacity=".7"/>`; x += w + 1.6 + (R() < 0.25 ? 1.5 : 0); }
     }
     if (big) {
-      // círculo de registro (diana) y una banda de tinta en el canto contrario
+      // registration circle (target) and a band of ink on the opposite edge
       const [x2, y2] = at(c2), rx = x2 ? W - tira - 44 : 44, ry = y2 ? H - 40 : 40;
       out += `<circle cx="${rx}" cy="${ry}" r="11" fill="none" stroke="var(--tinta)" stroke-width="1" opacity=".7"/><path d="M${rx - 17},${ry} h34 M${rx},${ry - 17} v34" stroke="var(--tinta)" stroke-width="1" opacity=".7"/>`;
       out += `<rect x="0" y="${y2 ? 0 : H - 10}" width="${W - tira}" height="10" fill="var(--acento)" opacity=".9"/>`;
     }
   } else if (kind === 'halo') {
-    // resplandor de vela muy difuminado + grano + destellos finos de cuatro puntas
+    // very blurred candle glow + grain + thin four-pointed sparkles
     const [x, y] = at(c1), [x2, y2] = at(c2), op = big ? 0.78 : small ? 0.32 : 0.5;
     out += `<g filter="url(#difu-${seed})" opacity="${op}"><circle cx="${x + (x ? -1 : 1) * 60}" cy="${y + (y ? -1 : 1) * 50}" r="${250 * sc}" fill="var(--acento2)"/>
       <circle cx="${x + (x ? -1 : 1) * 30}" cy="${y + (y ? -1 : 1) * 20}" r="${150 * sc}" fill="var(--acento)"/>${small ? '' : `<circle cx="${x2}" cy="${y2}" r="${170 * sc}" fill="var(--acento2)" opacity=".7"/>`}</g>`;
@@ -658,9 +658,9 @@ function decoration(kind, s, meta, seed, intensity) {
     }
     out += `<rect width="${W}" height="${H}" filter="url(#grano-${seed})" opacity="${big ? 0.5 : 0.38}"/>`;
   } else if (kind === 'celeste') {
-    // cielo de invitación antigua: fases de la luna arriba en el centro, estrellitas, sol de rayos finos y, en portada, marco en arco
+    // sky of an old invitation: moon phases at the top centre, small stars, a sun of thin rays and, in front pages, an arched frame
     const f = (v) => v.toFixed(1);
-    const fase = (cx, cy, r, k, der) => {   // k: 1 llena … 0 media … -1 nueva; der: lado iluminado
+    const fase = (cx, cy, r, k, der) => {   // k: 1 full … 0 half … -1 new; der: lit side
       if (k >= 0.99) return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--acento2)"/>`;
       const s = der ? 1 : 0, rx = Math.abs(k) * r;
       return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--acento2)" stroke-width=".8" opacity=".6"/><path d="M${cx},${cy - r} A${r},${r} 0 0 ${s} ${cx},${cy + r} A${f(rx)},${r} 0 0 ${k > 0 ? s : 1 - s} ${cx},${cy - r} Z" fill="var(--acento2)"/>`;
@@ -670,18 +670,18 @@ function decoration(kind, s, meta, seed, intensity) {
       const my = 32, r = 6.5, g = 22, ks = [-0.4, 0.5, 1, 0.5, -0.4];
       ks.forEach((k, i) => { out += fase(W / 2 + (i - 2) * g, my, i === 2 ? r + 2 : r, k, i < 2); });
     }
-    // estrellitas por las esquinas libres
+    // small stars in the free corners
     for (const c of [c1, c2]) {
       const [x, y] = at(c), n = big ? 6 : small ? 2 : 4;
       for (let i = 0; i < n; i++) {
-        // en portada/sección/cierre se reparten más; en las de contenido se quedan pegadas al canto (dentro del margen)
+        // in front page/section/closing they spread more; in content slides they stay close to the edge (inside the margin)
         const dx = big ? 40 + R() * 260 : 22 + R() * 30, dy = big ? 30 + R() * 140 : 26 + R() * 180;
         const sx = x ? W - dx : dx, sy = y ? H - dy : dy;
         out += R() < 0.35 ? `<circle cx="${f(sx)}" cy="${f(sy)}" r="${f(1.5 + R() * 1.5)}" fill="var(--tinta)" opacity=".55"/>` : star(sx, sy, 5 + R() * (big ? 11 : 7), R() < 0.5 ? 'var(--acento)' : 'var(--tinta)', 0.8);
       }
     }
     if (!small) {
-      // sol de rayos finos asomando por una esquina
+      // sun of thin rays showing in a corner
       const [x, y] = at(c1), cx = x + (x ? -1 : 1) * 30, cy = y + (y ? -1 : 1) * 30, r1 = 62 * sc, r2 = 150 * sc;
       out += `<circle cx="${cx}" cy="${cy}" r="${f(r1)}" fill="none" stroke="var(--acento)" stroke-width="1" opacity=".55"/><circle cx="${cx}" cy="${cy}" r="${f(r1 * 0.35)}" fill="var(--acento)" opacity=".5"/>`;
       for (let a = 0; a < 360; a += 7.5) {
@@ -690,7 +690,7 @@ function decoration(kind, s, meta, seed, intensity) {
       }
     }
     if (big) {
-      // doble marco con la parte de arriba en arco rebajado, dentro del margen
+      // double frame with a segmental arch on top, inside the margin
       const a = 22, b = 30, arc = (m) => `M${m},${H - m} V${150} Q${m},${m} ${m + 150},${m} H${W - m - 150} Q${W - m},${m} ${W - m},${150} V${H - m} Z`;
       out += `<path d="${arc(a)}" fill="none" stroke="var(--acento)" stroke-width="1.2" opacity=".8"/><path d="${arc(b)}" fill="none" stroke="var(--acento)" stroke-width=".6" opacity=".6"/>`;
       out += star(a, H / 2, 10, 'var(--acento)') + star(W - a, H / 2, 10, 'var(--acento)');
@@ -702,7 +702,7 @@ function decoration(kind, s, meta, seed, intensity) {
 }
 
 /* ---------------------------------------------------------
-   Maquetas
+   Layouts
    --------------------------------------------------------- */
 function listHTML(items) {
   let html = '', stack = [];
@@ -741,7 +741,7 @@ const without = (s, ...objs) => s.blocks.filter((b) => !objs.includes(b));
 const R_ = {
   portada(s, v, ctx) {
     const h1 = first(s, 'h1'), h3 = first(s, 'h3'), img = first(s, 'img');
-    // en portada y cierre cada línea cuenta: la 1.ª es el subtítulo, el resto, datos al pie
+    // in front page and closing each line counts: the 1st one is the subtitle, the rest are details at the foot
     const lines = s.blocks.filter((b) => b.t === 'p').flatMap((b) => b.lines || [b.text]);
     const sub = lines.length ? { text: lines[0] } : null, meta = lines.slice(1).map((text) => ({ text }));
     const titulo = `${h3 ? `<div class="kicker">${inline(h3.text)}</div>` : ''}<h1>${h1 ? inline(h1.text) : ''}</h1>
@@ -823,25 +823,25 @@ const R_ = {
     const o = img.opts, ar = aspectOf(img, ctx);
     const rot = (cls = '') => (h || img.alt || h3 ? `<div class="rotulo${cls}">${h3 ? `<div class="kicker">${inline(h3.text)}</div>` : ''}${h ? `<h2>${inline(h.text)}</h2>` : ''}${img.alt ? `<p>${inline(img.alt)}</p>` : ''}</div>` : '');
     const k = (o.size || 100) / 100;
-    const { mx, my } = s;                      // márgenes obligatorios
-    // franja del rótulo bajo la foto: una línea si cabe todo; si no, título y pie en líneas propias
+    const { mx, my } = s;                      // fixed margins
+    // band of the label under the photo: one line if everything fits; if not, title and caption in their own lines
     const cw = W - 2 * mx, tl = h ? plain(h.text).length * 22 : 0, pl = img.alt ? plain(img.alt).length * 12.5 : 0;
     const capH = tl + pl + (h3 ? 200 : 0) + 30 <= cw ? 64
       : 22 + (h3 ? 34 : 0) + (h ? nLines(h.text, cw, 40) * 44 + 8 : 0) + (img.alt ? nLines(img.alt, cw, 22) * 31 : 0);
     const cap = `left:${mx}px;right:${mx}px;top:${H - my - capH + 22}px`;
-    // Rellenar, o casi 16:9 a sangre: ocupa toda la diapositiva
+    // Fill, or almost 16:9 full bleed: takes the whole slide
     if (o.fit === 'rellenar' || (!o.size && v === 1 && Math.abs(ar - W / H) < 0.06)) {
       if (v === 2) return `<figure class="foto marco" style="left:${mx}px;top:${my}px;width:${W - 2 * mx}px;height:${H - 2 * my - capH}px">${imgTag(img, ctx, 'width:100%;height:100%;')}</figure>${rot(` bajo" style="${cap}`)}`;
       return `<figure class="foto sangre">${imgTag(img, ctx, 'width:100%;height:100%;')}</figure>${rot()}`;
     }
-    // Vertical o cuadrada: la imagen entera a todo lo alto (dentro del margen) y el rótulo al lado
+    // Vertical or square: the whole image at full height (inside the margin) and the label beside it
     if (ar < 1.2) {
       const b = fitBox(ar, (W - 2 * mx) * 0.55 * k, (H - 2 * my) * k);
       const left = v === 2 ? W - mx - b.w : mx;
       return `<figure class="foto lado marco" style="left:${Math.round(left)}px;top:${Math.round((H - b.h) / 2)}px;width:${b.w}px;height:${b.h}px">${imgTag(img, ctx, 'width:100%;height:100%;')}</figure>
         ${rot(` al-lado" style="${v === 2 ? `left:${mx}px;right:${mx + b.w + 60}px` : `left:${mx + b.w + 60}px;right:${mx}px`}`)}`;
     }
-    // Apaisada: enmarcada a su proporción, con el rótulo debajo
+    // Horizontal: framed to its proportion, with the label below
     const b = fitBox(ar, (W - 2 * mx) * k, (H - 2 * my - capH) * k);
     return `<figure class="foto marco" style="left:${Math.round((W - b.w) / 2)}px;top:${Math.round(my + ((H - 2 * my - capH) - b.h) / 2)}px;width:${b.w}px;height:${b.h}px">${imgTag(img, ctx, 'width:100%;height:100%;')}</figure>${rot(` bajo" style="${cap}`)}`;
   },
@@ -853,11 +853,11 @@ const R_ = {
     const cap = img.alt ? `<figcaption>${inline(img.alt)}</figcaption>` : '';
     let fig;
     if (o.fit === 'rellenar') {
-      // recorta para llenar media diapositiva (o el ancho elegido); se encuadra arrastrando
+      // crops to fill half a slide (or the chosen width); framed by dragging
       const cw = Math.round((o.size || 46) / 100 * W);
       fig = `<figure class="foto llena" style="width:${cw}px">${imgTag(img, ctx, 'width:100%;height:100%;')}${cap}</figure>`;
     } else {
-      // entera: enmarcada a su proporción dentro del margen (a todo lo alto si es vertical)
+      // whole: framed to its proportion inside the margin (full height if it is vertical)
       const { mx, my } = s;
       const colMax = (o.size ? o.size / 100 : 0.5) * W - mx - 20;
       const b = fitBox(ar, colMax, H - 2 * my - (img.alt ? 20 + nLines(img.alt, colMax - 60, 16) * 22 : 0));
@@ -867,16 +867,16 @@ const R_ = {
     return `${fig}
       <div class="texto"><div class="ajustable">${h3 ? `<div class="kicker">${inline(h3.text)}</div>` : ''}${h ? `<h2>${inline(h.text)}</h2>` : ''}${blocksHTML(rest, ctx)}</div></div>`;
   },
-  // Varias imágenes, todas enteras (sin recortar) salvo las marcadas «rellenar»
-  //  v1 filas justificadas · v2 destacada (la 1.ª grande y el resto en columna; con 2, superpuestas)
-  //  v3 polaroids · v4 tira (todas a la misma altura en una sola fila)
+  // Several images, all whole (not cropped) except those marked «rellenar»
+  //  v1 justified rows · v2 featured (the 1st one big and the rest in a column; with 2, overlapping)
+  //  v3 polaroids · v4 strip (all with the same height in a single row)
   galeria(s, v, ctx) {
     const imgs = s.blocks.filter((b) => b.t === 'img');
     if (imgs.length < 2) return imgs.length ? R_.imagen(s, 1, ctx) : R_.lista(s, 1, ctx);
     const h = first(s, 'h2') || first(s, 'h1'), h3 = first(s, 'h3');
     const rest = without(s, h, h3, ...imgs);
     const { mx, my } = s;
-    // texto: si es una frase corta va bajo el título; si no, en una columna al lado
+    // text: a short sentence goes under the title; otherwise, in a column beside
     const corto = rest.length === 1 && rest[0].t === 'p' && plain(rest[0].text).length <= 150;
     const lado = rest.length && !corto;
     let top = my;
@@ -890,15 +890,15 @@ const R_ = {
     if (lado) Wa -= colW + 48;
     const Ha = bottom - top, ars = imgs.map((b) => aspectOf(b, ctx));
     const alt = (i) => !!imgs[i].alt;
-    const capHt = (i, w) => (imgs[i].alt ? 10 + nLines(imgs[i].alt, w, 17) * 22 : 0);      // pie bajo una imagen de ancho w
-    // pie sobre la foto (abajo, con sombra): ocupa la caja de la imagen y se pega a su borde inferior
+    const capHt = (i, w) => (imgs[i].alt ? 10 + nLines(imgs[i].alt, w, 17) * 22 : 0);      // caption under an image of width w
+    // caption over the photo (at the bottom, with shadow): takes the box of the image and sticks to its lower edge
     const capOn = (i, x, y, w, hh) => (imgs[i].alt ? `<figcaption class="gcap sobre" style="left:${Math.round(x)}px;top:${Math.round(y)}px;width:${Math.round(w)}px;height:${Math.round(hh)}px">${inline(imgs[i].alt)}</figcaption>` : '');
     const cap = (i, x, y, w, cls = '') => (imgs[i].alt ? `<figcaption class="gcap${cls}" style="left:${Math.round(x)}px;top:${Math.round(y)}px;width:${Math.round(w)}px">${inline(imgs[i].alt)}</figcaption>` : '');
     const fig = (i, x, y, w, hh, cls = 'marco', extra = '') => `<figure class="foto ${cls}" style="left:${Math.round(x)}px;top:${Math.round(y)}px;width:${Math.round(w)}px;height:${Math.round(hh)}px;${extra}">${imgTag(imgs[i], ctx, 'width:100%;height:100%;')}</figure>`;
     let out = '';
     const relleno = imgs.some((b) => b.opts.fit === 'rellenar');
     if (relleno && v !== 3) {
-      // rejilla de celdas iguales que ocupan todo el hueco (las «rellenar» se recortan para llenar su celda)
+      // grid of equal cells that take all the space (the «rellenar» ones are cropped to fill their cell)
       const n = imgs.length, R = n <= 3 ? 1 : n <= 8 ? 2 : 3, g = 16, rows = [];
       for (let r = 0, i = 0; r < R; r++) { const k = Math.round((n - i) / (R - r)); rows.push(imgs.slice(i, i + k).map((_, j) => i + j)); i += k; }
       const rowH = (Ha - g * (R - 1)) / R;
@@ -907,8 +907,8 @@ const R_ = {
         row.forEach((i, j) => { const x = x0 + j * (cw + g); out += fig(i, x, y, cw, rowH, 'marco celda') + capOn(i, x, y, cw, rowH); });
       });
     } else if (v === 2 && imgs.length === 2) {
-      // dos imágenes superpuestas: una grande y otra más pequeña encima, en la esquina opuesta
-      // a escala 1 (la grande mide 1 de alto; la pequeña, ~40 % de su superficie), y luego se amplía al hueco
+      // two overlapping images: a big one and a smaller one on top, in the opposite corner
+      // at scale 1 (the big one is 1 high; the small one, ~40 % of its area), and then enlarged to the space
       const bh = Math.sqrt(0.4 * ars[0] / ars[1]), aw = ars[0], bw = bh * ars[1];
       const ox = aw - bw * 0.45, oy = 1 - bh * 0.55;
       const k = Math.min(Wa / Math.max(aw, ox + bw), Ha / Math.max(1, oy + bh));
@@ -918,12 +918,12 @@ const R_ = {
       out += fig(0, ax, ay, a.w, a.h) + capOn(0, ax, ay, Math.max(80, bx - ax), a.h);
       out += fig(1, bx, by, b.w, b.h, 'marco encima') + capOn(1, bx, by, b.w, b.h);
     }
-    // destacada: la 1.ª a la izquierda y el resto apiladas a la derecha, todas a la misma altura total
+    // featured: the 1st one on the left and the rest stacked on the right, all with the same total height
     let dest = null;
     if (!out && !(relleno && v !== 3) && v === 2 && imgs.length <= 5) {
       const g = 20, rs = ars.slice(1), m = rs.length, inv = rs.reduce((t, a) => t + 1 / a, 0);
-      const cmin = imgs.slice(1).some((b) => b.alt) ? 150 : 70;      // ancho mínimo de la columna (más si lleva pies)
-      // los pies dependen del ancho y el ancho de los pies: se ajusta en unas pasadas
+      const cmin = imgs.slice(1).some((b) => b.alt) ? 150 : 70;      // minimum width of the column (more if it has captions)
+      // captions depend on the width and the width on the captions: adjusted in a few passes
       let cap0 = alt(0) ? capHt(0, 300) : 0, capS = rs.reduce((t, _, j) => t + capHt(j + 1, 200), 0), T, F, c;
       for (let it = 0; it < 6; it++) {
         T = Math.min(Ha, (Wa - g + ars[0] * cap0 + (g * (m - 1) + capS) / inv) / (ars[0] + 1 / inv));
@@ -933,7 +933,7 @@ const R_ = {
         if (n0 === cap0 && nS === capS) break;
         cap0 = Math.max(cap0, n0); capS = Math.max(capS, nS);
       }
-      if (c >= cmin) dest = { g, rs, T, F, c, cap0 };     // si la columna queda demasiado estrecha, filas justificadas
+      if (c >= cmin) dest = { g, rs, T, F, c, cap0 };     // if the column is too narrow, justified rows
     }
     if (dest) {
       const { g, rs, T, F, c, cap0 } = dest;
@@ -942,14 +942,14 @@ const R_ = {
       let y = by;
       rs.forEach((a, j) => { const hh = c / a; out += fig(j + 1, bx + F + g, y, c, hh) + cap(j + 1, bx + F + g, y + hh + 6, c); y += hh + g + capHt(j + 1, c); });
     } else if (!out) {
-      // filas justificadas (v1), polaroids (v3) o tira de una sola fila (v4)
+      // justified rows (v1), polaroids (v3) or a single-row strip (v4)
       const pol = v === 3, g = pol ? 34 : 22, pad = pol ? 14 : 0;
-      // alto extra de una fila (pies): según el ancho de cada imagen a la altura hh de la fila
+      // extra height of a row (captions): from the width of each image at the row height hh
       const ew = 2 * pad, ehOf = (row, hh) => {
         const lines = Math.max(0, ...row.map((i) => (alt(i) ? nLines(imgs[i].alt, Math.max(CAPMIN, hh ? hh * ars[i] : 160), pol ? 19 : 17) : 0)));
         return pol ? pad + (lines ? 18 + lines * 24 : pad) : (lines ? 10 + lines * 22 : 0);
       };
-      const n = imgs.length, CAPMIN = pol ? 130 : 150;    // un pie nunca es más estrecho que esto (aunque la foto sí)
+      const n = imgs.length, CAPMIN = pol ? 130 : 150;    // a caption is never narrower than this (although the photo may be)
       const parts = [];
       const comp = (left, acc) => { if (!left) { parts.push(acc); return; } for (let k = 1; k <= left; k++) if (acc.length < 4) comp(left - k, [...acc, k]); };
       if (v === 4) parts.push([n]);
@@ -962,7 +962,7 @@ const R_ = {
         let A = 0, B = 0;
         for (const row of rows) { const S = row.reduce((t, j) => t + ars[j], 0), c = row.length * ew + g * (row.length - 1); A += 1 / S; B += c / S; }
         let ehs = rows.map((row) => ehOf(row, null)), Wr, hs;
-        for (let it = 0; it < 6; it++) {     // los pies largos ocupan más líneas cuanto más estrecha es la foto
+        for (let it = 0; it < 6; it++) {     // long captions take more lines the narrower the photo is
           Wr = Math.min(Wa, (Ha - ehs.reduce((t, x) => t + x, 0) - g * (rows.length - 1) + B) / A);
           hs = rows.map((row) => (Wr - row.length * ew - g * (row.length - 1)) / row.reduce((t, j) => t + ars[j], 0));
           const nx = rows.map((row, r) => Math.max(ehs[r], ehOf(row, hs[r])));
@@ -971,7 +971,7 @@ const R_ = {
         }
         const E = ehs.reduce((t, x) => t + x, 0);
         if (hs.some((x) => x < 40)) continue;
-        // superficie de imagen, con un pequeño castigo a las filas de alturas muy dispares
+        // image area, with a small penalty for rows of very different heights
         const area = rows.reduce((t, row, r) => t + hs[r] * hs[r] * row.reduce((u, j) => u + ars[j], 0), 0) * (Math.min(...hs) / Math.max(...hs)) ** 0.15;
         if (!best || area > best.area) best = { area, rows, hs, Wr, E, ehs };
       }
@@ -981,7 +981,7 @@ const R_ = {
       const R = rng(hashStr(imgs.map((b) => b.src).join('|')));
       best.rows.forEach((row, r) => {
         const hh = best.hs[r];
-        // polaroid con pie: el marco nunca más estrecho que el pie mínimo (la foto queda centrada en él)
+        // polaroid with caption: the frame is never narrower than the minimum caption (the photo is centred in it)
         const fwOf = (i) => (pol && alt(i) ? Math.max(hh * ars[i] + ew, CAPMIN + ew) : hh * ars[i] + ew);
         const rowW = row.reduce((t, i) => t + fwOf(i), 0) + g * (row.length - 1);
         let x = x0 + (Wa - rowW) / 2;
@@ -991,7 +991,7 @@ const R_ = {
             const rot = ((R() - 0.5) * 6).toFixed(1);
             out += `<figure class="foto polaroid" style="left:${Math.round(x)}px;top:${Math.round(y)}px;width:${Math.round(fw)}px;height:${Math.round(hh + ehOf([i], hh))}px;transform:rotate(${rot}deg)">${imgTag(imgs[i], ctx, `width:${Math.round(w)}px;height:${Math.round(hh)}px;margin:0 auto;`)}${imgs[i].alt ? `<figcaption>${inline(imgs[i].alt)}</figcaption>` : ''}</figure>`;
           } else {
-            // pie centrado bajo su foto; si la foto es muy estrecha, el pie se ensancha sin salirse del hueco
+            // caption centred under its photo; if the photo is very narrow, the caption widens without leaving the space
             const cw = Math.max(w, imgs[i].alt ? CAPMIN : 0), cx = Math.min(x0 + Wa - cw, Math.max(x0, x + w / 2 - cw / 2));
             out += fig(i, x, y, w, hh) + cap(i, cx, y + hh + 6, cw);
           }
@@ -1006,8 +1006,8 @@ const R_ = {
   columnas(s, v, ctx) {
     const n = Math.max(...s.blocks.map((b) => b.col)) + 1;
     const firstOf = (i) => s.blocks.find((b) => b.col === i);
-    // «## Antes ||| ## Después» (todas las columnas empiezan con ##) → títulos de columna;
-    // si no, el primer #/## de la 1.ª columna es el título de la diapositiva
+    // «## Before ||| ## After» (all the columns start with ##) → column titles;
+    // otherwise, the first #/## of the 1st column is the title of the slide
     const allH2 = Array.from({ length: n }, (_, i) => firstOf(i)).every((b) => b && /^h[12]$/.test(b.t));
     const head = allH2 ? null : s.blocks.find((b) => b.col === 0 && /^h[12]$/.test(b.t));
     const cols = Array.from({ length: n }, (_, i) => s.blocks.filter((b) => b.col === i && b !== head)
@@ -1027,7 +1027,7 @@ const R_ = {
   },
 };
 
-// Variante automática: alterna entre diapositivas del mismo tipo para que la presentación tenga ritmo
+// Automatic variant: alternates between slides of the same kind so that the presentation has rhythm
 const AUTO_V = { portada: [1, 2, 3], seccion: [1, 2, 3], cita: [1, 2, 3], lista: [1, 1, 3], tarjetas: [1, 2, 3], 'imagen-texto': [1, 2, 3], galeria: [1, 2], cierre: [3, 1, 2] };
 const INTENSITY = { portada: 'alta', seccion: 'alta', cierre: 'alta', cita: 'media', datos: 'media', imagen: 'ninguna', tabla: 'baja', columnas: 'baja', lista: 'baja', texto: 'media', tarjetas: 'baja', linea: 'baja', proceso: 'baja', 'imagen-texto': 'baja', galeria: 'baja', ecuacion: 'media' };
 
@@ -1036,14 +1036,14 @@ function slideVars(meta, tono) {
   if (tono === 'invertida') { [fondo, tinta] = [tinta, fondo]; suave = mix(acento, fondo, 0.16); acento = contrast(acento, fondo) >= 3 ? acento : acento2; }
   if (tono === 'color') { const a = acento; fondo = a; tinta = onColor(a, meta.tinta); acento = tinta; acento2 = mix(tinta, a, 0.55); suave = mix(tinta, a, 0.14); }
   if (tono === 'suave') { fondo = meta.suave; suave = mix(meta.acento, meta.suave, 0.18); }
-  // Sombras siempre oscuras: con fondo oscuro la tinta es clara y daba un halo claro (feo sobre todo en el PDF)
+  // Shadows always dark: with a dark background the ink is light and gave a light halo (ugly, above all in the PDF)
   const sombra = luminance(tinta) < luminance(fondo) ? tinta : '#000000';
   return `--fondo:${fondo};--tinta:${tinta};--acento:${acento};--acento2:${acento2};--suave:${suave};--sombra:${sombra};` +
     `--sobre-acento:${onColor(acento, fondo)};--sobre-acento2:${onColor(acento2, fondo)};`;
 }
 const fam = (f) => `'${String(f).replace(/'/g, '')}', 'Fredoka', sans-serif`;
 
-// Diapositivas → HTML. ctx: { img(src) → URL, fits: [escala por diapositiva] }
+// Slides → HTML. ctx: { img(src) → URL, fits: [scale per slide] }
 function renderSlides(parsed, ctx) {
   const m = parsed.meta;
   const seed0 = hashStr(String(m.semilla || '1'));
@@ -1075,7 +1075,7 @@ function deckVars(meta) {
   return `--f-tit:${fam(meta['fuente-titulos'])};--f-txt:${fam(meta['fuente-texto'])};`;
 }
 
-// Proporciones (ancho/alto) de las imágenes, para maquetar sin recortarlas
+// Proportions (width/height) of the images, to lay them out without cropping
 const imageSrcs = (parsed) => [...new Set(parsed.slides.flatMap((s) => s.blocks.filter((b) => b.t === 'img').map((b) => b.src)))];
 async function loadAspects(parsed, urlOf, cache) {
   await Promise.all(imageSrcs(parsed).filter((s) => !cache.has(urlOf(s))).map((s) => new Promise((ok) => {
@@ -1087,14 +1087,14 @@ async function loadAspects(parsed, urlOf, cache) {
   return (s) => cache.get(urlOf(s)) || null;
 }
 
-// Reduce el texto de cada diapositiva hasta que quepa (se mide con las diapositivas a tamaño real)
+// Reduces the text of each slide until it fits (measured with the slides at real size)
 function measureFits(container) {
   return [...container.querySelectorAll('.slide')].map((sl) => {
     let fit = 1;
     const lz = sl.querySelector('.lienzo');
     const over = () => {
-      // el lienzo: solo cuenta el contenido en flujo (los adornos posicionados aparte pueden asomar)
-      // medidas de maqueta (offset*), que no cambian con los giros decorativos (transform)
+      // the canvas: only the content in flow counts (ornaments positioned apart may stick out)
+      // layout measures (offset*), which do not change with decorative rotations (transform)
       const cs = getComputedStyle(lz);
       const bottom = lz.clientHeight - parseFloat(cs.paddingBottom) + 2, right = lz.clientWidth - parseFloat(cs.paddingRight) + 2;
       if ([...lz.children].some((c) => getComputedStyle(c).position !== 'absolute' && (c.offsetTop + c.offsetHeight > bottom || c.offsetLeft + c.offsetWidth > right))) return true;

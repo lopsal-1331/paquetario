@@ -580,5 +580,9 @@ const ES = {
   "Arrows": "Flechas",
   "Logic": "Lógica",
   "F1: help": "F1: ayuda",
+  "Go to the image": "Ir a la imagen",
+  "To the trash": "A la papelera",
+  "Cite": "Citar",
+  "Add and cite": "Añadir y citar",
 };
 if (typeof module === 'object' && module.exports) module.exports = ES; else window.ES = ES;

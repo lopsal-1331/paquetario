@@ -481,5 +481,8 @@ const ES = {
   "Limitations": "Limitaciones",
   "manuscript": "manuscrito",
   "novel": "novela",
+  "Another colour": "Otro color",
+  "Blank, a few letters or a symbol": "En blanco, unas letras o un símbolo",
+  "Put": "Poner",
 };
 if (typeof module === 'object' && module.exports) module.exports = ES; else window.ES = ES;

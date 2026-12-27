@@ -1,6 +1,6 @@
 /* =========================================================
-   Diapositario — interfaz (biblioteca, editor, escenario, estilos,
-   colores, fuentes, imágenes, presentar, PDF, Pinterest)
+   Diapositario — interface (library, editor, stage, styles,
+   colours, fonts, images, presenting, PDF, Pinterest)
    ========================================================= */
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -14,10 +14,10 @@ let current = null;          // { file, dir, name, path }
 let systemFonts = [], installed = [], gCatalog = null;
 let deck = null;             // { parsed, html: [..], fits: [..] }
 let curSlide = 0;
-let curImg = 0;     // qué imagen de la diapositiva se ajusta (si hay varias)
+let curImg = 0;     // which image of the slide is being adjusted (if there are several)
 
 /* ---------------------------------------------------------
-   Ajustes en el frontmatter
+   Settings in the front matter
    --------------------------------------------------------- */
 const getMeta = () => M.fullMeta(M.splitFront(src.value).meta);
 const rawMeta = () => M.splitFront(src.value).meta;
@@ -60,7 +60,7 @@ function applyMetaUI() {
 }
 
 /* ---------------------------------------------------------
-   Render: texto → diapositivas (ajuste de letra medido a tamaño real)
+   Render: text → slides (font fitting measured at real size)
    --------------------------------------------------------- */
 function imgURL(s) {
   if (/^(https?:|data:|file:|blob:)/.test(s)) return s;
@@ -74,7 +74,7 @@ async function loadFonts(meta) {
     document.fonts.load(`${w} 40px "${f}"`).then(() => fontReady.add(f)).catch(() => {})))));
   ensureFonts(fams);
 }
-// Las fuentes de los estilos que no estén en el equipo se instalan solas de Google Fonts (una vez)
+// Fonts of the styles that are not in the computer are installed from Google Fonts (once)
 const triedFonts = new Set();
 async function ensureFonts(fams) {
   const have = new Set(localFamilies());
@@ -102,7 +102,7 @@ const aspectCache = new Map();
 let aspect = () => null;
 async function buildDeck(text) {
   const parsed = M.parse(text);
-  aspect = await M.loadAspects(parsed, imgURL, aspectCache);     // proporción de cada imagen, para no recortarlas
+  aspect = await M.loadAspects(parsed, imgURL, aspectCache);     // proportion of each image, so as not to crop them
   const ctx = { img: imgURL, aspect };
   const meas = $('#measure');
   meas.style.cssText = M.deckVars(parsed.meta);
@@ -132,7 +132,7 @@ async function render() {
   await loadFonts(meta);
   const text = src.value;
   const d = await buildDeck(text);
-  if (src.value !== text) return;               // se siguió escribiendo: ya vendrá otro render
+  if (src.value !== text) return;               // typing went on: another render will come
   deck = d;
   const n = deck.html.length;
   curSlide = Math.min(curSlide, Math.max(0, n - 1));
@@ -151,7 +151,7 @@ let renderTimer;
 function scheduleRender(ms = 200) { clearTimeout(renderTimer); renderTimer = setTimeout(render, ms); }
 function setStatus(t) { const m = $('#status-msg'); m.textContent = t; m.className = ''; }
 
-/* Escenario: la diapositiva actual, escalada al hueco disponible */
+/* Stage: the current slide, scaled to the space there is */
 function fitStage() {
   const st = $('#stage'), inner = $('#stage-inner');
   const k = Math.min((st.clientWidth - 40) / M.W, (st.clientHeight - 40) / M.H);
@@ -197,8 +197,8 @@ function showSlide(i, { scroll = true } = {}) {
 }
 
 /* ---------------------------------------------------------
-   Imagen de la diapositiva: entera / rellenar, tamaño y encuadre
-   (se guarda tras la imagen: ![](foto.jpg){rellenar 40% 20% tamaño 50%})
+   Image of the slide: whole / fill, size and framing
+   (saved after the image: ![](foto.jpg){rellenar 40% 20% tamaño 50%})
    --------------------------------------------------------- */
 function setImgOpts(i, change, k = curImg) {
   const s = M.parse(src.value).slides[i];
@@ -222,9 +222,9 @@ $('#sel-imgfit').onchange = (e) => setImgOpts(curSlide, { fit: e.target.value })
 $('#img-size').addEventListener('input', (e) => { $('#img-size-val').textContent = +e.target.value ? e.target.value + ' %' : 'auto'; });
 $('#img-size').addEventListener('change', (e) => setImgOpts(curSlide, { size: +e.target.value || null }));
 $('#img-reset').onclick = () => setImgOpts(curSlide, { fit: 'entera', pos: null, size: null });
-// Encuadre: con «Rellenar», arrastrar la foto en el escenario mueve qué parte se ve
+// Framing: with «Fill», dragging the photo on the stage changes which part is seen
 $('#stage').addEventListener('mousedown', (e) => {
-  // con varias imágenes, pulsar una la elige en la barra
+  // with several images, clicking one chooses it in the bar
   const any = e.target.closest('#stage-inner img[data-k]');
   if (any && +any.dataset.k !== curImg && $('#sel-imgn').options.length > 1) { curImg = +any.dataset.k; $('#sel-imgn').value = String(curImg); showSlide(curSlide, { scroll: false }); return; }
   const im = e.target.closest('#stage-inner img[data-fit="rellenar"]');
@@ -233,7 +233,7 @@ $('#stage').addEventListener('mousedown', (e) => {
   const cs = getComputedStyle(im).objectPosition.split(' ').map(parseFloat);
   let [px, py] = [isNaN(cs[0]) ? 50 : cs[0], isNaN(cs[1]) ? 50 : cs[1]];
   const r = im.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, p0 = [px, py];
-  // cuánto sobra de la imagen en cada eje (lo que se puede desplazar)
+  // how much of the image is left over on each axis (what it can move)
   const ar = im.naturalWidth / im.naturalHeight, boxAr = r.width / r.height;
   const spanX = ar > boxAr ? r.height * ar - r.width : 0, spanY = ar < boxAr ? r.width / ar - r.height : 0;
   document.body.style.cursor = 'grabbing';
@@ -249,14 +249,14 @@ $('#stage').addEventListener('mousedown', (e) => {
   };
   window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
 });
-// Diseño que se elegiría solo (sin la directiva)
+// Layout that would be chosen automatically (without the directive)
 function detectAuto(s) {
   const lines = src.value.split('\n').slice(s.start, s.end).map((l) => l.replace(/\s*\{[^{}]*\}\s*$/, '').replace(/^\s*\{[^{}]*\}\s*$/, ''));
   const tmp = M.parse((s.index === 0 ? '' : '# x\n\n---\n') + lines.join('\n'));
   return (tmp.slides[s.index === 0 ? 0 : 1] || s).layout;
 }
 
-/* Cursor del editor ↔ diapositiva */
+/* Cursor of the editor ↔ slide */
 function lineAtCursor() { return src.value.slice(0, src.selectionStart).split('\n').length - 1; }
 function slideAtLine(line) {
   if (!deck) return 0;
@@ -289,10 +289,10 @@ $('#strip').addEventListener('click', (e) => {
 $('#stage').addEventListener('dblclick', () => deck && goToLine(deck.parsed.slides[curSlide].start));
 
 /* ---------------------------------------------------------
-   Directivas de una diapositiva: {diseño variante tono limpia}
+   Directives of a slide: {layout variant tone limpia}
    --------------------------------------------------------- */
 function setSlideDir(i, change) {
-  const s = M.parse(src.value).slides[i];          // siempre sobre el texto actual, aunque falte repintar
+  const s = M.parse(src.value).slides[i];          // always on the current text, even if it is not repainted yet
   if (!s) return;
   const dir = { ...s.dir, ...change };
   for (const k of Object.keys(dir)) if (dir[k] == null || dir[k] === '' || dir[k] === false) delete dir[k];
@@ -301,10 +301,10 @@ function setSlideDir(i, change) {
   let done = false;
   for (let n = s.start; n < s.end && !done; n++) {
     const l = lines[n];
-    if (/^\s*\{[^{}]*\}\s*$/.test(l)) {                    // línea propia {…}
+    if (/^\s*\{[^{}]*\}\s*$/.test(l)) {                    // its own line {…}
       if (words) lines[n] = `{${words}}`; else lines.splice(n, 1);
       done = true;
-    } else if (/^#{1,3}\s/.test(l)) {                      // título: {…} al final
+    } else if (/^#{1,3}\s/.test(l)) {                      // title: {…} at the end
       lines[n] = l.replace(/\s*\{[^{}]*\}\s*$/, '') + (words ? ` {${words}}` : '');
       done = true;
     }
@@ -330,7 +330,7 @@ function nextVariant() {
 $('#btn-variant').onclick = nextVariant;
 
 /* ---------------------------------------------------------
-   Barra de ajustes
+   Settings bar
    --------------------------------------------------------- */
 $('#decoracion').innerHTML = Object.entries(M.DECORACIONES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 $('#decoracion').onchange = (e) => setMeta('decoracion', e.target.value);
@@ -340,7 +340,7 @@ $('#margen').innerHTML = Object.entries(M.MARGENES).map(([k, v]) => `<option val
 $('#margen').onchange = (e) => setMeta('margen', e.target.value);
 $('#transicion').onchange = (e) => setMeta('transicion', e.target.value, { render: false });
 
-/* Galería de estilos: tu diapositiva actual en cada estilo */
+/* Style gallery: your current slide in each style */
 function openEstilos(anchor) {
   closePops();
   if (!current || !deck) return;
@@ -368,7 +368,7 @@ $('#estilo-grid').addEventListener('click', (e) => {
 });
 
 /* ---------------------------------------------------------
-   Rueda de color de un hueco (fondo, tinta, acento, acento2, suave)
+   Colour wheel of a slot (background, ink, accent, accent2, soft)
    --------------------------------------------------------- */
 const SLOT_NAMES = { fondo: say('Background'), tinta: say('Text'), acento: say('Accent'), acento2: say('Accent 2'), suave: say('Soft background (cards and boxes)') };
 const wheel = $('#wheel'), wctx = wheel.getContext('2d');
@@ -414,7 +414,7 @@ function commitColor(hex, { redraw = false } = {}) {
   $(`.sw[data-slot="${cSlot}"] i`).style.background = hex;
   if (redraw) drawWheel();
   placeDot(); contrastNote(hex);
-  // vista inmediata sin re-maquetar
+  // immediate view without laying out again
   $$('#stage-inner .slide, #strip .slide').forEach((s) => s.style.setProperty('--' + cSlot, hex));
   clearTimeout(metaTimer);
   const slot = cSlot;
@@ -457,7 +457,7 @@ function rememberColor() {
 $$('.sw').forEach((b) => (b.onclick = () => openColor(b.dataset.slot, b)));
 
 /* ---------------------------------------------------------
-   Paletas: generar · Pinterest · guardadas (con vista de tu diapositiva)
+   Palettes: generate · Pinterest · saved (with a view of your slide)
    --------------------------------------------------------- */
 const paletteNow = () => { const m = getMeta(); return Object.fromEntries(M.COLOR_KEYS.map((k) => [k, m[k].toUpperCase()])); };
 const samePal = (a, b) => M.COLOR_KEYS.every((k) => (a[k] || '').toUpperCase() === (b[k] || '').toUpperCase());
@@ -468,7 +468,7 @@ function applyPalette(p, { remember = true } = {}) {
   if (remember && !samePal(prev, p)) { palHistory.push(prev); if (palHistory.length > 40) palHistory.shift(); }
   setMetas(Object.fromEntries(M.COLOR_KEYS.map((k) => [k, p[k].toUpperCase()])));
 }
-// Tarjeta con la diapositiva actual pintada con la paleta p
+// Card with the current slide painted with palette p
 function palCard(p, attrs, extra = '', w = 236) {
   let html = '';
   if (deck && deck.html[curSlide]) {
@@ -598,7 +598,7 @@ async function syncPinterest({ quiet = false } = {}) {
   try {
     const { items } = await window.api.pinFetch({ board: ps.board, known: ps.items.map((x) => x.guid) });
     const nuevos = [];
-    for (const it of items) { try { nuevos.push(await pinFromItem(it)); } catch { /* imagen ilegible */ } }
+    for (const it of items) { try { nuevos.push(await pinFromItem(it)); } catch { /* unreadable image */ } }
     nuevos.sort((a, b) => new Date(b.date) - new Date(a.date));
     ps.items = [...nuevos, ...ps.items].slice(0, 80);
     ps.lastSync = Date.now();
@@ -651,14 +651,14 @@ function pinsSeen() {
 }
 
 /* ---------------------------------------------------------
-   Fuentes (las del sistema + Google Fonts + archivo)
+   Fonts (those of the system + Google Fonts + file)
    --------------------------------------------------------- */
 let fSlot = null, fTab = 'local', kbd = -1;
 const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function localFamilies() { const set = new Set(systemFonts); installed.forEach((f) => set.add(f.family)); return [...set].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' })); }
 async function registerFonts(list) {
   for (const f of list) {
-    try { const face = new FontFace(f.family, `url("${window.api.fileURL(f.file)}")`, { weight: String(f.weight), style: f.style }); await face.load(); document.fonts.add(face); } catch { /* queda la del sistema */ }
+    try { const face = new FontFace(f.family, `url("${window.api.fileURL(f.file)}")`, { weight: String(f.weight), style: f.style }); await face.load(); document.fonts.add(face); } catch { /* the system one stays */ }
   }
 }
 function renderFontList() {
@@ -758,7 +758,7 @@ document.addEventListener('mousedown', (e) => {
 });
 
 /* ---------------------------------------------------------
-   Biblioteca: carpetas → presentaciones (.md)
+   Library: folders → presentations (.md)
    --------------------------------------------------------- */
 const tilde = (p) => p.replace(/^\/home\/[^/]+/, '~');
 let persistTimer;
@@ -946,7 +946,7 @@ $('#btn-new-folder').onclick = () => newFolder(null);
 $('#btn-root').onclick = async () => { const r = await window.api.libChooseRoot(); if (r) { current = null; await loadLib(); afterSwitch(); } };
 
 /* ---------------------------------------------------------
-   Editor: plantillas, formato, imágenes
+   Editor: templates, format, images
    --------------------------------------------------------- */
 const SNIPPETS = {
   slide: say("## Title\n- Point\n- Point"),
@@ -964,7 +964,7 @@ const SNIPPETS = {
 };
 function insertSlide(text) {
   const v = src.value;
-  // tras la diapositiva actual
+  // after the current slide
   const s = deck?.parsed.slides[curSlide];
   const lines = v.split('\n');
   let at = s ? s.end : lines.length;
@@ -1038,7 +1038,7 @@ src.addEventListener('keydown', (e) => {
 });
 
 /* ---------------------------------------------------------
-   Presentar (pantalla completa) + vista de presentadora
+   Present (full screen) + presenter view
    --------------------------------------------------------- */
 const show = { on: false, i: 0, t0: 0, typed: '', presenter: false };
 let showTimer;
@@ -1150,7 +1150,7 @@ async function exportPDF() {
 $('#btn-pdf').onclick = exportPDF;
 
 /* ---------------------------------------------------------
-   Modo claro / oscuro de la interfaz
+   Light / dark mode of the interface
    --------------------------------------------------------- */
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
@@ -1160,13 +1160,13 @@ function toggleTheme() { state.theme = document.documentElement.dataset.theme ==
 $('#theme-btn').onclick = toggleTheme;
 
 /* ---------------------------------------------------------
-   Teclado global
+   Global keyboard
    --------------------------------------------------------- */
 document.addEventListener('keydown', (e) => {
   if (show.on) { showKey(e); return; }
   if (e.key === ' ' && palTab === 'gen' && !$('#pal-pop').classList.contains('hidden') && document.activeElement !== src) { e.preventDefault(); renderGen(); return; }
   if (e.key === 'Escape') { closePops(); $('#help').classList.add('hidden'); }
-  if (e.key === 'F5') { e.preventDefault(); startShow(e.shiftKey ? curSlide : 0); return; }   // F5 desde el principio, Mayús+F5 desde la actual
+  if (e.key === 'F5') { e.preventDefault(); startShow(e.shiftKey ? curSlide : 0); return; }   // F5 from the start, Shift+F5 from the current one
   if (!e.ctrlKey) return;
   const k = e.key.toLowerCase();
   if (k === 's') { e.preventDefault(); saveNow(); }
@@ -1183,7 +1183,7 @@ document.fonts.addEventListener('loadingdone', () => scheduleRender(150));
 window.addEventListener('beforeunload', () => { if (savePending && current) window.api.libWrite({ file: current.file, text: src.value }); persist(); window.api.presenterClose(); });
 
 /* ---------------------------------------------------------
-   Paneles: ancho regulable y biblioteca plegable
+   Panels: adjustable width and folding library
    --------------------------------------------------------- */
 const LIB_W = 220, LIB_MIN = 150, LIB_MAX = 520, ED_MIN = 260, PREV_MIN = 360;
 function applyPanels() {
@@ -1225,7 +1225,7 @@ $('#btn-collapse').onclick = () => toggleLib(true);
 $('#lib-expand').onclick = () => toggleLib(false);
 
 /* ---------------------------------------------------------
-   Arranque
+   Start
    --------------------------------------------------------- */
 (async function init() {
   const [st, sys, inst] = await Promise.all([window.api.loadState(), window.api.systemFonts(), window.api.installedFonts()]);
@@ -1236,7 +1236,7 @@ $('#lib-expand').onclick = () => toggleLib(false);
   await registerFonts(installed);
   applyPanels();
   await loadLib();
-  if (!lib.subjects.length) {                 // primera vez: presentación de ejemplo
+  if (!lib.subjects.length) {                 // first time: sample presentation
     const dir = await window.api.libNewSubject(say('Examples'));
     await window.api.libNewTopic({ dir, name: say('Welcome to Diapositario'), text: window.EJEMPLO });
     state.openSubjects = [dir];
@@ -1246,5 +1246,5 @@ $('#lib-expand').onclick = () => toggleLib(false);
   if (state.lastFile && folderOf(state.lastFile)) await openDeck(state.lastFile);
   else afterSwitch();
   pinBadge();
-  SERIE.refresh(pinState()); if (Date.now() - pinState().lastSync > WEEK) syncPinterest({ quiet: true });   // revisión semanal del tablero
+  SERIE.refresh(pinState()); if (Date.now() - pinState().lastSync > WEEK) syncPinterest({ quiet: true });   // weekly check of the board
 })();

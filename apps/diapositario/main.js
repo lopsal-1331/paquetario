@@ -1,4 +1,4 @@
-// Diapositario — proceso principal (ventanas, archivos, fuentes, imágenes, PDF, Pinterest)
+// Diapositario — main process (windows, files, fonts, images, PDF, Pinterest)
 const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -7,10 +7,10 @@ const { execFile } = require('child_process');
 
 const HOME = os.homedir();
 const DATA_DIR = process.env.DIAPO_DATA || path.join(process.env.XDG_DATA_HOME || path.join(HOME, '.local/share'), 'diapositario');
-const SELFTEST = process.env.DIAPO_SELFTEST;   // carpeta de salida de la autoprueba
+const SELFTEST = process.env.DIAPO_SELFTEST;   // output folder of the self-test
 const FONT_ROOT = path.join(process.env.XDG_DATA_HOME || path.join(HOME, '.local/share'), 'fonts');
 const FONT_DIR = path.join(FONT_ROOT, 'diapositario');
-const FONT_DIRS = [FONT_DIR, path.join(FONT_ROOT, 'esquemario')];   // también las que instalaste desde el Esquemario
+const FONT_DIRS = [FONT_DIR, path.join(FONT_ROOT, 'esquemario')];   // also those installed from Esquemario
 const say = require('./i18n.js')(DATA_DIR, 'DIAPO');   // interface language
 const STATE = path.join(DATA_DIR, 'estado.json');
 
@@ -47,7 +47,7 @@ function createWindow() {
   win.removeMenu();
   win.loadFile('index.html');
   if (SELFTEST) {
-    // Autoprueba: maqueta, captura la ventana y exporta la presentación sin diálogos
+    // Self-test: lays out, captures the window and exports the presentation without dialogs
     win.webContents.on('console-message', (e) => console.log('[renderer]', e.message || e));
     win.webContents.once('did-finish-load', () => setTimeout(async () => {
       try {
@@ -79,18 +79,18 @@ function createWindow() {
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());
 
-// ---------- Estado (último tema abierto, colores recientes, combinaciones) ----------
+// ---------- State (last open topic, recent colours, combinations) ----------
 ipcMain.handle('state:load', () => readJSON(STATE, {}));
 ipcMain.handle('state:save', (_e, state) => { fs.writeFileSync(STATE, JSON.stringify(state, null, 2)); return true; });
 
-// ---------- Biblioteca: carpeta raíz → carpetas → presentaciones (.md) ----------
+// ---------- Library: root folder → folders → presentations (.md) ----------
 const DEFAULT_LIB = path.join(HOME, 'ESTUDIOS/DIAPOSITIVAS');
 const libRoot = () => process.env.DIAPO_LIB || readJSON(STATE, {}).libRoot || DEFAULT_LIB;
 const safeName = (n) => n.replace(/[\/\\:*?"<>|]/g, '').replace(/\s+/g, ' ').trim();
 const inside = (p) => path.resolve(p).startsWith(path.resolve(libRoot()) + path.sep);
 const byName = (a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
 
-// Cada carpeta: { name, dir, temas: [{file, name}], folders: [subcarpetas…] } (subcarpetas a cualquier profundidad)
+// Each folder: { name, dir, temas: [{file, name}], folders: [subfolders…] } (subfolders at any depth)
 function readFolder(dir, name) {
   const ents = fs.readdirSync(dir, { withFileTypes: true });
   const temas = ents.filter((d) => d.isFile() && d.name.endsWith('.md')).map((d) => d.name).sort(byName)
@@ -167,7 +167,7 @@ ipcMain.handle('lib:new-folder', (_e, { parent, name }) => {
   return dir;
 });
 
-// Mueve un tema (.md) o una subcarpeta a otra carpeta de la biblioteca
+// Moves a topic (.md) or a subfolder to another folder of the library
 ipcMain.handle('lib:move', (_e, { file, toDir }) => {
   if (!inside(file) || !inside(path.join(toDir, 'x'))) throw new Error(say('Outside the library'));
   const to = path.join(toDir, path.basename(file));
@@ -208,14 +208,14 @@ async function writePDF(out) {
 }
 ipcMain.handle('shell:open', (_e, p) => shell.openPath(p));
 
-// ---------- Fuentes del sistema (las mismas que ve Obsidian) ----------
+// ---------- System fonts (the same ones Obsidian sees) ----------
 ipcMain.handle('fonts:system', async () => {
   const out = await run('fc-list', ['--format', '%{family[0]}\n']);
   const set = new Set(out.split('\n').map((s) => s.trim()).filter(Boolean));
   return [...set].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
 });
 
-// Fuentes instaladas desde aquí o desde el Esquemario (para registrarlas al momento sin reiniciar)
+// Fonts installed from here or from Esquemario (to register them at once, without restarting)
 function installedFontFiles() {
   return FONT_DIRS.filter((d) => fs.existsSync(d)).flatMap((d) => fs.readdirSync(d, { recursive: true })
     .filter((f) => /\.(ttf|otf|woff2?)$/i.test(f))
@@ -236,7 +236,7 @@ async function describeFont(file) {
 ipcMain.handle('fonts:installed', async () =>
   (await Promise.all(installedFontFiles().map(describeFont))).filter(Boolean));
 
-// Catálogo de Google Fonts (sin cuenta ni clave)
+// Google Fonts catalogue (no account or key)
 let gfCache = null;
 ipcMain.handle('fonts:google-catalog', async () => {
   if (gfCache) return gfCache;
@@ -253,7 +253,7 @@ ipcMain.handle('fonts:google-catalog', async () => {
 });
 
 ipcMain.handle('fonts:google-install', async (_e, { family, styles }) => {
-  // Pesos que interesan para diapositivas: ligera, normal, medio, seminegrita, negrita, extra (+ cursivas)
+  // Weights that matter for slides: light, normal, medium, semibold, bold, extra (+ italics)
   const want = ['300', '400', '500', '600', '700', '800', '900', '400i', '700i'];
   let pick = want.filter((s) => styles.includes(s));
   if (!pick.length) pick = styles.slice(0, 4);
@@ -277,7 +277,7 @@ ipcMain.handle('fonts:google-install', async (_e, { family, styles }) => {
   return (await Promise.all(files.map(describeFont))).filter(Boolean);
 });
 
-// Pinterest: lee el RSS público de un tablero y descarga las imágenes de los pines nuevos
+// Pinterest: reads the public RSS of a board and downloads the images of the new pins
 const PIN_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
 const unXml = (t) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -304,7 +304,7 @@ ipcMain.handle('pin:fetch', async (_e, { board, known = [] }) => {
       const type = r.headers.get('content-type') || 'image/jpeg';
       it.data = `data:${type};base64,` + Buffer.from(await r.arrayBuffer()).toString('base64');
       out.push(it);
-    } catch { /* imagen que no baja: se intentará en la próxima sincronización */ }
+    } catch { /* image that does not download: it will be tried in the next sync */ }
   }
   return { items: out, total: items.length };
 });
@@ -326,7 +326,7 @@ ipcMain.handle('fonts:import-file', async () => {
   return (await Promise.all(files.map(describeFont))).filter(Boolean);
 });
 
-// ---------- Imágenes: se copian junto a la presentación, en <carpeta>/imagenes/ ----------
+// ---------- Images: copied next to the presentation, in <folder>/imagenes/ ----------
 const IMG_EXT = /\.(png|jpe?g|gif|webp|svg|avif)$/i;
 function uniqueIn(dir, name) {
   const ext = path.extname(name), base = path.basename(name, ext).replace(/[^\w\-áéíóúñü ]/gi, '').trim() || 'imagen';
@@ -334,7 +334,7 @@ function uniqueIn(dir, name) {
   while (fs.existsSync(path.join(dir, f))) f = `${base}-${i++}${ext}`;
   return f;
 }
-// { md, name, data(base64) } o { md, from(ruta) } → ruta relativa «imagenes/x.png»
+// { md, name, data(base64) } or { md, from(path) } → relative path «imagenes/x.png»
 ipcMain.handle('img:save', (_e, { md, name, data, from }) => {
   if (!inside(md)) throw new Error(say('Outside the library'));
   const dir = path.join(path.dirname(md), 'imagenes');
@@ -356,7 +356,7 @@ ipcMain.handle('img:pick', async (_e, { md }) => {
   return r.filePaths.map((p) => { const f = uniqueIn(dir, path.basename(p)); fs.copyFileSync(p, path.join(dir, f)); return 'imagenes/' + f; });
 });
 
-// ---------- Presentar: pantalla completa + vista de presentadora en otra ventana ----------
+// ---------- Present: full screen + presenter view in another window ----------
 ipcMain.handle('win:fullscreen', (_e, on) => { win.setFullScreen(!!on); return true; });
 ipcMain.handle('presenter:open', () => {
   if (presenter && !presenter.isDestroyed()) { presenter.focus(); return true; }
@@ -371,6 +371,6 @@ ipcMain.handle('presenter:open', () => {
   return true;
 });
 ipcMain.handle('presenter:close', () => { if (presenter && !presenter.isDestroyed()) presenter.close(); return true; });
-// La ventana principal manda el estado (texto, diapositiva actual…) y la presentadora devuelve órdenes
+// The main window sends the state (text, current slide…) and the presenter view sends back orders
 ipcMain.on('presenter:state', (_e, st) => { if (presenter && !presenter.isDestroyed()) presenter.webContents.send('presenter:state', st); });
 ipcMain.on('presenter:cmd', (_e, cmd) => { if (!win.isDestroyed()) win.webContents.send('presenter:cmd', cmd); });

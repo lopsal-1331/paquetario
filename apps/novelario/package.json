@@ -2,7 +2,7 @@
   "name": "novelario",
   "productName": "Novelario",
   "version": "1.0.0",
-  "description": "Novelas que se escriben como un libro: páginas que se hacen solas, raya de diálogo y una estantería",
+  "description": "Novels written as a book: pages that make themselves, dialogue dashes and a shelf",
   "main": "main.js",
   "scripts": {
     "start": "electron43 ."
