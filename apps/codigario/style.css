@@ -47,3 +47,6 @@ textarea { width: 100%; resize: vertical; margin-top: 8px; tab-size: 4; } .slide
 dialog { width: min(520px, 92vw); border: 1px solid var(--ui-line); border-radius: 12px; padding: 20px 24px; background: var(--ui-bg2); color: var(--ui-text); } dialog::backdrop { background: rgba(0,0,0,.45); } dialog h3 { margin-top: 0; }
 dialog label { display: block; margin: 9px 0; } dialog label:not(.check) > :is(input, select) { display: block; width: 100%; } dialog code { overflow-wrap: anywhere; }
 @media (max-width: 900px) { .work { grid-template-columns: 1fr; grid-template-rows: 45% 55%; } }
+
+.theme-pick { margin: 9px 0; } .ths { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 7px; margin: 5px 0 9px; } .th-scroll { max-height: 210px; overflow: auto; padding: 2px 4px; }
+.th { padding: 6px 4px 7px; font-weight: 600; } .th:hover { filter: none; } .th.on { outline: 3px solid var(--ui-accent); outline-offset: 1px; } .th span { display: flex; justify-content: center; gap: 3px; margin-top: 3px; } .th i { width: 9px; height: 9px; border-radius: 50%; }
