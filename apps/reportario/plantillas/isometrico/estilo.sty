@@ -1,16 +1,16 @@
-%% estilo.sty -- Reportario: Puntos isométricos
+%% estilo.sty -- Reportario: Isometric dots
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{estilo}[2026/12/25 Puntos isometricos]
 \RequirePackage[sfdefault]{AlegreyaSans}
 \RequirePackage[italic]{mathastext}
 \RequirePackage[top=2.1cm,bottom=2cm,left=1.9cm,right=1.9cm,headheight=15pt]{geometry}
 \RequirePackage{titlesec,fancyhdr}
-% papel isométrico: triángulos equiláteros de 5 mm
+% isometric paper: equilateral triangles of 5 mm
 \usetikzlibrary{patterns}
 \pgfdeclarepatternformonly{rpuntos}{\pgfpointorigin}{\pgfpoint{8.660mm}{5mm}}{\pgfpoint{8.660mm}{5mm}}{\pgfpathcircle{\pgfpoint{2.165mm}{1.25mm}}{.46pt}\pgfpathcircle{\pgfpoint{6.495mm}{3.75mm}}{.46pt}\pgfusepath{fill}}
 \AddToHook{shipout/background}{\put(0,-\paperheight){\begin{tikzpicture}\useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);\fill[pattern=rpuntos,pattern color=rclaro!80!rgris] (0,0) rectangle (\paperwidth,\paperheight);\end{tikzpicture}}}
 \rusalistas\rusapies\rparrafos\rdoscolumnasflexibles
-% \rcubo{tamaño}: cubo isométrico con los colores de la paleta
+% \rcubo{size}: isometric cube with the colours of the palette
 \newcommand{\rcubo}[1]{\begin{tikzpicture}[scale=#1,baseline=-.25em]\fill[rclaro] (0,0) -- (30:1) -- (0,1) -- (150:1) -- cycle;\fill[rsecundario] (0,0) -- (150:1) -- ([shift={(150:1)}]0,-1) -- (0,-1) -- cycle;\fill[rprincipal] (0,0) -- (30:1) -- ([shift={(30:1)}]0,-1) -- (0,-1) -- cycle;\end{tikzpicture}}
 \titleformat{\section}{\color{rprincipal}\Large\bfseries}{\rcubo{.24}\hspace{.45em}\thesection}{.5em}{}
 \titleformat{\subsection}{\color{rprincipal}\large\bfseries}{\textcolor{rsecundario}{\thesubsection}}{.5em}{}

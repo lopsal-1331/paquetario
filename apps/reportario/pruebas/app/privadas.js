@@ -1,4 +1,4 @@
-// plantillas privadas: hay que copiarlas antes en <salida>/privadas/datos/plantillas
+// private templates: copy them first to <output>/privadas/datos/plantillas
 const priv = plantillas.length ? plantillas : (await leerPlantillas(), plantillas), P = priv.filter((p) => p.dir.includes('/datos/plantillas/'));
 ok('se listan', P.length > 0, priv.map((p) => p.id)); ok('sin repetir', new Set(priv.map((p) => p.id)).size === priv.length);
 for (const p of P) {

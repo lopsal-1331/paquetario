@@ -1,10 +1,10 @@
-// Libretario — motor: lee la libreta, maqueta cada página sobre la cuadrícula de puntos
-// y coloca las fotos según el esquema de página (automático o elegido).
+// Libretario — engine: reads the notebook, lays out each page on the grid of dots
+// and places the photos with the page layout (automatic or chosen).
 (() => {
-  const BASE = 20;                    // unidad para el tamaño de la hoja (px)
-  let G = 20;                         // separación de los puntos: cambia con cada libreta (cuadricula:)
+  const BASE = 20;                    // unit for the size of the sheet (px)
+  let G = 20;                         // spacing of the dots: changes with each notebook (cuadricula:)
 
-  // Tamaños en celdas de la cuadrícula (ancho × alto)
+  // Sizes in cells of the grid (width × height)
   const TAMANOS = {
     a6:       { w: 21, h: 30, nombre: say('Pocket (A6)') },
     viajera:  { w: 22, h: 40, nombre: say('Traveller (11×21)') },
@@ -12,13 +12,13 @@
     a5:       { w: 29, h: 41, nombre: say('Notebook (A5)') },
   };
   const PAPELES = { puntos: say('Small dots'), cuadricula: say('Grid'), rayas: say('Stripes'), liso: say('Plain¦2') };
-  // Nombres antiguos de color de papel (ahora el papel es cualquier color #hex)
+  // Old names of paper colours (now the paper is any #hex colour)
   const COLORES_PAPEL = {
     blanco: { fondo: '#fdfcf9', nombre: say('White') }, crema: { fondo: '#f7f1e3', nombre: say('Cream') },
     kraft: { fondo: '#e6d5b8', nombre: 'Kraft' }, gris: { fondo: '#ebeae6', nombre: say('Pearl grey') },
     rosa: { fondo: '#f8ebe8', nombre: say('Pale pink') }, negro: { fondo: '#232228', nombre: say('Black') },
   };
-  // Paletas completas de libreta: papel, puntos, tinta, títulos, subrayador y tapa
+  // Complete notebook palettes: paper, dots, ink, titles, highlighter and cover
   const PALETAS = [
     { nombre: say('Classic cream'), papel: '#f7f1e3', puntos: '#b9ad97', tinta: '#2b2d42', titulos: '#2b2d42', acento: '#ffe066', tapa: '#c96f53' },
     { nombre: 'Kraft', papel: '#e6d5b8', puntos: '#a48a63', tinta: '#3d2b1f', titulos: '#7a3b1d', acento: '#f6b26b', tapa: '#6b4f36' },
@@ -39,7 +39,7 @@
   ];
   const ENCUADERNACIONES = { espiral: say('Spiral'), cosida: say('Sewn'), anillas: say('Rings') };
 
-  // Esquemas de página. «auto» elige según cuántas fotos haya y su forma.
+  // Page layouts. «auto» chooses from how many photos there are and their shape.
   const ESQUEMAS = {
     libre:          { nombre: say('Free'),            fotos: false, desc: say('Text all along the page') },
     'dos-columnas': { nombre: say('Two columns'),     fotos: false, desc: say('The text in two columns') },
@@ -53,7 +53,7 @@
     collage:        { nombre: 'Collage',          fotos: true,  desc: say('Polaroid photos with tape, a bit crooked') },
   };
 
-  // Tamaño de letra relativo a la cuadrícula para que cada fuente «quepa» entre puntos
+  // Font size relative to the grid, so that each font «fits» between dots
   const ESCALA_FUENTE = {
     'Caveat': 1.18, 'Indie Flower': 0.9, 'Gaegu': 1.05, 'Kalam': 0.86, 'Gochi Hand': 0.95,
     'Shadows Into Light Two': 0.95, 'Klee One': 0.78, 'Comic Neue': 0.84, 'Fredoka': 0.8,
@@ -64,7 +64,7 @@
     'Boli Redondo': 0.9, 'Patrick Hand': 0.95,
   };
   const LETRAS_A_MANO = [
-    // del sistema
+    // from the system
     'Caveat', 'Gaegu', 'Kalam', 'Kalam Light', 'Indie Flower', 'Gochi Hand', 'Shadows Into Light Two', 'Klee One', 'Fuzzy Bubbles',
     'Grape Nuts', 'Love Ya Like A Sister', 'Over the Rainbow', 'Waiting for the Sunrise', 'The Girl Next Door', 'Swanky and Moo Moo',
     'Annie Use Your Telescope', 'Crafty Girls', 'Give You Glory', 'Nerko One', 'Sticky Notes', 'Teacher Notes', 'OhMyNotes',
@@ -72,7 +72,7 @@
     'Notes Agatha', 'Keiko Script', 'Cherry', 'Coco', 'Matcha', 'Mochi', 'Peach', 'Yuyu', 'Milky Biscuit', 'Gaitera Ball', 'Hashtag',
     'Mouly', 'Lemon', 'Wonderful Butterfly', 'Garamond a Mano', 'Nova a Mano', 'Azeret a Mano', 'Boli Redondo', 'Comic Neue',
     'Balsamiq Sans', 'Fredoka',
-    // descargadas de Google Fonts para el Libretario
+    // downloaded from Google Fonts for Libretario
     'Patrick Hand', 'Architects Daughter', 'Gloria Hallelujah', 'Nanum Pen Script', 'Reenie Beanie', 'Covered By Your Grace',
     'Just Another Hand', 'Coming Soon', 'Schoolbell', 'Short Stack', 'Delius', 'Mali', 'Itim', 'Handlee', 'Neucha', 'Amatic SC',
     'Permanent Marker', 'Sue Ellen Francisco', 'Pangolin', 'Playpen Sans', 'Edu SA Beginner', 'Delicious Handrawn', 'Shantell Sans',
@@ -89,7 +89,7 @@
   };
   const ORDEN_META = Object.keys(DEFAULTS).concat(['creada']);
 
-  /* ---------- Archivo ---------- */
+  /* ---------- File ---------- */
   const SEP_RE = /\n[ \t]*%% página %%[ \t]*(?:\n|$)/;
   function parse(txt) {
     txt = String(txt || '').replace(/\r\n?/g, '\n');
@@ -116,7 +116,7 @@
     c.size = TAMANOS[c.tamano] || TAMANOS.a6;
     const fondo = COLORES_PAPEL[c['color-papel']]?.fondo || (isHex(c['color-papel']) ? c['color-papel'] : '#f7f1e3');
     const oscuro = luma(fondo) < 0.45;
-    // En papel oscuro, si la tinta es oscura, se escribe en blanco
+    // On dark paper, if the ink is dark, it is written in white
     if (oscuro && luma(c.tinta) < 0.45) c.tinta = '#f1eee8';
     if (!oscuro && luma(c.tinta) > 0.7) c.tinta = '#2b2d42';
     c.paper = { fondo, oscuro, punto: isHex(c['color-puntos']) ? c['color-puntos'] : mix(fondo, c.tinta, oscuro ? 0.28 : 0.3) };
@@ -124,7 +124,7 @@
     c.g = Math.max(12, Math.min(32, parseFloat(c.cuadricula) || 20));
     c.pt = Math.max(0.3, Math.min(3, parseFloat(c['tamano-punto']) || 1));
     c.esc = (ESCALA_FUENTE[c.letra] || AUTO_ESCALA[c.letra] || 1) * (parseFloat(c['escala-letra']) || 1);
-    // línea base real del texto dentro de cada renglón (de alto G): ahí van los puntos, las rayas y la cuadrícula
+    // real baseline of the text inside each line (of height G): dots, rules and grid go there
     c.ad = LINEA_BASE[c.letra] ?? 0.28;
     c.base = c.g / 2 + c.ad * c.g * c.esc;
     c.cod = coloresCodigo(c);
@@ -143,12 +143,12 @@
     return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
   }
 
-  /* ---------- Página: directiva, fotos y líneas de texto ---------- */
+  /* ---------- Page: directive, photos and lines of text ---------- */
   const IMG_RE = /^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/;
   const DIR_RE = /^\s*\{([^}]*)\}\s*$/;
-  // Marcadores (post-its alargados que sobresalen de la página): una línea por marcador, al final de su página
-  //   %% marcador <canto|arriba|abajo> <posición 0-100> <color> [texto o símbolo] %%
-  // canto = el borde de fuera (vertical), posición desde arriba; arriba/abajo: posición desde el lomo
+  // Bookmarks (long sticky notes that stick out of the page): one line per bookmark, at the end of its page
+  //    %% marcador <canto|arriba|abajo> <position 0-100> <colour> [text or symbol] %%
+  // canto = the outer edge (vertical), position from the top; arriba/abajo (top/bottom): position from the spine
   const MARCADOR_RE = /^\s*%%\s*marcador\s+(canto|arriba|abajo)\s+(\d{1,3}(?:\.\d+)?)%?\s+(#[0-9a-f]{6}|[a-zñ]+)(?:\s+(.*?))?\s*%%\s*$/i;
   const COLORES_MARCA = { amarillo: '#ffd84d', naranja: '#ff9f4a', rosa: '#ff7eb0', lila: '#b08cff', azul: '#5fb4ff', verde: '#6fd38a', rojo: '#ff5f5f', gris: '#a9a9b2' };
   const colorMarca = (c) => COLORES_MARCA[String(c).toLowerCase()] || (isHex(c) ? c : COLORES_MARCA.amarillo);
@@ -160,7 +160,7 @@
     });
     return out;
   }
-  // Reescribe los marcadores de una página: fuera las líneas viejas, las nuevas al final
+  // Rewrites the bookmarks of a page: the old lines out, the new ones at the end
   function setMarcas(text, lista) {
     const lines = String(text || '').split('\n').filter((t) => !MARCADOR_RE.test(t));
     while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
@@ -169,7 +169,7 @@
   }
   function splitPage(text) {
     const lines = String(text || '').split('\n');
-    const out = { esquema: null, imgs: [], lines: [] };   // lines: [{t, i}] con i = nº de línea en la página
+    const out = { esquema: null, imgs: [], lines: [] };   // lines: [{t, i}] with i = line number in the page
     let first = true;
     lines.forEach((t, i) => {
       if (first && DIR_RE.test(t)) {
@@ -178,16 +178,16 @@
         first = false;
         return;
       }
-      if (MARCADOR_RE.test(t)) return;   // los marcadores no se escriben en la página
+      if (MARCADOR_RE.test(t)) return;   // bookmarks are not written in the page
       if (t.trim()) first = false;
       const im = t.match(IMG_RE);
       if (im) {
-        const t2 = im[1].match(/^(.*?)\s*\|\s*(\d{1,3})\s*%?\s*$/);   // ![pie|50%](foto) → la mitad del ancho
+        const t2 = im[1].match(/^(.*?)\s*\|\s*(\d{1,3})\s*%?\s*$/);   // ![caption|50%](foto) → half the width
         out.imgs.push({ alt: t2 ? t2[1] : im[1], src: im[2], i, tam: t2 ? Math.max(10, Math.min(100, +t2[2])) / 100 : null });
       }
       else out.lines.push({ t, i });
     });
-    // fuera las líneas vacías del final
+    // remove the empty lines at the end
     while (out.lines.length && !out.lines[out.lines.length - 1].t.trim()) out.lines.pop();
     return out;
   }
@@ -203,18 +203,18 @@
     return lines.join('\n');
   }
 
-  /* ---------- Texto a mano ---------- */
+  /* ---------- Handwritten text ---------- */
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  // Fórmulas con KaTeX (si no está, se ve el código tal cual)
+  // Formulas with KaTeX (without it, the code is shown as it is)
   function math(tex, display) {
-    try { if (window.katex) return window.katex.renderToString(tex, { throwOnError: false, displayMode: display, output: 'html' }); } catch { /* sigue */ }
+    try { if (window.katex) return window.katex.renderToString(tex, { throwOnError: false, displayMode: display, output: 'html' }); } catch { /* go on */ }
     return esc(tex);
   }
   function inline(s) {
     const keep = [];
     const ph = (html) => { keep.push(html); return `\u0000${keep.length - 1}\u0000`; };
     s = String(s).replace(/`([^`]+)`/g, (_m, c) => ph(`<code>${esc(c)}</code>`))
-      .replace(/\$\$([^$\n]+?)\$\$/g, (_m, t) => ph(`<span class="mate grande">${math(t.trim(), true)}</span>`))   // $$…$$ dentro de una frase
+      .replace(/\$\$([^$\n]+?)\$\$/g, (_m, t) => ph(`<span class="mate grande">${math(t.trim(), true)}</span>`))   // $$…$$ inside a sentence
       .replace(/\$(?=\S)([^$\n]*?\S)\$/g, (_m, t) => ph(`<span class="mate">${math(t, false)}</span>`));
     let h = esc(s);
     h = h.replace(/==([^=]+)==/g, '<mark>$1</mark>')
@@ -224,18 +224,18 @@
       .replace(/~~([^~]+)~~/g, '<s>$1</s>')
       .replace(/(^|\s)(-&gt;|=&gt;)(\s|$)/g, '$1<span class="flecha">→</span>$3')
       .replace(/&lt;-(\s|$)/g, '<span class="flecha">←</span>$1')
-      .replace(/(?<!-|&lt;)--(?!-|&gt;)(\s*)([^\n]*?\S)(\s*)(?<!-|&lt;)--(?!-|&gt;)/g, '—$1<i class="inciso">$2</i>$3—')   // -- inciso -- → —<i>inciso</i>—
-      .replace(/(?<!-|&lt;)--(?!-|&gt;)/g, '—')   // -- → guion largo (no en ---, --> ni <--)
+      .replace(/(?<!-|&lt;)--(?!-|&gt;)(\s*)([^\n]*?\S)(\s*)(?<!-|&lt;)--(?!-|&gt;)/g, '—$1<i class="inciso">$2</i>$3—')   // -- aside -- → —<i>aside</i>—
+      .replace(/(?<!-|&lt;)--(?!-|&gt;)/g, '—')   // -- → em dash (not in ---, --> or <--)
       .replace(/\u0000(\d+)\u0000/g, (_m, n) => keep[n]);
     return h;
   }
-  // Convierte las líneas en bloques; todos miden un número entero de líneas de cuadrícula
+  // Turns the lines into blocks; all of them measure a whole number of grid lines
   function renderLines(lines) {
     const out = [];
     let i = 0;
     while (i < lines.length) {
       const { t, i: li } = lines[i];
-      if (t.startsWith('\u0000F')) { out.push(FOTOS_LINEA[+t.slice(2)] || ''); i++; continue; }   // fotos en su sitio
+      if (t.startsWith('\u0000F')) { out.push(FOTOS_LINEA[+t.slice(2)] || ''); i++; continue; }   // photos in their place
       const ind = (t.match(/^\s*/)[0].replace(/\t/g, '  ').length / 2) | 0;
       const s = t.trim();
       const pad = ` data-l="${li}"` + (ind ? ` style="margin-left:${ind * G}px"` : '');
@@ -252,14 +252,14 @@
         else out.push(mapaHTML(tb === 'mapa' ? 'mapa' : 'arbol', m[2].trim(), inner, pad));
         continue;
       }
-      if (i + 1 < lines.length && /^\s*[├└]/.test(lines[i + 1].t) && !/^[#>|!:`$-]/.test(s)) {   // árbol pegado con ├─ │ └─
+      if (i + 1 < lines.length && /^\s*[├└]/.test(lines[i + 1].t) && !/^[#>|!:`$-]/.test(s)) {   // tree pasted with ├─ │ └─
         const inner = [t];
         i++;
         while (i < lines.length && /^\s*[│├└]/.test(lines[i].t)) inner.push(lines[i++].t);
         out.push(mapaHTML('arbol', '', inner, pad));
         continue;
       }
-      if ((m = s.match(/^:::\s*([\wáéíóúñÁÉÍÓÚÑ]+)(\+?)\s*(.*)$/)) && BLOQUES[tipoBloque(m[1])]) {   // :::ejercicio Título … ::: (ejercicio+ = continuación)
+      if ((m = s.match(/^:::\s*([\wáéíóúñÁÉÍÓÚÑ]+)(\+?)\s*(.*)$/)) && BLOQUES[tipoBloque(m[1])]) {   // :::ejercicio Title … ::: (ejercicio+ = continuation)
         const inner = [];
         i++;
         while (i < lines.length && !/^\s*:::\s*$/.test(lines[i].t)) inner.push(lines[i++]);
@@ -267,8 +267,8 @@
         out.push(bloque(tipoBloque(m[1]), m[3].replace(/^[:·\-–—]\s*/, ''), inner, pad, !!m[2]));
         continue;
       }
-      if (/^:::\s*$/.test(s)) { i++; continue; }   // cierre suelto: no se pinta
-      if (/^```/.test(s)) {                         // bloque de código (```python … ```)
+      if (/^:::\s*$/.test(s)) { i++; continue; }   // loose close: not painted
+      if (/^```/.test(s)) {                         // code block (```python … ```)
         const lang = s.slice(3).trim().toLowerCase();
         const code = [];
         i++;
@@ -278,7 +278,7 @@
         out.push(`<pre class="codigo snap"${pad}>${src ? (COLOREAR ? colorear(src, lang) : esc(src)) : ' '}</pre>`);
         continue;
       }
-      if (/^\$\$/.test(s)) {                         // fórmula en bloque: $$ … $$ (en una o varias líneas)
+      if (/^\$\$/.test(s)) {                         // block formula: $$ … $$ (in one or several lines)
         let tex = s.slice(2);
         if (/\$\$$/.test(tex) && tex.length >= 2) { tex = tex.slice(0, -2); i++; }
         else {
@@ -289,19 +289,19 @@
         out.push(`<div class="formula snap"${pad}>${math(tex.trim(), true)}</div>`);
         continue;
       }
-      if (/^\|/.test(s)) {                           // tabla: filas que empiezan por |
+      if (/^\|/.test(s)) {                           // table: rows that start with |
         const rows = [];
         while (i < lines.length && /^\s*\|/.test(lines[i].t)) rows.push(lines[i++].t.trim());
         out.push(tabla(rows, pad));
         continue;
       }
-      if (/^>\s?/.test(s)) {                        // pósit: líneas seguidas que empiezan por >
+      if (/^>\s?/.test(s)) {                        // sticky note: consecutive lines that start with >
         const grp = [];
         while (i < lines.length && /^\s*>\s?/.test(lines[i].t)) { grp.push(inline(lines[i].t.trim().replace(/^>\s?/, ''))); i++; }
         out.push(`<div class="posit"${pad}>${grp.map((g) => `<p>${g || '&nbsp;'}</p>`).join('')}</div>`);
         continue;
       }
-      if (/^!!\s/.test(s)) {                        // recuadro «importante»
+      if (/^!!\s/.test(s)) {                        // «important» box
         const grp = [];
         while (i < lines.length && /^\s*!!\s/.test(lines[i].t)) { grp.push(inline(lines[i].t.trim().slice(3))); i++; }
         out.push(`<div class="importante"${pad}>${grp.map((g) => `<p>${g}</p>`).join('')}</div>`);
@@ -309,7 +309,7 @@
       }
       i++;
       if ((m = s.match(/^(#{1,3})\s+(.*)$/))) out.push(m[1].length === 1
-        ? `<h1${pad}><span class="h1t">${inline(m[2])}</span></h1>`   // el span lleva el trazo de rotulador (uno por línea)
+        ? `<h1${pad}><span class="h1t">${inline(m[2])}</span></h1>`   // the span has the marker stroke (one per line)
         : `<h${m[1].length}${pad}>${inline(m[2])}</h${m[1].length}>`);
       else if (/^(-{3,}|\*{3,}|_{3,})$/.test(s)) out.push(`<div class="raya"${pad}></div>`);
       else if ((m = s.match(/^(?:[-*]\s+)?\[( |x|X)\]\s*(.*)$/))) {
@@ -323,7 +323,7 @@
     return out.join('');
   }
 
-  // Bloques de ejercicio, ejemplo… numerados a lo largo de la libreta (CUENTA llega de las páginas anteriores)
+  // Exercise, example… blocks numbered along the notebook (CUENTA comes from the previous pages)
   const BLOQUES = {
     ejercicio: { nombre: say('Exercise'), icono: '✎', num: true },
     ejemplo: { nombre: say('Example'), icono: '◆', num: true },
@@ -348,18 +348,18 @@
   function bloque(tipo, titulo, inner, pad, cont = false) {
     const B = BLOQUES[tipo];
     let n = '';
-    if (B.num) n = ' ' + (cont ? CUENTA[tipo] || 1 : (CUENTA[tipo] = (CUENTA[tipo] || 0) + 1));   // la continuación no cuenta
-    else if (tipo === 'solucion' && CUENTA.ejercicio) n = ' ' + CUENTA.ejercicio;   // la del último ejercicio
+    if (B.num) n = ' ' + (cont ? CUENTA[tipo] || 1 : (CUENTA[tipo] = (CUENTA[tipo] || 0) + 1));   // the continuation does not count
+    else if (tipo === 'solucion' && CUENTA.ejercicio) n = ' ' + CUENTA.ejercicio;   // that of the last exercise
     if (cont) n += ' (cont.)';
     while (inner.length && !inner[inner.length - 1].t.trim()) inner.pop();
-    if (tipo === 'q') {   // pregunta (el título, o la primera línea) y su respuesta debajo
+    if (tipo === 'q') {   // question (the title, or the first line) and its answer below
       let preg = titulo.trim();
       if (!preg && !cont) { const k = inner.findIndex((l) => l.t.trim()); if (k >= 0) { preg = inner[k].t.trim(); inner = inner.slice(k + 1); } }
       while (inner.length && !inner[0].t.trim()) inner = inner.slice(1);
       return `<div class="bloque b-q snap"${pad}><div class="q-preg"><span class="q-n">P${n.trim()}</span><span class="q-txt">${inline(preg) || '…'}</span></div>` +
         (inner.length ? `<div class="q-resp"><span class="q-n r">R</span><div class="b-cuerpo">${renderLines(inner)}</div></div>` : '') + `</div>`;
     }
-    if (tipo === 'quote' || tipo === 'cita') {   // cita: comillas grandes, texto en cursiva, autor (el título) abajo a la derecha
+    if (tipo === 'quote' || tipo === 'cita') {   // quote: large quotation marks, text in italics, author (the title) bottom right
       return `<div class="bloque b-quote snap"${pad}><span class="q-comillas">“</span><div class="b-cuerpo">${renderLines(inner)}</div>` +
         (titulo.trim() ? `<div class="q-autor">— ${inline(titulo.trim())}</div>` : '') + `</div>`;
     }
@@ -367,7 +367,7 @@
       (titulo.trim() ? `<span class="b-nombre">${inline(titulo.trim())}</span>` : '') +
       `</div><div class="b-cuerpo">${renderLines(inner)}</div></div>`;
   }
-  // Bloque que queda abierto al final de un texto (para continuarlo en la página siguiente)
+  // Block left open at the end of a text (to go on with it in the next page)
   const MARCA_RE = /^\s*:::\s*(?:([\wáéíóúñÁÉÍÓÚÑ]+)(\+?)\s*(.*))?$/;
   function bloqueAbierto(text, abierto = null) {
     for (const l of String(text).split('\n')) {
@@ -378,7 +378,7 @@
     }
     return abierto;
   }
-  // ¿la página cierra (:::) un bloque antes de abrir ninguno? entonces continúa el de la página anterior
+  // does the page close (:::) a block before opening any? then it continues the one of the previous page
   function cierraHeredado(lines) {
     for (const { t } of lines) {
       const m = t.match(MARCA_RE);
@@ -386,7 +386,7 @@
     }
     return false;
   }
-  // Cuántos bloques numerados hay en un texto (para seguir la numeración en la página siguiente)
+  // How many numbered blocks there are in a text (to go on with the numbering in the next page)
   function contarBloques(text, acc = {}) {
     for (const [, t, cont] of String(text).matchAll(/^\s*:::\s*([\wáéíóúñÁÉÍÓÚÑ]+)(\+?)/gm)) {
       if (cont) continue;
@@ -396,11 +396,11 @@
     return acc;
   }
 
-  // ---------- Resaltado de sintaxis sencillo (los colores salen de la paleta de la libreta) ----------
+  // ---------- Simple syntax highlighting (the colours come from the palette of the notebook) ----------
   let COLOREAR = true, AJUSTAR_TABLAS = true, RAMAS = [], FOTOS_LINEA = [];
 
-  // ---------- Mini mapas mentales y árboles ----------
-  // Admite lista con sangría (- hijo, dos espacios por nivel) o árbol dibujado con ├─ │ └─
+  // ---------- Small mind maps and trees ----------
+  // Admits an indented list (- child, two spaces per level) or a tree drawn with ├─ │ └─
   function parseArbol(raiz, lines, flujo = false) {
     const roots = [], stack = [];
     let last = null;
@@ -424,7 +424,7 @@
       const ind = Math.floor(raw.match(/^\s*/)[0].replace(/\t/g, '  ').length / 2);
       const bullet = /^\s*([-*•+]|\d+[.)])\s+/.test(raw);
       const txt = raw.replace(/^\s*([-*•+]|\d+[.)])?\s*/, '');
-      add(base + ind + (bullet && !raiz && !flujo ? 1 : 0) + (raiz && !bullet && ind === 0 ? 1 : 0), txt);   // en un flujo, la viñeta no baja de nivel
+      add(base + ind + (bullet && !raiz && !flujo ? 1 : 0) + (raiz && !bullet && ind === 0 ? 1 : 0), txt);   // in a flow, the bullet does not go down a level
     }
     return roots;
   }
@@ -435,12 +435,12 @@
       return `<li${st}><span class="nodo n${Math.min(nivel, 3)}">${inline(n.t)}</span>${n.hijos.length ? nodosHTML(n.hijos, nivel + 1, color) : ''}</li>`;
     }).join('')}</ul>`;
   }
-  // Diagrama de flujo: cajas iguales; los del mismo nivel van seguidos, los hijos salen como ramas
+  // Flow chart: equal boxes; those of the same level follow each other, the children come out as branches
   function flujoHTML(dir, titulo, lines, pad) {
     const roots = parseArbol('', lines, true);
     if (!roots.length) return '';
     const caja = (n) => `<div class="fl-caja">${inline(n.t)}</div>`;
-    // sigue = después viene otro paso: las ramas se vuelven a juntar antes de la flecha
+    // sigue = another step comes after: the branches join again before the arrow
     const nodo = (n, sigue) => caja(n) + (n.hijos.length === 1
       ? `<div class="fl-flecha"></div>${nodo(n.hijos[0], sigue)}`
       : n.hijos.length ? `<div class="fl-linea"></div><div class="fl-ramas${sigue ? ' une' : ''}">${n.hijos.map((h) =>
@@ -448,8 +448,8 @@
     const seq = roots.map((r, k) => `<div class="fl-paso">${nodo(r, k < roots.length - 1)}</div>`).join('<div class="fl-flecha"></div>');
     return `<div class="mm flujo flujo${dir} snap"${pad}>${titulo ? `<div class="fl-tit">${inline(titulo)}</div>` : ''}<div class="fl-seq">${seq}</div></div>`;
   }
-  // Flujo circular: los pasos, en orden, en un anillo con flechas curvas; el último vuelve al primero.
-  // Lo sangrado no hace ramas: cuenta como un paso más. El título va en el centro del círculo.
+  // Circular flow: the steps, in order, in a ring with curved arrows; the last one goes back to the first.
+  // Indented lines do not make branches: they count as one more step. The title goes in the centre of the circle.
   function flujoCHTML(titulo, lines, pad) {
     const pasos = [];
     const aplanar = (ns) => ns.forEach((n) => { pasos.push(n.t); aplanar(n.hijos); });
@@ -459,13 +459,13 @@
       pasos.map((t) => `<div class="fl-caja">${inline(t)}</div>`).join('') +
       (titulo ? `<div class="fc-centro">${inline(titulo)}</div>` : '') + '</div></div>';
   }
-  // Coloca las cajas en el círculo más pequeño en el que no se tocan y dibuja los arcos entre ellas.
-  // Se prueban primero las cajas más anchas (menos renglones); si el círculo no cabe a lo ancho, se aplasta
-  // en un óvalo más alto que ancho (abajo hay sitio). Solo si ni así cabe, se estrechan las cajas o baja la letra
+  // Places the boxes in the smallest circle where they do not touch and draws the arcs between them.
+  // The widest boxes (fewer lines) are tried first; if the circle does not fit in the width, it is squashed
+  // into an oval taller than wide (there is room below). Only if it still does not fit, boxes get narrower or the font smaller
   function anilloFlujo(el) {
     const an = el.querySelector('.fc-anillo'), svg = an.querySelector('.fc-flechas'), cen = an.querySelector('.fc-centro');
     const cs = [...an.querySelectorAll('.fl-caja')], n = cs.length;
-    const HUECO = 26, M = 4, EXTRA = 12;   // aire entre cajas vecinas (sitio para la flecha), margen y holgura
+    const HUECO = 26, M = 4, EXTRA = 12;   // air between neighbouring boxes (room for the arrow), margin and slack
     const disponible = el.clientWidth;
     const ang = (k) => -Math.PI / 2 + (2 * Math.PI * k) / n;
     const montar = (W) => {
@@ -486,22 +486,22 @@
       else {
         let R = H; while (choca(R, R) && R < 4000) R += 2;
         if (R <= maxRx) rx = ry = R;
-        else {   // óvalo: el ancho que haya, y lo que falte, a lo alto
+        else {   // oval: the width there is, and what is missing, in height
           rx = Math.max(maxRx, 1); ry = rx;
           while (choca(rx, ry) && ry < rx * 3 + H * n) ry += 2;
         }
       }
-      if (cen) {   // que el título quepa dentro del anillo
+      if (cen) {   // the title must fit inside the ring
         const libre = () => Math.min(rx, ry) - Math.hypot(W, H) / 2 - 6;
         const caber = () => (cen.style.maxWidth = Math.max(libre() * 2, W) + 'px');
         caber();
         while (Math.hypot(cen.offsetWidth, cen.offsetHeight) / 2 > libre() && ry < 4000) { if (rx < maxRx) rx += 2; ry += 2; caber(); }
       }
       const ancho = 2 * rx + W + 2 * M + EXTRA, alto = 2 * ry + H + 2 * M;
-      // bien: cabe a lo ancho y el óvalo no queda demasiado estirado
+      // good: it fits in the width and the oval is not too stretched
       return { W, H, rx, ry, ancho, alto, cabe: ancho <= disponible + 0.5, bien: ancho <= disponible + 0.5 && ry <= rx * 1.7 };
     };
-    // de la caja más ancha a la más estrecha: la primera que dé un anillo bien proporcionado
+    // from the widest box to the narrowest: the first one that gives a well-proportioned ring
     const elegir = () => {
       cs.forEach((c) => { c.style.height = ''; c.style.width = 'max-content'; });
       const em = parseFloat(getComputedStyle(cs[0]).fontSize) || 14;
@@ -525,7 +525,7 @@
     an.style.width = ancho + 'px'; an.style.height = alto + 'px';
     const pt = (a) => [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
     cs.forEach((c, k) => { const [x, y] = pt(ang(k)); c.style.left = x - W / 2 + 'px'; c.style.top = y - H / 2 + 'px'; });
-    // arcos: salen del borde de una caja y llegan al de la siguiente
+    // arcs: they leave the edge of a box and reach that of the next
     const fuera = (a, k) => { const [x, y] = pt(a), [x0, y0] = pt(ang(k)); return Math.abs(x - x0) > W / 2 + 3 || Math.abs(y - y0) > H / 2 + 3; };
     const paso = 0.002, f = (v) => v.toFixed(1);
     let d = '', puntas = '';
@@ -538,7 +538,7 @@
       if (b - a < 0.02) continue;
       const [x1, y1] = pt(a), [x2, y2] = pt(b);
       d += `M${f(x1)} ${f(y1)}A${f(rx)} ${f(ry)} 0 ${lazo ? 1 : 0} 1 ${f(x2)} ${f(y2)}`;
-      // punta: triángulo en la dirección del giro (sentido horario), tangente a la elipse
+      // tip: triangle in the direction of the turn (clockwise), tangent to the ellipse
       let tx = -rx * Math.sin(b), ty = ry * Math.cos(b);
       const t = Math.hypot(tx, ty) || 1; tx /= t; ty /= t;
       const nx = -ty, ny = tx, L2 = 7, A = 4;
@@ -549,9 +549,9 @@
     svg.innerHTML = `<path class="fc-arco" d="${d}"/>` + puntas;
   }
 
-  // Todas las cajas de un flujo, del mismo alto (el de la más alta)
-  // Ancho: el que pida el texto más largo (en una línea, hasta ~24 letras de ancho), igual para todas;
-  // si así no cabe en la hoja, se estrechan (el texto pasa a dos líneas) y, como último recurso, baja la letra
+  // All the boxes of a flow, with the same height (that of the tallest)
+  // Width: what the longest text needs (in one line, up to ~24 letters wide), the same for all;
+  // if it does not fit in the sheet, they get narrower (the text goes to two lines) and, as a last resort, the font gets smaller
   function igualarCajas(el) {
     const cs = [...el.querySelectorAll('.fl-caja')];
     if (!cs.length) return;
@@ -568,7 +568,7 @@
     const minW = () => em * 5;
     poner(W);
     while (!fits() && W > minW()) { W = Math.max(minW(), W * 0.93); poner(W); }
-    for (let k = 0.92; !fits() && k >= 0.55; k -= 0.06) {   // ni estrechas caben: letra más pequeña
+    for (let k = 0.92; !fits() && k >= 0.55; k -= 0.06) {   // not even narrow ones fit: smaller font
       el.style.setProperty('--xm', k.toFixed(2));
       ({ em, W } = medir());
       poner(W);
@@ -585,7 +585,7 @@
       : `<ul><li><span class="nodo n0">${inline(r.t)}</span>${r.hijos.length ? nodosHTML(r.hijos, 1, '') : ''}</li></ul>`).join('');
     return `<div class="mm ${tipo} snap"${pad}>${cuerpo}</div>`;
   }
-  // Mapas que no caben a lo ancho: letra más pequeña
+  // Maps that do not fit in the width: smaller font
   function ajustarMapa(el) {
     el.style.removeProperty('--xm');
     for (let k = 0.92; k >= 0.55 && el.scrollWidth > el.clientWidth + 1; k -= 0.06) el.style.setProperty('--xm', k.toFixed(2));
@@ -617,10 +617,10 @@
     }
     return out + esc(src.slice(last));
   }
-  // Colores de código a juego con la libreta, para cada estilo
+  // Code colours to match the notebook, for each style
   function coloresCodigo(c) {
     const p = c.paper.fondo, t = c.tinta, a = c.acento, ti = c.titulos, tp = c.tapa;
-    if (c['estilo-codigo'] === 'invertido') {   // bloque «al revés»: fondo de tinta, letra de papel
+    if (c['estilo-codigo'] === 'invertido') {   // «inverted» block: ink background, paper letters
       return { bg: t, fg: p, kw: mix(a, p, 0.15), str: mix(tp, p, 0.45), num: mix(ti, p, 0.55), com: mix(p, t, 0.45), fn: mix(a, p, 0.5), dec: mix(tp, p, 0.3) };
     }
     return { bg: '', fg: t, kw: ti, str: mix(a, t, 0.55), num: mix(tp, t, 0.2), com: mix(t, p, 0.48), fn: mix(ti, a, 0.35), dec: mix(tp, t, 0.35) };
@@ -635,15 +635,15 @@
       if (isSep(r)) { align = cells(r).map((c) => (c.endsWith(':') ? (c.startsWith(':') ? 'center' : 'right') : 'left')); if (k === 1) head = body.pop(); return; }
       body.push(cells(r));
     });
-    // Celdas combinadas: «<» se une con la de la izquierda, «^» (o «^^») con la de arriba
+    // Merged cells: «<» joins the one on the left, «^» (or «^^») the one above
     const combinar = (filas) => {
       const g = filas.map((r, ri) => r.map((t, j) => ({ t, ri, j, cs: 1, rs: 1, own: null, ult: ri })));
       g.forEach((r, ri) => r.forEach((c, j) => {
         c.own = c;
         if (c.t === '<' && j > 0) {
           const o = r[j - 1].own;
-          if (o.ri === ri) { o.cs++; c.own = o; }        // misma fila: se ensancha
-          else if (o.ult < ri || o.ult === ri) c.own = o; // dentro de un bloque ya combinado hacia abajo
+          if (o.ri === ri) { o.cs++; c.own = o; }        // same row: it widens
+          else if (o.ult < ri || o.ult === ri) c.own = o; // inside a block already merged downwards
         } else if (/^\^{1,2}$/.test(c.t) && ri > 0 && g[ri - 1][j]) {
           const o = g[ri - 1][j].own;
           if (o.ult < ri) { o.rs++; o.ult = ri; }
@@ -660,16 +660,16 @@
       (head ? `<thead><tr>${fila(hg[0], 'th')}</tr></thead>` : '') +
       `<tbody>${bg.map((r) => `<tr>${fila(r, 'td')}</tr>`).join('')}</tbody></table></div>`;
   }
-  // Fórmulas, tablas y código miden lo que midan: se redondea su alto a renglones enteros (ya en la página)
-  // Tablas que no caben a lo ancho o quedan muy apretadas (1–2 palabras por línea): se reduce su letra
+  // Formulas, tables and code measure whatever they measure: their height is rounded to whole lines (already in the page)
+  // Tables that do not fit in the width or are very tight (1–2 words per line): their font is reduced
   function ajustarTabla(el) {
     const t = el.querySelector('table');
     if (!t) return;
     el.style.removeProperty('--xt-auto');
-    // 1) lo importante: que quepa a lo ancho (sin cortar palabras)
+    // 1) what matters: that it fits in the width (without cutting words)
     const ancha = () => t.scrollWidth > el.clientWidth + 1;
-    // 2) solo si una casilla queda casi en columna (≥4 líneas con ~1 palabra cada una): un poco más pequeña,
-    //    sin pasar del 85 %; lo normal es que la casilla crezca hacia abajo
+    // 2) only if a cell is almost a column (≥4 lines with ~1 word each): a bit smaller,
+    //      not below 85 %; normally the cell grows downwards
     const columna = () => [...t.querySelectorAll('td, th')].some((c) => {
       const lh = parseFloat(getComputedStyle(c).lineHeight) || 18;
       const lineas = Math.round(c.clientHeight / lh);
@@ -685,8 +685,8 @@
     for (const el of root.querySelectorAll('.mm:not(.flujo)')) ajustarMapa(el);
     for (const el of root.querySelectorAll('.flujo:not(.flujoc)')) igualarCajas(el);
     for (const el of root.querySelectorAll('.flujoc')) anilloFlujo(el);
-    // todo lo demás (párrafos, viñetas…) también mide renglones enteros: si una fórmula o un símbolo de otra fuente
-    // alarga una línea, el resto de la página no se descuadra
+    // everything else (paragraphs, bullets…) measures whole lines too: if a formula or a symbol of another font
+    // makes a line taller, the rest of the page stays in place
     const G = parseFloat(getComputedStyle(root.querySelector('.hoja') || root).getPropertyValue('--g')) || 20;
     for (const el of [...root.querySelectorAll('.area > *, .texto > *, .b-cuerpo > *, .col > *')].reverse()) {
       if (el.classList.contains('snap') || el.closest('.foto, .fotos, .tabla, .mm, .formula, .codigo')) continue;
@@ -694,7 +694,7 @@
       const r = el.offsetHeight % G;
       if (r > 0.5 && G - r > 0.5) el.style.minHeight = Math.ceil(el.offsetHeight / G) * G + 'px';
     }
-    for (const el of [...root.querySelectorAll('.snap')].reverse()) {   // de dentro afuera: una tabla dentro de un ejemplo, antes que el ejemplo
+    for (const el of [...root.querySelectorAll('.snap')].reverse()) {   // from inside out: a table inside an example, before the example
       el.style.height = '';
       const g = parseFloat(getComputedStyle(el).getPropertyValue('--g')) || 20;
       el.style.height = Math.max(1, Math.ceil(el.offsetHeight / g - 0.04)) * g + 'px';
@@ -702,11 +702,11 @@
   }
   const AUTO_ESCALA = {};
   function setAutoEscala(f, k) { AUTO_ESCALA[f] = k; }
-  const LINEA_BASE = {};   // (ascendente − descendente)/2 de cada fuente, en em
+  const LINEA_BASE = {};   // (ascent − descent)/2 of each font, in em
   function setLineaBase(f, k) { if (isFinite(k)) LINEA_BASE[f] = k; }
 
-  /* ---------- Fotos sin recortar: filas justificadas ---------- */
-  // Reparte n fotos en filas (contiguas, equilibradas) y calcula el alto de cada fila para llenar el ancho
+  /* ---------- Photos without cropping: justified rows ---------- */
+  // Shares out n photos in rows (contiguous, balanced) and works out the height of each row to fill the width
   function rows(ratios, W, maxH, gap, capH, pad = 0) {
     let best = null;
     const n = ratios.length;
@@ -754,11 +754,11 @@
       }).join('') + '</div>';
     }).join('');
     total += gap * (rs.length - 1) + (pol ? 6 : 0);
-    const h = Math.ceil((total + 4) / G) * G;     // el bloque ocupa líneas enteras: el texto sigue en la cuadrícula
+    const h = Math.ceil((total + 4) / G) * G;     // the block takes whole lines: the text stays on the grid
     return { html: `<div class="fotos" style="height:${h}px;row-gap:${gap}px">${html}</div>`, h };
   }
 
-  // Cuántas líneas ocupará el texto, a ojo, para repartir el alto entre texto y fotos
+  // How many lines the text will take, roughly, to share the height between text and photos
   function estimateLines(lines, W, fs) {
     const cpl = Math.max(8, W / (fs * 0.48));
     return lines.reduce((a, { t }) => {
@@ -774,8 +774,8 @@
     const rs = sp.imgs.map((im) => ctx.ratio(ctx.url(im.src)) || 4 / 3);
     const textLines = sp.lines.filter((l) => l.t.trim()).length;
     if (n === 1) {
-      // la foto va centrada arriba o abajo (según dónde la pusiste en el texto) siempre que quepa junto al texto;
-      // solo si el texto es largo y la foto es vertical, va a un lado (y el texto sigue por debajo de ella)
+      // the photo goes centred at the top or bottom (depending on where it is in the text) whenever it fits with the text;
+      // only if the text is long and the photo is vertical, it goes to one side (and the text goes on below it)
       const est = dim ? estimateLines(sp.lines, dim.W, dim.fs) * dim.G : textLines * 20;
       const cabe = !dim || est + dim.H * 0.3 + dim.G <= dim.H;
       if (rs[0] < 0.9 && !cabe && !sp.imgs[0].tam) return 'lado';
@@ -787,7 +787,7 @@
     return textLines <= 4 ? 'collage' : 'mosaico';
   }
 
-  /* ---------- Página completa ---------- */
+  /* ---------- Whole page ---------- */
   // opts: { cfg, num, lado: 'izq'|'der', url, ratio, edit }
   function renderPage(text, opts) {
     const c = opts.cfg, S = c.size;
@@ -799,9 +799,9 @@
     const PW = S.w * BASE, PH = S.h * BASE;
     const fs = G * c.esc;
     const inner = 2 * BASE, outer = 1.5 * BASE;
-    const top = G * Math.ceil(34 / G);                // margen de arriba: renglones enteros
-    const bottom = PH - G * Math.floor((PH - 34) / G); // y abajo, lo que quede (≥ 34 px) para el número
-    const lado = opts.lado || 'der';                 // der = página derecha (la encuadernación queda a la izquierda)
+    const top = G * Math.ceil(34 / G);                // top margin: whole lines
+    const bottom = PH - G * Math.floor((PH - 34) / G); // and below, what is left (≥ 34 px) for the number
+    const lado = opts.lado || 'der';                 // der = right-hand page (the binding is on the left)
     const left = lado === 'der' ? inner : outer;
     const W = PW - inner - outer;
     let H = PH - top - bottom;
@@ -814,7 +814,7 @@
     let esq = sp.esquema && ESQUEMAS[sp.esquema] ? sp.esquema : autoEsquema(sp, ctx, { W: PW - inner - outer, fs: G * c.esc, G, H: PH - top - bottom - (/^#\s/.test((sp.lines.find((l) => l.t.trim()) || { t: '' }).t.trim()) ? 2 * G : 0) });
     if (!sp.imgs.length && ESQUEMAS[esq].fotos) esq = 'libre';
     const auto = !sp.esquema;
-    // con fotos, el título (#) de la primera línea va encima de todo, como se haría a mano
+    // with photos, the title (#) of the first line goes above everything, as one would do by hand
     let head = '', H0 = H;
     const k0 = sp.lines.findIndex((l) => l.t.trim());
     if (ESQUEMAS[esq].fotos && esq !== 'abajo' && k0 >= 0 && /^#\s/.test(sp.lines[k0].t.trim())) {
@@ -831,7 +831,7 @@
     const imgsMax = (min, max) => Math.max(H * min, Math.min(H * max, H - textH - G));
 
     if (esq === 'enlinea') {
-      // grupos de fotos seguidas (aunque haya líneas en blanco entre ellas), cada uno en su sitio del texto
+      // groups of consecutive photos (even with blank lines between them), each in its place in the text
       const todo = [...sp.lines.map((l) => ({ ...l })), ...sp.imgs.map((im) => ({ img: im, i: im.i }))].sort((a, b) => a.i - b.i);
       const grupos = [], lineas = [];
       for (let k = 0; k < todo.length; k++) {
@@ -840,7 +840,7 @@
         const g0 = [x.img];
         let j = k + 1;
         while (j < todo.length && (todo[j].img || !todo[j].t.trim())) { if (todo[j].img) { g0.push(todo[j].img); k = j; } j++; }
-        while (lineas.length && !lineas[lineas.length - 1].t.trim()) lineas.pop();   // sin huecos alrededor de la foto
+        while (lineas.length && !lineas[lineas.length - 1].t.trim()) lineas.pop();   // no gaps around the photo
         lineas.push({ t: '\u0000F' + grupos.length, i: x.i });
         grupos.push(g0);
         while (k + 1 < todo.length && !todo[k + 1].img && !todo[k + 1].t.trim()) k++;
@@ -857,7 +857,7 @@
     } else if (esq === 'dos-columnas') body = txt('columnas');
     else if (esq === 'cornell') body = cornell(sp.lines);
     else if (esq === 'arriba') { const f = fotos(W, imgsMax(0.3, 0.6)); body = f.html + txt(); }
-    else if (esq === 'abajo') {   // elegido a mano: foto al pie de la página; automático: justo debajo del texto, centrada
+    else if (esq === 'abajo') {   // chosen by hand: photo at the foot of the page; automatic: right below the text, centred
       const f = fotos(W, imgsMax(0.3, 0.6));
       body = auto ? txt() + `<div class="tras-texto">${f.html}</div>` : txt('crece') + f.html;
     }
@@ -870,14 +870,14 @@
       body = a.html + b.html + txt();
     } else if (esq === 'lado') {
       const rs = sp.imgs.map((im) => ctx.ratio(ctx.url(im.src)) || 4 / 3);
-      // columna: todas apiladas al mismo ancho, sin pasarse del alto de la página
+      // column: all stacked with the same width, not over the height of the page
       const caps = sp.imgs.filter((im) => im.alt).length * G;
       const sumInv = rs.reduce((a, r) => a + 1 / r, 0);
-      let cw = Math.min(W * 0.44, (H * 0.92 - caps - 8 * (rs.length - 1)) / sumInv);   // estrecha: el texto de al lado no queda en columna
+      let cw = Math.min(W * 0.44, (H * 0.92 - caps - 8 * (rs.length - 1)) / sumInv);   // narrow: the text beside is not left in a column
       cw = Math.max(W * 0.3, cw);
       const col = sp.imgs.map((im, k) => fotosHTML([im], cw, H, { ...ctx, seed: ctx.seed + k }).html).join('');
       const side = lado === 'der' ? 'derecha' : 'izquierda';
-      // la columna de fotos flota a un lado y el texto la rodea: cuando la foto se acaba, sigue por debajo a todo el ancho
+      // the column of photos floats at one side and the text goes round it: when the photo ends, it goes on below at full width
       body = `<div class="texto lado-flot ${side}" style="--cw:${cw.toFixed(1)}px"><div class="col-fotos snap">${col}</div>${renderLines(sp.lines)}</div>`;
     } else body = txt();
     body = head + body;
@@ -893,13 +893,13 @@
     };
   }
 
-  // Para el PDF: el papel (puntos, rayas o cuadrícula) y los agujeros dibujados con formas SVG de verdad,
-  // que el PDF guarda como vectores (nítidos a cualquier zoom); los fondos CSS se guardarían como imágenes
+  // For the PDF: the paper (dots, rules or grid) and the holes drawn with real SVG shapes,
+  // which the PDF keeps as vectors (sharp at any zoom); CSS backgrounds would be kept as images
   function papelSVG(c, PW, PH, lado) {
     const g = c.g, pt = c.pt, b = c.base, p = c.paper.punto, f = (n) => +n.toFixed(2);
     let s = '';
     if (c.papel === 'puntos') {
-      const r = f(pt + 0.25);   // un <circle> por punto (un único trazo con arcos se convierte en rayas al imprimir)
+      const r = f(pt + 0.25);   // one <circle> per dot (a single path with arcs turns into lines when printed)
       s += `<g fill="${p}">`;
       for (let y = b % g; y < PH; y += g) for (let x = g; x < PW; x += g) s += `<circle cx="${f(x)}" cy="${f(y)}" r="${r}"/>`;
       s += '</g>';
@@ -909,7 +909,7 @@
       for (let y = b % g; y < PH; y += g) s += `<rect x="0" y="${f(y)}" width="${PW}" height="${pt}" fill="${p}" fill-opacity=".7"/>`;
       for (let x = 0; x < PW; x += g) s += `<rect x="${f(x)}" y="0" width="${pt}" height="${PH}" fill="${p}" fill-opacity=".7"/>`;
     }
-    if (c.encuadernacion === 'espiral' || c.encuadernacion === 'anillas') {   // agujeros, en el lado del lomo, en las filas de puntos
+    if (c.encuadernacion === 'espiral' || c.encuadernacion === 'anillas') {   // holes, on the side of the spine, on the rows of dots
       const cx = lado === 'der' ? 11 : PW - 11, paso = c.encuadernacion === 'anillas' ? 4 * g : g, r = c.encuadernacion === 'anillas' ? 4.8 : 3.5;
       s += `<g fill="#19161e" fill-opacity="${c.encuadernacion === 'anillas' ? .5 : .55}">`;
       for (let y = c.encuadernacion === 'anillas' ? b % paso : b % g; y < PH; y += paso) s += `<circle cx="${cx}" cy="${f(y)}" r="${r}"/>`;
@@ -937,13 +937,13 @@
       `</div>` + (resumen.length ? `<div class="resumen"><span class="etq">${say('Summary')}</span>${renderLines(resumen.filter((r) => r.t.trim()))}</div>` : '');
   }
 
-  // Variables CSS de la libreta (papel, tinta, letra) para la hoja
-  // trazo de rotulador para los títulos: forma irregular, del color del subrayador
+  // CSS variables of the notebook (paper, ink, font) for the sheet
+  // marker stroke for the titles: irregular shape, in the colour of the highlighter
   const trazo = (color) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 24' preserveAspectRatio='none'>` +
     `<path fill='${color}' fill-opacity='.5' d='M4 7 C40 3 110 2 196 5 C199 8 199 15 195 18 C140 21 70 22 6 20 C2 17 1 10 4 7 Z'/>` +
     `<path fill='${color}' fill-opacity='.25' d='M10 4 C70 1 140 1 192 3 L193 6 C140 4 70 5 11 8 Z'/></svg>`)}")`;
-  // Fondos del papel, agujeros y subrayados como SVG: en el PDF quedan vectoriales (los degradados CSS se
-  // imprimen como imágenes de poca resolución: puntos que desaparecen, agujeros pixelados, subrayados borrosos)
+  // Paper backgrounds, holes and underlines as SVG: in the PDF they stay vectors (CSS gradients are
+  // printed as low resolution images: dots that disappear, pixelated holes, blurry underlines)
   const svgURL = (w, h, body, extra = '') => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'${extra}>${body}</svg>`)}")`;
   function fondosSVG(c) {
     const g = c.g, pt = c.pt, p = c.paper.punto;

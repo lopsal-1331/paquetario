@@ -1,5 +1,5 @@
 /* =========================================================
-   Diapositario — interfaz
+   Diapositario — interface
    ========================================================= */
 :root {
   --ui-bg: #16151a;
@@ -12,7 +12,7 @@
   --ui-font: "Fredoka", system-ui, sans-serif;
   --ui-hover: #323741;
   --ui-hover-line: #4b5260;
-  --ui-desk: #0f1114;          /* fondo detrás de las páginas */
+  --ui-desk: #0f1114;          /* background behind the pages */
   --ui-ring: rgba(255,255,255,.22);
   --ui-shadow: rgba(0,0,0,.5);
   --ui-danger: #ff7b7b;
@@ -22,7 +22,7 @@
 
 }
 
-/* Modo claro de la interfaz (las páginas siguen siendo blancas: son lo que se imprime) */
+/* Light mode of the interface (pages are still white: they are what gets printed) */
 :root[data-theme="light"] {
   --ui-bg: #fbf9f6;
   --ui-bg2: #f2efea;
@@ -65,7 +65,7 @@ input[type=range] { accent-color: var(--ui-accent); width: 110px; }
 .mini { font-size: 11px; color: var(--ui-muted); }
 .hidden { display: none !important; }
 
-/* ---------- Barras ---------- */
+/* ---------- Bars ---------- */
 #topbar {
   display: flex; align-items: center; gap: 16px;
   padding: 8px 14px; background: var(--ui-bg2); border-bottom: 1px solid var(--ui-line);
@@ -93,7 +93,7 @@ input[type=range] { accent-color: var(--ui-accent); width: 110px; }
 .check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 
 main { flex: 1; display: flex; min-height: 0; }
-/* ---------- Biblioteca ---------- */
+/* ---------- Library ---------- */
 #lib {
   width: 230px; min-width: 0; flex-shrink: 0; display: flex; flex-direction: column;
   background: var(--ui-bg2); border-right: 1px solid var(--ui-line);
@@ -103,7 +103,7 @@ main { flex: 1; display: flex; min-height: 0; }
 .lib-head button { padding: 1px 8px; font-size: 15px; }
 .lib-btns { display: flex; gap: 2px; flex-shrink: 0; }
 #btn-collapse { color: var(--ui-muted); }
-/* Biblioteca plegada: solo queda una tira estrecha para volver a abrirla */
+/* Folded library: only a narrow strip is left to open it again */
 #lib-expand {
   display: none; width: 22px; flex-shrink: 0; padding: 0; border: 0; border-radius: 0;
   border-right: 1px solid var(--ui-line); background: var(--ui-bg2); color: var(--ui-muted); font-size: 14px;
@@ -111,7 +111,7 @@ main { flex: 1; display: flex; min-height: 0; }
 #lib-expand:hover { color: var(--ui-text); background: var(--ui-bg3); }
 main.lib-collapsed #lib, main.lib-collapsed #rz-lib { display: none; }
 main.lib-collapsed #lib-expand { display: block; }
-/* Bordes arrastrables entre paneles */
+/* Draggable edges between panels */
 .resizer {
   width: 5px; margin: 0 -2px; flex-shrink: 0; position: relative; z-index: 5; cursor: col-resize;
   background: transparent; transition: background .12s;
@@ -232,7 +232,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .font-item small { font: 11px var(--ui-font); color: var(--ui-muted); flex-shrink: 0; }
 .font-item span { overflow: hidden; text-overflow: ellipsis; }
 
-/* ---------- Ayuda ---------- */
+/* ---------- Help ---------- */
 .modal { position: fixed; inset: 0; z-index: 60; background: var(--ui-scrim); display: grid; place-items: center; }
 .modal-box {
   position: relative; width: min(720px, 92vw); max-height: 88vh; overflow: auto;
@@ -246,7 +246,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 
 
 /* =========================================================
-   Diapositario: escenario, tira, galerías, presentación
+   Diapositario: stage, strip, galleries, presentation
    ========================================================= */
 select {
   font: inherit; color: var(--ui-text); background: var(--ui-bg3); border: 1px solid var(--ui-line);
@@ -289,7 +289,7 @@ select {
 #measure { position: fixed; left: -20000px; top: 0; width: 1280px; visibility: hidden; pointer-events: none; }
 #print { display: none; }
 
-/* Galería de estilos */
+/* Style gallery */
 #estilo-pop { width: 700px; }
 #estilo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; max-height: 70vh; overflow: auto; padding: 2px; }
 .estilo-card { cursor: pointer; border-radius: 9px; padding: 6px; border: 1px solid var(--ui-line); background: var(--ui-bg); }
@@ -298,7 +298,7 @@ select {
 .estilo-card .nm { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 2px 1px; }
 .estilo-card .nm b { font-weight: 600; }
 
-/* Paletas */
+/* Palettes */
 #pal-pop { width: 556px; }
 #pal-pop .ptab { display: flex; flex-direction: column; gap: 8px; }
 #pal-pop .pal-tabs button { flex: 1; white-space: nowrap; padding: 4px 6px; }
@@ -323,7 +323,7 @@ select {
 .pin .pal-grid { flex: 1; max-height: none; overflow: visible; }
 #contrast-note b { color: var(--ui-text); }
 
-/* ---------- Modo presentación ---------- */
+/* ---------- Presentation mode ---------- */
 #show { position: fixed; inset: 0; z-index: 100; background: #000; overflow: hidden; }
 #show.nocursor { cursor: none; }
 #show-stage { position: absolute; inset: 0; }
@@ -348,7 +348,7 @@ select {
 @keyframes trZoom { from { opacity: 0; scale: 1.06; } to { opacity: 1; scale: 1; } }
 @keyframes trOut { from { opacity: 1; } to { opacity: 0; } }
 
-/* ---------- Impresión (PDF): solo las diapositivas ---------- */
+/* ---------- Printing (PDF): only the slides ---------- */
 @page { size: 1280px 720px; margin: 0; }
 @media print {
   html, body { height: auto; overflow: visible; background: #fff; display: block; }

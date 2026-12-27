@@ -1,4 +1,4 @@
-// utilidades de las pruebas dentro de la app
+// utilities of the tests inside the app
 const R = []; const ok = (n, c, x = '') => { R.push((c ? '✓ ' : '✗ ') + n + (c ? '' : '  → ' + (typeof x === 'string' ? x : JSON.stringify(x)))); console.log(R[R.length - 1]); };
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const espera = async (f, ms = 25000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = await f(); if (v) return v; await dormir(60); } return null; };

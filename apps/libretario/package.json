@@ -2,7 +2,7 @@
   "name": "libretario",
   "productName": "Libretario",
   "version": "1.0.0",
-  "description": "Libretas de apuntes con páginas pequeñas de puntitos, que se pasan como un cuaderno",
+  "description": "Notebooks with small dotted pages that you turn like paper ones",
   "main": "main.js",
   "scripts": {
     "start": "electron43 ."

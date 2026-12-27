@@ -1,10 +1,10 @@
-// Reportario — interfaz: estantería, plantillas, documento (texto ↔ LaTeX ↔ PDF), imágenes, tablas, colores
+// Reportario — interface: shelf, templates, document (text ↔ LaTeX ↔ PDF), images, tables, colours
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const M = window.Motor, esc = M.esc;
-let state = {}, lib = null, plantillas = [], D = null;   // D: documento abierto
+let state = {}, lib = null, plantillas = [], D = null;   // D: open document
 
-/* ---------- Utilidades (como en las apps hermanas) ---------- */
+/* ---------- Utilities (as in the sibling apps) ---------- */
 const tilde = (p) => String(p || '').replace(/^\/home\/[^/]+/, '~');
 const base = (p) => String(p).split('/').pop();
 const limpiaErr = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '');
@@ -17,7 +17,7 @@ function dialogo(html, clase = '') { const d = document.createElement('div'); d.
 function askText(t, v = '', ok = say('OK'), nota = '') {
   return new Promise((res) => { const d = dialogo(`<h3>${esc(t)}</h3>${nota ? `<p class="mini">${esc(nota)}</p>` : ''}<input type="text" style="width:100%" spellcheck="false"><div class="dlg-btns"><button class="ghost">${say('Cancel')}</button><button class="primary">${esc(ok)}</button></div>`); d.style.width = '440px'; const i = $('input', d); i.value = v; i.focus(); i.select(); const fin = (x) => { d.cerrar(); res(x); }; const [a, b] = $$('button', d); a.onclick = () => fin(null); b.onclick = () => fin(i.value.trim() || null); i.onkeydown = (e) => { if (e.key === 'Enter') b.click(); if (e.key === 'Escape') { e.stopPropagation(); fin(null); } }; });
 }
-function preguntar(t, texto, botones) {   // botones: [[valor, etiqueta, clase]…]
+function preguntar(t, texto, botones) {   // buttons: [[value, label, class]…]
   return new Promise((res) => { const d = dialogo(`<h3>${esc(t)}</h3><p>${esc(texto)}</p><div class="dlg-btns">${botones.map(([, e, c], i) => `<button data-i="${i}" class="${c || ''}">${esc(e)}</button>`).join('')}</div>`); d.style.width = '480px'; const fin = (v) => { document.removeEventListener('keydown', k, true); d.cerrar(); res(v); }; const k = (e) => { if (e.key === 'Escape') { e.stopPropagation(); fin(null); } }; document.addEventListener('keydown', k, true); d.onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) fin(botones[+b.dataset.i][0]); }; $('.primary', d)?.focus(); });
 }
 function openPop(pop, ancla) {
@@ -30,7 +30,7 @@ document.addEventListener('mousedown', (e) => { if (!e.target.closest('.pop, .nb
 function menu(ancla, ops) { const p = $('#pop-menu'); p.innerHTML = ops.map((o, i) => (o ? `<button data-i="${i}" class="${o[2] || ''}">${o[0]}</button>` : '<hr>')).join(''); p.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; closePops(); ops[+b.dataset.i][1](); }; openPop(p, ancla); }
 
 /* =========================================================
-   Estantería
+   Shelf
    ========================================================= */
 const vista = (v) => { for (const s of ['estanteria', 'galeria', 'documento']) $('#' + s).classList.toggle('hidden', s !== v); closePops(); ocultarMate(); };
 async function cargarLib() { lib = await guard(() => api.libList()); if (!lib) return; $('#btn-root').textContent = '📁 ' + tilde(lib.root); pintarLib(); }
@@ -91,7 +91,7 @@ async function dialogoNuevo(dir, idPl) {
   };
 }
 
-/* ---------- Galería de plantillas ---------- */
+/* ---------- Template gallery ---------- */
 async function galeria() {
   vista('galeria'); $('#crumb').innerHTML = ('<b>' + say('Templates') + '</b>'); await leerPlantillas();
   $('#gal-lista').innerHTML = `<div class="gal">${(plantillas.some((p) => p.mia) ? gruposPl() : [[say('Mine'), []], ...gruposPl()]).map(([g, ps]) => `<h2>${esc(g)}</h2>${ps.length ? `<div class="pl-grid">${ps.map((p) => tarjetaPl(p, false, `<span class="acc"><button data-acc="usar" class="primary">${say('Use')}</button><button data-acc="editar">${p.mia ? say('Modify') : say('Duplicate and modify')}</button>${p.mia ? '<button data-acc="mas" class="con-menu">⋯</button>' : ''}</span>`)).join('')}</div>` : ('<p class="mini">' + say('The ones you import or modify will appear here.') + '</p>')}`).join('')}</div>`;
@@ -115,10 +115,10 @@ async function importar(ruta, principal) {
 }
 
 /* =========================================================
-   Documento
+   Document
    ========================================================= */
-/* D = { tipo: 'md'|'tex'|'plantilla', file, dir, principal, meta, pl, T: Map(rel → pestaña), activa, r (última traducción) }
-   pestaña = { rel, nombre, modo, ed, texto, guardado, mtime, lectura } */
+/* D = { tipo: 'md'|'tex'|'plantilla', file, dir, principal, meta, pl, T: Map(rel → tab), activa, r (last translation) }
+   tab = { rel, nombre, modo, ed, texto, guardado, mtime, lectura } */
 const valor = (t) => (t.ed ? t.ed.valor : t.texto);
 const sucio = (t) => !t.lectura && valor(t) !== t.guardado;
 const modoDe = (rel) => (/\.bib$/i.test(rel) ? 'bib' : 'tex');
@@ -136,7 +136,7 @@ async function abrir(f, linea) {
     const u = state.ultimo ||= {}; if (d.meta.curso) u.curso = d.meta.curso; if (d.meta.autores) u.autores = d.meta.autores;
   } else {
     D.principal = base(d.file); await cargarArchivo(D.principal);
-    // el .bib y las clases locales hacen falta para citar y para cambiar colores
+    // the .bib and the local classes are needed to cite and to change colours
     for (const x of d.archivos.filter((y) => /\.(cls|sty|bib)$/i.test(y) && !y.includes('/')).slice(0, 14)) await cargarArchivo(x);
     if (d.abierto && d.abierto !== D.principal) await cargarArchivo(d.abierto); state.externos = [...new Set([d.file, ...(state.externos || [])])].slice(0, 40);
   }
@@ -183,7 +183,7 @@ $('#btn-archivos').onclick = (e) => {
 };
 $('#btn-archivos').classList.add('con-menu');
 
-/* ---------- Traducir, guardar, compilar ---------- */
+/* ---------- Translate, save, compile ---------- */
 const clavesBib = () => [...D.T.values()].filter((t) => t.modo === 'bib').flatMap((t) => M.clavesBib(valor(t)));
 const preamb = () => (D.T.has('preambulo.tex') ? valor(D.T.get('preambulo.tex')) : '');
 function traducir() {
@@ -201,7 +201,7 @@ let guardando = Promise.resolve();
 function guardarTodo(forzar) { guardando = guardando.catch(() => {}).then(() => guardarYa(forzar)); return guardando; }
 async function guardarYa(forzar = false) {
   const d = D; if (!d) return true; guardarPronto.ya(); let bien = true;
-  const uno = async (f, t, mt) => {   // si otro programa (VS Code…) lo ha cambiado, se pregunta
+  const uno = async (f, t, mt) => {   // if another program (VS Code…) has changed it, ask
     let r = await api.docGuardar({ file: f, texto: t, mtime: mt, forzar }); if (!r.conflicto) return r.mtime;
     const q = await preguntar(say('This file has changed outside'), `${say('“')}${base(f)}${say('” was changed by another program after you opened it. Which version do you keep?')}`, [[null, say('Decide later'), 'ghost'], ['fuera', say('The outside one')], ['mia', say('Mine¦2'), 'primary']]);
     if (q === 'mia') { r = await api.docGuardar({ file: f, texto: t, forzar: true }); return r.mtime; } if (q === 'fuera') return 'fuera'; bien = false; return null;
@@ -226,7 +226,7 @@ async function compilar({ limpio = false } = {}) {
     if (D !== d) return; pintarErrores(); pagInfo(); if (r.pdf) { senalarPronto(); if (d.tipo === 'md' && r.ok) guardarPronto2(d); miniPronto(d); if (d.pdfAlGuardar) { d.pdfAlGuardar = false; await guard(() => api.copiarPdf({ file: d.file, destino: `${d.dir}/${d.principal.replace(/\.tex$/, '.pdf')}` })); } }
   } finally { compilando = false; if (D) pintarEstado(); if (otra) { otra = false; if (D) compilar(); } }
 }
-// el PDF, al lado del texto (en los reportes, siempre; en un .tex ajeno, al guardar)
+// the PDF, next to the text (always in reports; in somebody else's .tex, when saving)
 const guardarPronto2 = debounce((d) => { if (D === d) guard(() => api.copiarPdf({ file: d.file, destino: `${d.dir}/${d.principal.replace(/\.tex$/, '.pdf')}` })); }, 1200);
 const miniPronto = debounce(async (d) => { if (D !== d) return; const x = await Visor.miniatura(d.tipo === 'plantilla' ? 380 : 300).catch(() => null); if (x && D === d) guard(() => api.miniGuardar({ file: d.file, data: x, id: d.tipo === 'plantilla' ? d.id_ || d.pl.id : null })); }, 1500);
 function pintarEstado(va) {
@@ -234,7 +234,7 @@ function pintarEstado(va) {
   const e = r.errores.filter((x) => x.tipo === 'error').length, a = avisos().length; b.classList.add(e ? 'mal' : a ? 'aviso' : 'ok'); b.textContent = e ? `✗ ${e} ${e > 1 ? say('errors') : say('error')}` : a ? `⚠ ${a} ${a > 1 ? say('warnings') : say('warning')}` : `✓ ${(r.ms / 1000).toFixed(1).replace('.', LANG === 'es' ? ',' : '.')} s`;
 }
 const avisos = () => [...(D.r?.avisos || []).map((m) => ({ tipo: 'aviso', msg: m, texto: +(m.match(/^(?:Línea|Line) (\d+)/) || [])[1] - 1 })), ...(D.res?.errores || []).filter((x) => x.tipo === 'aviso' && !(x.ref && (D.r?.avisos || []).some((m) => m.includes(x.ref)))).filter((x, i, L) => !x.cita || L.findIndex((y) => y.cita === x.cita) === i)];
-// dónde está un problema: [pestaña, línea]
+// where a problem is: [tab, line]
 function sitio(p) { if (p.texto >= 0) return ['texto', p.texto]; if (p.linea == null) return null; const f = p.file || D.principal; if (D.tipo === 'md' && f === D.principal) { const m = D.res.mapa; return m[p.linea] >= 0 || p.linea > m.findIndex((x) => x >= 0) ? ['texto', M.aTexto(m, p.linea)] : ['latex', p.linea]; } if (D.tipo === 'plantilla' && f === D.principal) return [f, null]; return D.T.has(f) || D.archivos.includes(f) ? [f, p.linea] : null; }
 function pintarErrores() { D.T.forEach((t) => t.ed && $$('.l.mal', t.ed.el).forEach((x) => x.classList.remove('mal'))); for (const e of D.res?.errores || []) if (e.tipo === 'error') { const s = sitio(e), t = s && D.T.get(s[0]); if (t?.ed && s[1] != null) $$('.ed-pre > .l', t.ed.el)[s[1]]?.classList.add('mal'); } }
 $('#btn-problemas').onclick = (e) => {
@@ -246,7 +246,7 @@ const cargarArchivoSi = async (rel) => D.T.get(rel) || cargarArchivo(rel);
 function pagInfo() { const n = Visor.paginas, lim = +D.meta?.['limite-paginas'] || 0; $('#v-pag').innerHTML = n ? `${say('Page')} ${Visor.actual} ${say('of')} ${n}${lim ? ` · <span class="${n > lim ? 'peligro' : ''}">${say('limit')} ${lim}${n > lim ? say(': too long') : ''}</span>` : ''}` : ''; }
 $('#visor').addEventListener('scroll', debounce(() => D && pagInfo(), 80));
 
-/* ---------- Cursor: estado, fórmula en vivo, señal en el PDF ---------- */
+/* ---------- Cursor: state, live formula, mark in the PDF ---------- */
 function info() { const t = act(); if (!t?.ed) return; const v = t.modo === 'md' ? t.ed.valor.replace(/```[\s\S]*?```|\$\$[\s\S]*?\$\$|\$[^$]*\$|!\[[^\]]*\]\([^)]*\)|^\s*:::.*$|[#*|=>`-]/gm, ' ') : t.ed.valor.replace(/%.*$|\\\w+\*?(\[[^\]]*\])?|\$[^$]*\$|[{}\\&~]/gm, ' '); const n = (v.match(/[\p{L}\d]+/gu) || []).length; $('#p-info').textContent = `${say('Line')} ${t.ed.linea + 1} · ${n.toLocaleString('es')} ${say('words')}${D.tipo === 'md' ? (' ' + say('· saved automatically')) : (' ' + say('· Ctrl+S saves'))}`; }
 const infoPronto = debounce(() => D && info(), 150);
 function alMover(t) { if (!D || t.rel !== D.activa) return; infoPronto(); vistaMate(t.ed); completar(t.ed); senalarPronto(); if (t.rel === 'texto' || t.rel === D.principal) { (state.lineas ||= {})[D.file] = t.ed.linea; persist(); } }
@@ -267,7 +267,7 @@ const senalarPronto = debounce(async () => {
 }, 260);
 async function pulsarPdf(p) { const d = D; if (!d) return; const r = await guard(() => api.aTexto({ file: d.file, dir: d.dir, ...p })); if (!r?.rel || D !== d) return; if (d.tipo === 'md' && r.rel === d.principal) { if (r.linea <= d.res.mapa.findIndex((x) => x >= 0) - 1) { $('#btn-datos').click(); return; } if (D.activa === 'latex') irA('latex', r.linea); else irA('texto', M.aTexto(d.res.mapa, r.linea)); } else if (d.tipo === 'plantilla' && r.rel === d.principal) return; else if (await cargarArchivoSi(r.rel)) irA(r.rel, r.linea); }
 
-/* ---------- Completar: citas, referencias, órdenes ---------- */
+/* ---------- Complete: citations, references, commands ---------- */
 let comp = null;
 const ORDENES = '\\section{} \\subsection{} \\subsubsection{} \\textbf{} \\textit{} \\texttt{} \\emph{} \\cite{} \\textcite{} \\autoref{} \\eqref{} \\ref{} \\label{} \\footnote{} \\url{} \\href{}{} \\caption{} \\includegraphics[width=\\linewidth]{} \\item \\centering \\begin{itemize} \\begin{enumerate} \\begin{equation} \\begin{align} \\begin{figure} \\begin{table} \\begin{tabular}{} \\begin{center} \\begin{abstract} \\begin{lstlisting} \\begin{quote} \\toprule \\midrule \\bottomrule \\multicolumn{}{c}{} \\multirow{}{*}{} \\newcommand{}{} \\usepackage{} \\textcolor{}{} \\hspace{} \\vspace{} \\newpage \\clearpage \\noindent \\input{} \\small \\footnotesize'.split(' ');
 function etiquetas() { return D.tipo === 'md' ? D.r.ids : [...D.T.values()].filter((t) => t.modo === 'tex').flatMap((t) => [...valor(t).matchAll(/\\label\{([^}]+)\}/g)].map((m) => m[1])); }
@@ -295,7 +295,7 @@ function teclasEd(e, ed) {
   if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); const sel = ed.valor.slice(ed.ta.selectionStart, ed.ta.selectionEnd); if (ed.modo === 'md') ed.insertar(`[${sel}]()`, { sel: sel ? [sel.length + 3, sel.length + 3] : [1, 1] }); else ed.insertar(`\\href{}{${sel}}`, { sel: [6, 6] }); return true; } return false;
 }
 
-/* ---------- Cerrar y salir ---------- */
+/* ---------- Close and quit ---------- */
 async function cerrarDoc() {
   if (!D) return true; const d = D;
   if (d.tipo === 'md') { if ((await guard(() => guardarTodo())) !== true) return false; }
@@ -305,25 +305,25 @@ async function cerrarDoc() {
 }
 $('#btn-volver').onclick = async () => { const pl = D?.tipo === 'plantilla'; if (!(await cerrarDoc())) return; $('#crumb').textContent = ''; $('#crumb').classList.remove('dirty'); if (pl) galeria(); else { vista('estanteria'); cargarLib(); } };
 api.alCerrar(async () => { if ($('.dlg')) { setStatus(say('Close the open window first.'), true); return; } if (await cerrarDoc()) { await api.saveState(state); api.cerrar(); } });
-// si vuelves a la app y otro programa ha cambiado un archivo que aquí no has tocado, se recarga
+// if you come back to the app and another program has changed a file you have not touched here, it is loaded again
 window.addEventListener('focus', async () => {
   const d = D; if (!d || d.tipo === 'md') return; let n = 0; for (const t of d.T.values()) { if (sucio(t) || t.lectura) continue; const mt = await api.docMtime(`${d.dir}/${t.rel}`).catch(() => 0); if (mt && Math.abs(mt - t.mtime) > 1.5) { const x = await api.docLeer(`${d.dir}/${t.rel}`).catch(() => null); if (!x || D !== d || sucio(t)) continue; t.guardado = t.texto = x.texto; t.mtime = x.mtime; if (t.ed) { const l = t.ed.linea; t.ed.poner(x.texto); t.ed.ir(l, false, false); } n++; } } if (n && D === d) { setStatus(say('Reloaded: the file has changed outside.')); refrescarBarra(); compilar(); }
 });
 async function guardar() { if (!D) return; if (D.tipo === 'tex') D.pdfAlGuardar = true; if ((await guard(() => guardarTodo())) === true) { setStatus((say('Saved in') + ' ') + tilde(D.dir)); compilar(); } }
 
 /* =========================================================
-   Barra: insertar, tabla, imágenes, símbolos, referencias
+   Bar: insert, table, images, symbols, references
    ========================================================= */
-// El editor donde van las inserciones (si estás en otra pestaña, vuelve al texto)
+// The editor where insertions go (from another tab, back to the text)
 function edTexto() { let t = act(); if (!t || t.lectura || t.modo === 'bib' || /\.(sty|cls)$/.test(t.rel) || t.rel === 'preambulo.tex') { irA(D.tipo === 'md' ? 'texto' : D.principal); t = act(); } return t.ed; }
 const enTex = () => edTexto().modo === 'tex';
-// un trozo escrito en texto sencillo, metido donde toque (en un .tex, ya traducido y con sus paquetes)
+// a piece written in simple text, put where it belongs (in a .tex, already translated and with its packages)
 function meter(md, { bloque = true, sel = null } = {}) {
   const ed = edTexto(); if (ed.modo === 'md') { ed.insertar(md, { bloque, sel }); return; }
   const r = M.traducir(md, { externo: true, columnas: M.columnasTex(valor(texto())), ratio, claves: clavesBib() }); let t = r.tex; for (const c of r.cajas) if (!definido(c)) t = t.replace(new RegExp(`\\\\begin\\{${c}\\}(?:\\[\\{?([^\\]}]*)\\}?\\]|\\{([^}]*)\\})?`), (_, a, b) => `\\begin{quote}\\textbf{${a || b || M.CAJAS[c] || c}.} `).replace(`\\end{${c}}`, '\\end{quote}'); ed.insertar(t, { bloque }); asegurarPaquetes(t);
 }
 const definido = (n) => [...D.T.values()].some((t) => t.modo === 'tex' && new RegExp(`\\\\(?:newtcolorbox|newtheorem\\*?|newenvironment|newcommand|r@caja)(?:\\[[^\\]]*\\])?\\{${n}\\}`).test(valor(t)));
-function asegurarPaquetes(trozo) {   // \usepackage{…} que falten, justo antes de \begin{document}
+function asegurarPaquetes(trozo) {   // missing \usepackage{…}, right before \begin{document}
   const t = texto(), v = valor(t), f = M.paquetes(trozo, [...D.T.values()].filter((x) => x.modo === 'tex').map(valor).join('\n')); if (!f.length) return; const p = v.indexOf('\\begin{document}'); if (p < 0) return;
   if (t.ed) { const s = t.ed.ta.selectionStart, add = `\\usepackage{${f.join(',')}}\n`; t.ed.reemplazar(p, p, add, s >= p ? s + add.length : s); } setStatus(`${say("Added \\usepackage{")}${f.join(',')}${say('} to the preamble.')}`);
 }
@@ -338,11 +338,11 @@ $('#btn-insertar').onclick = (e) => {
   const p = $('#pop-insertar'), L = enTex() ? INS.map(([g, l]) => [g, l.filter((x) => g !== 'Cajas' || true)]) : INS; p.innerHTML = L.map(([g, l], a) => `<h4>${g}</h4><div class="ins">${l.map((x, b) => `<button data-k="${a},${b}">${esc(x[0])}</button>`).join('')}</div>`).join(''); openPop(p, e.currentTarget);
   p.onclick = async (ev) => { const b = ev.target.closest('[data-k]'); if (!b) return; const [a, c] = b.dataset.k.split(',').map(Number), x = L[a][1][c]; closePops(); if (x[2] === 'fila') { const r = await guard(() => api.imgElegir(D.dir)); if (r?.length) meterFotos(r, true); return; } const ed = edTexto(), v = ed.valor, sel = v.slice(ed.ta.selectionStart, ed.ta.selectionEnd); if (sel && x[1].includes(`\n${TXT}\n`)) meter(x[1].replace(`\n${TXT}\n`, () => `\n${sel}\n`)); else { let s = x[2]; if (!s && x[1].includes(`\n${TXT}\n`)) { const i = x[1].indexOf(`\n${TXT}\n`) + 1; s = [i, i + TXT.length]; } meter(x[1], { bloque: !x[3], sel: Array.isArray(s) ? s : null }); } };
 };
-for (const b of $$('#barra button')) b.addEventListener('mousedown', (e) => e.preventDefault());   // que el editor no pierda el cursor
+for (const b of $$('#barra button')) b.addEventListener('mousedown', (e) => e.preventDefault());   // the editor must not lose the cursor
 
-/* ---------- Tablas ---------- */
+/* ---------- Tables ---------- */
 $('#btn-tabla').onclick = () => abrirTabla();
-function tablaEn(ed) {   // la tabla bajo el cursor, o null
+function tablaEn(ed) {   // the table under the cursor, or null
   const v = ed.valor, s = ed.ta.selectionStart; if (ed.modo === 'tex') { const t = M.tabularEn(v, s); return t && { tex: t, filas: t.filas.map((f) => [...f.cel]), al: t.cols.map((c) => (/^[lcr]$/.test(c.t) ? c.t : 'l')), fijo: t.cols.map((c) => !/^[lcr]$/.test(c.t)), cab: Math.max(0, t.filas.findIndex((f) => /\\midrule/.test(f.ant))) }; }
   const L = v.split('\n'), n = ed.linea, pie = (l) => /^\s*Tabla\s*:/i.test(l || ''); let a = n; if (pie(L[a])) a += M.esFila(L[a + 1] || '') ? 1 : M.esFila(L[a - 1] || '') ? -1 : 0; if (!M.esFila(L[a] || '')) return null; let b = a; while (a > 0 && M.esFila(L[a - 1])) a--; while (b < L.length - 1 && M.esFila(L[b + 1])) b++;
   const t = M.leerTabla(L.slice(a, b + 1)); let inf = { pie: '', id: '', ops: [] }, i0 = a, i1 = b; const lp = (l) => M.pieYops(l.replace(/^\s*Tabla\s*:\s*/i, '')); if (pie(L[a - 1])) { inf = lp(L[a - 1]); i0--; } else if (pie(L[b + 1])) { inf = lp(L[b + 1]); i1++; } return { ...t, ...inf, ini: ed.inicioDe(i0), fin: ed.inicioDe(i1) + L[i1].length };
@@ -372,19 +372,19 @@ function abrirTabla() {
   };
 }
 
-/* ---------- Imágenes ---------- */
+/* ---------- Images ---------- */
 function ratio(ruta) { if (!D) return 0; const r = D.ratios.get(ruta); if (r !== undefined) return r; D.ratios.set(ruta, 0); const d = D; verFoto(ruta).then((u) => { if (!u) return; const i = new Image(); i.onload = () => { d.ratios.set(ruta, i.naturalWidth / i.naturalHeight); if (D === d && d.tipo === 'md') { traducir(); refrescarLatex(); compilarPronto(); } }; i.src = u; }); return 0; }
-async function verFoto(rel) { try { rel = decodeURI(rel); } catch { /* tal cual */ } const r = await api.imgVer({ dir: D.dir, rel }).catch(() => null); return r ? `${api.fileURL(r.ruta)}?${Math.round(r.t)}` : ''; }
-function fotosDoc() {   // las que hay puestas: { ruta, pie, ancho, sitio, ancha, linea, … }
+async function verFoto(rel) { try { rel = decodeURI(rel); } catch { /* as it is */ } const r = await api.imgVer({ dir: D.dir, rel }).catch(() => null); return r ? `${api.fileURL(r.ruta)}?${Math.round(r.t)}` : ''; }
+function fotosDoc() {   // those already there: { ruta, pie, ancho, sitio, ancha, linea, … }
   const t = D.tipo === 'md' ? D.T.get('texto') : act()?.modo === 'tex' && !act().lectura ? act() : texto(), v = valor(t); if (t.modo === 'md') { let c = false; return v.split('\n').map((l, n) => { if (/^\s*```/.test(l)) c = !c; const f = !c && M.leerFoto(l); return f && { ...f, linea: n, t, sang: l.match(/^\s*/)[0] }; }).filter(Boolean); } return M.figurasTex(v).map((f) => ({ ...f, tex: true, t, pieT: f.pie, pie: f.pie ? f.pie.t : null, sitio: '' }));
 }
 function meterFotos(rutas, juntas = false) { D.listaFotos = null; const ms = rutas.map((r) => M.escribirFoto({ pie: '', ruta: r, ancho: 0, sitio: '', ancha: false, id: '' })); if (enTex()) { const pies = rutas.map((r) => `![${say('Figure caption')}](${r})`); if (juntas) meter(pies.join('\n')); else pies.forEach((x) => meter(x)); } else edTexto().insertar(ms.join(juntas ? '\n' : '\n\n'), { bloque: true, sel: [2, 2] }); setStatus(rutas.length > 1 ? `${rutas.length} ${say('images added.')}` : say('Image added: write its caption inside the brackets.')); }
 $('#btn-imagenes').onclick = async (e) => { const b = e.currentTarget; await panelFotos(); openPop($('#pop-imagenes'), b); };
 async function panelFotos() {
   const p = $('#pop-imagenes'), L = fotosDoc(), todas = (await guard(() => api.imgLista(D.dir))) || [], sinExt = (x) => x.replace(/\.\w+$/, ''), usadas = new Set(L.map((f) => { try { return sinExt(decodeURI(f.ruta)); } catch { return sinExt(f.ruta); } })), propio = D.principal.replace(/\.tex$/, '.pdf'), sueltas = todas.filter((x) => !usadas.has(sinExt(x)) && x !== propio && !(D.tipo === 'tex' && !/\//.test(x) && x.endsWith('.pdf')) && x !== D.meta?.logo).slice(0, 60);
-  p.innerHTML = `<h4>${say('Images')}<span class="spacer"></span><button data-a="mas" class="primary">${say('＋ Add…')}</button></h4><p class="mini">${say('You can also paste them (Ctrl+V) or drag them to the text. Several together, with no blank line, go in a row.')}</p>${L.map((f, i) => `<div class="img" data-i="${i}"><button class="foto" data-a="ir" title="Ir a la imagen" data-r="${esc(f.ruta)}"></button><div class="der">${f.pie !== null ? `<input type="text" data-a="pie" value="${esc(f.pie)}" placeholder="${say('Figure caption')}">` : ('<span class="mini">' + say('No caption') + '</span>')}<div class="fila"><input type="range" data-a="ancho" min="10" max="100" step="5" value="${f.ancho || 80}"><span class="mini" data-v>${f.ancho ? f.ancho + ' %' : 'auto'}</span>${f.tex ? '' : `<select data-a="sitio" title="${say('Position')}">${[['', say('Where it fits')], ['aqui', say('Right here')], ['arriba', say('Top of the page')], ['izq', say('Left, with text')], ['der', say('Right, with text')]].map(([k, n]) => `<option value="${k}" ${f.sitio === k ? 'selected' : ''}>${n}</option>`).join('')}</select>`}</div><div class="fila">${f.tex ? '' : `<label class="check mini"><input type="checkbox" data-a="ancha" ${f.ancha ? 'checked' : ''}> ${say('2 columns')}</label>`}<button data-a="otra">${say('Change…')}</button><button data-a="quitar" title="${say('Removes it from the text; the file stays')}">${say('Remove')}</button><button data-a="borrar" class="peligro" title="${say('Removes it from the text and sends the file to the trash')}">${say('Delete file')}</button></div></div></div>`).join('') || ('<p class="mini">' + say('There are none yet.') + '</p>')}${sueltas.length ? `<h4>${say('In the folder, not used')}</h4><div class="sueltas">${sueltas.map((x) => `<div class="suelta"><button class="foto" data-a="meter" data-r="${esc(x)}" title="${say('Insert')} ${esc(x)}"></button><button class="x peligro" data-a="tirar" data-r="${esc(x)}" title="A la papelera">×</button></div>`).join('')}</div>` : ''}`;
+  p.innerHTML = `<h4>${say('Images')}<span class="spacer"></span><button data-a="mas" class="primary">${say('＋ Add…')}</button></h4><p class="mini">${say('You can also paste them (Ctrl+V) or drag them to the text. Several together, with no blank line, go in a row.')}</p>${L.map((f, i) => `<div class="img" data-i="${i}"><button class="foto" data-a="ir" title="${say('Go to the image')}" data-r="${esc(f.ruta)}"></button><div class="der">${f.pie !== null ? `<input type="text" data-a="pie" value="${esc(f.pie)}" placeholder="${say('Figure caption')}">` : ('<span class="mini">' + say('No caption') + '</span>')}<div class="fila"><input type="range" data-a="ancho" min="10" max="100" step="5" value="${f.ancho || 80}"><span class="mini" data-v>${f.ancho ? f.ancho + ' %' : 'auto'}</span>${f.tex ? '' : `<select data-a="sitio" title="${say('Position')}">${[['', say('Where it fits')], ['aqui', say('Right here')], ['arriba', say('Top of the page')], ['izq', say('Left, with text')], ['der', say('Right, with text')]].map(([k, n]) => `<option value="${k}" ${f.sitio === k ? 'selected' : ''}>${n}</option>`).join('')}</select>`}</div><div class="fila">${f.tex ? '' : `<label class="check mini"><input type="checkbox" data-a="ancha" ${f.ancha ? 'checked' : ''}> ${say('2 columns')}</label>`}<button data-a="otra">${say('Change…')}</button><button data-a="quitar" title="${say('Removes it from the text; the file stays')}">${say('Remove')}</button><button data-a="borrar" class="peligro" title="${say('Removes it from the text and sends the file to the trash')}">${say('Delete file')}</button></div></div></div>`).join('') || ('<p class="mini">' + say('There are none yet.') + '</p>')}${sueltas.length ? `<h4>${say('In the folder, not used')}</h4><div class="sueltas">${sueltas.map((x) => `<div class="suelta"><button class="foto" data-a="meter" data-r="${esc(x)}" title="${say('Insert')} ${esc(x)}"></button><button class="x peligro" data-a="tirar" data-r="${esc(x)}" title="${say('To the trash')}">×</button></div>`).join('')}</div>` : ''}`;
   for (const b of $$('.foto[data-r]', p)) verFoto(b.dataset.r).then((u) => { if (u) b.style.backgroundImage = `url("${u}")`; else b.textContent = '¿?'; });
-  const edita = (f, c) => {   // cambia la foto en el código, sin tocar lo demás
+  const edita = (f, c) => {   // changes the photo in the code, without touching the rest
     if (D.activa !== f.t.rel) irA(f.t.rel); const ed = f.t.ed, v = ed.valor; if (!f.tex) { const a = ed.inicioDe(f.linea), z = v.indexOf('\n', a) < 0 ? v.length : v.indexOf('\n', a); if (c === null) { ed.reemplazar(a, Math.min(v.length, z + 1), '', a); return; } ed.reemplazar(a, z, f.sang + M.escribirFoto({ ...f, ...c })); return; }
     if (c === null) { const a = f.solas ? f.ini : f.ig, z = f.solas ? f.fin : f.igFin; ed.reemplazar(a, v[z] === '\n' ? z + 1 : z, '', a); } else if ('pie' in c) ed.reemplazar(f.pieT.ini, f.pieT.fin, c.pie); else if (c.ancho) ed.todo(M.ponerAnchoTex(v, f, c.ancho)); else if (c.ruta) { const s = v.slice(f.ig, f.igFin), i = s.lastIndexOf('{'); ed.reemplazar(f.ig + i + 1, f.igFin - 1, c.ruta); }
   };
@@ -393,7 +393,7 @@ async function panelFotos() {
   p.onchange = (e) => { const a = e.target.dataset.a; if (!a) return; const x = { pie: () => ({ pie: e.target.value }), ancho: () => ({ ancho: +e.target.value }), sitio: () => ({ sitio: e.target.value }), ancha: () => ({ ancha: e.target.checked }) }[a]?.(); if (x) edita(de(e.target), x); };
   p.onclick = async (e) => {
     const b = e.target.closest('[data-a]'), a = b?.dataset.a; if (!a || /^(pie|ancho|sitio|ancha)$/.test(a)) return; if (a === 'mas') { const r = await guard(() => api.imgElegir(D.dir)); if (r?.length) { meterFotos(r); panelFotos(); } return; } if (a === 'meter') { closePops(); meterFotos([b.dataset.r]); return; } if (a === 'tirar') { await guard(() => api.imgBorrar({ dir: D.dir, rel: b.dataset.r })); panelFotos(); return; }
-    const f = de(b); if (a === 'ir') { closePops(); irA(f.t.rel, f.linea); return; } if (a === 'otra') { const r = await guard(() => api.imgElegir(D.dir)); if (r?.[0]) { edita(f, { ruta: r[0] }); panelFotos(); } return; } edita(f, null); if (a === 'borrar') { let r = f.ruta; try { r = decodeURI(r); } catch { /* tal cual */ } if (fotosDoc().some((x) => x.ruta === f.ruta)) setStatus(say('Removed from here; the file stays because it is used elsewhere.')); else { await guard(() => api.imgBorrar({ dir: D.dir, rel: r })); setStatus(say('Image removed and file sent to the trash.')); } } else setStatus(say('Image removed (Ctrl+Z brings it back).')); panelFotos();
+    const f = de(b); if (a === 'ir') { closePops(); irA(f.t.rel, f.linea); return; } if (a === 'otra') { const r = await guard(() => api.imgElegir(D.dir)); if (r?.[0]) { edita(f, { ruta: r[0] }); panelFotos(); } return; } edita(f, null); if (a === 'borrar') { let r = f.ruta; try { r = decodeURI(r); } catch { /* as it is */ } if (fotosDoc().some((x) => x.ruta === f.ruta)) setStatus(say('Removed from here; the file stays because it is used elsewhere.')); else { await guard(() => api.imgBorrar({ dir: D.dir, rel: r })); setStatus(say('Image removed and file sent to the trash.')); } } else setStatus(say('Image removed (Ctrl+Z brings it back).')); panelFotos();
   };
 }
 async function archivoAFoto(f) { const from = api.filePath(f); if (from) return api.imgGuardar({ dir: D.dir, from }); const u = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return api.imgGuardar({ dir: D.dir, name: f.name && f.name !== 'image.png' ? f.name : `pegada.${(f.type.split('/')[1] || 'png').replace('svg+xml', 'svg')}`, data: btoa(s) }); }
@@ -409,7 +409,7 @@ document.addEventListener('drop', async (e) => {
   const p = api.filePath(fs[0]); if (!p) return; if (!$('#galeria').classList.contains('hidden') || !/\.tex$/i.test(p)) importar(p); else if (await api.docPermitir(p)) abrir(p);
 });
 
-/* ---------- Símbolos ---------- */
+/* ---------- Symbols ---------- */
 const SIM = { [say('Greek')]: 'alpha beta gamma delta epsilon varepsilon zeta eta theta lambda mu nu xi pi rho sigma tau phi varphi chi psi omega Gamma Delta Theta Lambda Pi Sigma Phi Psi Omega', [say('Relations')]: 'leq geq neq approx equiv sim simeq propto ll gg in notin subset subseteq supseteq perp parallel models vdash', [say('Operators')]: 'cdot times pm mp div cup cap setminus oplus otimes wedge vee neg circ star sum prod int oint partial nabla infty', [say('Arrows')]: 'to rightarrow leftarrow leftrightarrow Rightarrow Leftarrow Leftrightarrow implies iff mapsto uparrow downarrow longrightarrow hookrightarrow', [say('Logic')]: 'forall exists nexists emptyset top bot therefore because square blacksquare checkmark dots cdots vdots ddots' };
 const PIEZAS = [['\\frac{a}{b}', '\\frac{}{}', 6], ['\\sqrt{x}', '\\sqrt{}', 6], ['x^{n}', '^{}', 2], ['x_{i}', '_{}', 2], ['\\sum_{i=1}^{n}', '\\sum_{i=1}^{n} ', 15], ['\\prod_{i=1}^{n}', '\\prod_{i=1}^{n} ', 16], ['\\int_{a}^{b}', '\\int_{a}^{b} ', 13], ['\\lim_{x\\to 0}', '\\lim_{x \\to 0} ', 16], ['\\hat{x}', '\\hat{}', 5], ['\\bar{x}', '\\bar{}', 5], ['\\vec{v}', '\\vec{}', 5], ['\\mathbb{R}', '\\mathbb{}', 8], ['\\mathcal{L}', '\\mathcal{}', 9], ['\\mathbf{x}', '\\mathbf{}', 8], ['\\text{si}', '\\text{}', 6], ['\\left(x\\right)', '\\left(  \\right)', 7], ['\\{x\\}', '\\{  \\}', 3], ['|x|', '|  |', 2], ['\\lVert x\\rVert', '\\lVert  \\rVert', 7], ['\\lfloor x\\rfloor', '\\lfloor  \\rfloor', 8], ['\\lceil x\\rceil', '\\lceil  \\rceil', 7], ['\\binom{n}{k}', '\\binom{}{}', 7], ['\\overline{x}', '\\overline{}', 10], ['\\underbrace{x}_{n}', '\\underbrace{}_{}', 12], ['\\arg\\min_x', '\\argmin_{} ', 9]];
 function ponSimbolo(x, c) { const ed = act()?.lectura ? edTexto() : act()?.ed || edTexto(), dentro = ed.mate(); const t = dentro ? x + (/\\[a-zA-Z]+$/.test(x) && /[a-zA-Z]/.test(ed.valor[ed.ta.selectionStart] || '') ? ' ' : '') : `$${x.trimEnd()}$`; ed.insertar(t, { sel: c != null ? [c + (dentro ? 0 : 1), c + (dentro ? 0 : 1)] : null }); }
@@ -417,10 +417,10 @@ $('#btn-simbolos').onclick = (e) => {
   const p = $('#pop-simbolos'); if (!p.dataset.hecho) { p.innerHTML = ('<div class="sim-g"><small>' + say('Pieces') + '</small><div class="sim-r" data-p></div></div>') + Object.keys(SIM).map((g) => `<div class="sim-g"><small>${g}</small><div class="sim-r" data-g="${g}"></div></div>`).join('') + ('<p class="mini">' + say('Outside a formula they are written between $…$.') + '</p>'); const boton = (c, tex, x, k) => { const b = document.createElement('button'); b.title = x.trim(); katex.render(tex, b, { throwOnError: false }); b.onmousedown = (ev) => { ev.preventDefault(); ponSimbolo(x, k); }; c.append(b); }; PIEZAS.forEach(([v, x, k]) => boton($('[data-p]', p), v, x, k)); for (const g in SIM) SIM[g].split(' ').forEach((s) => boton($(`[data-g="${g}"]`, p), '\\' + s, '\\' + s)); p.dataset.hecho = 1; } openPop(p, e.currentTarget);
 };
 
-/* ---------- Referencias ---------- */
+/* ---------- References ---------- */
 const bibTab = () => [...D.T.values()].find((t) => t.modo === 'bib');
 $('#btn-refs').onclick = (e) => { pintarRefs(); if (openPop($('#pop-refs'), e.currentTarget)) $('#refs-q')?.focus(); };
-// añade una ficha BibTeX al .bib del reporte y devuelve la clave con la que ha quedado
+// adds a BibTeX entry to the .bib of the report and returns the key it ended up with
 function anadirBib(x) {
       const ya = new Set(clavesBib()); x = x.replace(/^(\s*@\w+\s*\{\s*)([^,\s]+)/gm, (_, y, c) => { let z = c.normalize('NFD').replace(/[^\w:.-]/g, ''), i = 98; const o = z; while (ya.has(z)) z = o + String.fromCharCode(i++); ya.add(z); return y + z; }); if (!M.clavesBib(x).length) { setStatus(say('That does not look like a BibTeX entry.'), true); return null; }
       let b = bibTab(); if (!b) { b = { rel: 'referencias.bib', nombre: 'referencias.bib', modo: 'bib', texto: '', guardado: '' }; D.T.set(b.rel, b); D.abiertas.add(b.rel); if (D.tipo === 'tex' && !/\\bibliography\{|\\addbibresource/.test(valor(texto()))) setStatus(say("Created referencias.bib: add \\usepackage[style=ieee,backend=bibtex]{biblatex}, \\addbibresource{referencias.bib} and \\printbibliography.")); } const v = valor(b), n = v.replace(/\s*$/, v.trim() ? '\n\n' : '') + x + '\n'; b.texto = n; b.ed?.poner(n); alCambiar(b); refrescarBarra(); pintarRefs(); setStatus((say('Reference added:') + ' ') + M.clavesBib(x).join(', '));
@@ -429,11 +429,11 @@ function anadirBib(x) {
 function pintarRefs() {
   const p = $('#pop-refs'), t = bibTab(), L = t ? M.entradasBib(valor(t)) : [], cit = new Set(D.tipo === 'md' ? D.r.citas : [...valor(texto()).matchAll(/\\\w*cite\w*\*?(?:\[[^\]]*\])*\{([^}]*)\}/gi)].flatMap((m) => m[1].split(',').map((x) => x.trim())));
   p.innerHTML = `<h4>${say('References')}<span class="spacer"></span>${t ? ('<button data-a="editar">' + say('Edit .bib') + '</button>') : ''}</h4><input id="refs-q" type="search" placeholder="${say('Search by author, title, year…')}" style="width:100%"><div id="refs-lista"></div><h4>${say('Add')}</h4><textarea id="refs-n" class="caja" rows="3" style="width:100%" spellcheck="false" placeholder="${say('Paste a DOI (10.1109/TSSC.1968.300136) or the BibTeX entry from Google Scholar')}"></textarea><div class="dlg-btns" style="margin-top:8px"><button data-a="add" class="primary">${say('Add')}</button></div>`;
-  const pinta = () => { const q = $('#refs-q').value.toLowerCase(); $('#refs-lista').innerHTML = L.filter((r) => `${r.clave} ${r.autor} ${r.titulo} ${r.anio}`.toLowerCase().includes(q)).map((r) => `<button class="ref" data-k="${esc(r.clave)}" title="Citar"><span>${esc(r.titulo || r.clave)}<small>${esc(r.autor.replace(/ and /g, '; '))} · ${esc(r.anio)}${cit.has(r.clave) ? (' ' + say('· cited ✓')) : ''}</small></span><code>${esc(r.clave)}</code></button>`).join('') || '<p class="mini">' + (L.length ? say('None matches.') : say('There are no references yet.')) + '</p>'; }; pinta(); $('#refs-q').oninput = pinta;
-  // tu biblioteca del Referenciario: sale al buscar, y al pulsar se añade a este reporte y se cita
+  const pinta = () => { const q = $('#refs-q').value.toLowerCase(); $('#refs-lista').innerHTML = L.filter((r) => `${r.clave} ${r.autor} ${r.titulo} ${r.anio}`.toLowerCase().includes(q)).map((r) => `<button class="ref" data-k="${esc(r.clave)}" title="${say('Cite')}"><span>${esc(r.titulo || r.clave)}<small>${esc(r.autor.replace(/ and /g, '; '))} · ${esc(r.anio)}${cit.has(r.clave) ? (' ' + say('· cited ✓')) : ''}</small></span><code>${esc(r.clave)}</code></button>`).join('') || '<p class="mini">' + (L.length ? say('None matches.') : say('There are no references yet.')) + '</p>'; }; pinta(); $('#refs-q').oninput = pinta;
+  // your Referenciario library: shown when searching; a click adds it to this report and cites it
   const aqui = new Set(L.map((r) => r.clave)); let bibl = null; p.insertAdjacentHTML('beforeend', '<div id="refs-bibl"></div>');
   const pintaBibl = async () => { const q = $('#refs-q')?.value.toLowerCase().trim(), c = $('#refs-bibl'); if (!c) return; if (!q || q.length < 2) { c.innerHTML = ''; return; } bibl ??= M.entradasBib(await api.refsBiblioteca() || ''); if (!c.isConnected || $('#refs-q').value.toLowerCase().trim() !== q) return;
-    const R = bibl.filter((r) => !aqui.has(r.clave) && `${r.clave} ${r.autor} ${r.titulo} ${r.anio}`.toLowerCase().includes(q)).slice(0, 20); c.innerHTML = R.length ? `<h4>${say('In your Referenciario')}</h4>${R.map((r) => `<button class="ref" data-bibl="${esc(r.clave)}" title="Añadir y citar"><span>${esc(r.titulo || r.clave)}<small>${esc(r.autor.replace(/ and /g, '; '))} · ${esc(r.anio)}</small></span><code>${esc(r.clave)}</code></button>`).join('')}` : ''; };
+    const R = bibl.filter((r) => !aqui.has(r.clave) && `${r.clave} ${r.autor} ${r.titulo} ${r.anio}`.toLowerCase().includes(q)).slice(0, 20); c.innerHTML = R.length ? `<h4>${say('In your Referenciario')}</h4>${R.map((r) => `<button class="ref" data-bibl="${esc(r.clave)}" title="${say('Add and cite')}"><span>${esc(r.titulo || r.clave)}<small>${esc(r.autor.replace(/ and /g, '; '))} · ${esc(r.anio)}</small></span><code>${esc(r.clave)}</code></button>`).join('')}` : ''; };
   $('#refs-q').addEventListener('input', () => guard(pintaBibl));
   p.onclick = async (e) => {
     const deBibl = e.target.closest('[data-bibl]')?.dataset.bibl; if (deBibl) { const ficha = await guard(() => api.refsFicha(deBibl)); const c = ficha && anadirBib(ficha); if (c) { closePops(); const ed = edTexto(); ed.insertar(ed.modo === 'md' ? `[@${c}]` : `\\cite{${c}}`); } return; }
@@ -446,7 +446,7 @@ function pintarRefs() {
 }
 
 /* =========================================================
-   Colores, columnas, plantilla, datos
+   Colours, columns, template, details
    ========================================================= */
 $('#columnas').onclick = (e) => { const c = +e.target.closest('button')?.dataset.c; if (!c) return; if (D.tipo === 'md') { ponerMeta({ columnas: c }); return; } const t = texto(), v = valor(t), cl = (v.match(M.RE_CLASE) || [])[3]; if (!cl) { setStatus(say("This file has no \\documentclass."), true); return; } const dos = valor(D.T.get(cl + '.cls') || { texto: '' }).includes('{doscolumnas}'); irA(t.rel); t.ed.todo(M.ponerColumnas(v, c, dos)); refrescarBarra(); };
 function ponerMeta(c, quieto) { for (const [k, v] of Object.entries(c)) if (v === '' || v == null) delete D.meta[k]; else D.meta[k] = v; D.pend = true; traducir(); refrescarLatex(); if (!quieto) refrescarBarra(); guardarPronto(); compilarPronto(); }
@@ -481,12 +481,12 @@ function pinBadge() { const n = pinState().items.filter((x) => x.nuevo).length; 
 async function syncPinterest(quieto) {
   if (!pinState().board) { if (!quieto) setStatus(say('First add the link of a public Pinterest board.')); return; }
   if (pinBusy) return; pinBusy = true; const ps = pinState(); try {
-    const { items } = await api.pinFetch({ board: ps.board, known: ps.items.map((x) => x.guid) }), nv = []; for (const it of items) { try { const img = await loadImg(it.data), hs = [...new Set((it.title.match(/#[0-9a-f]{6}\b/gi) || []).map((h) => h.toLowerCase()))], cols = hs.length >= 3 ? hs.map((h) => ({ w: 1 / hs.length, ...hexToLch(h) })) : imagePalette(img), c = document.createElement('canvas'), z = 90 / img.height; c.width = Math.round(img.width * z); c.height = 90; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); const pp = paletasDePin(cols); if (pp.length) nv.push({ guid: it.guid, link: it.link, thumb: c.toDataURL('image/jpeg', 0.7), paletas: pp, nuevo: true }); } catch { /* ilegible */ } }
+    const { items } = await api.pinFetch({ board: ps.board, known: ps.items.map((x) => x.guid) }), nv = []; for (const it of items) { try { const img = await loadImg(it.data), hs = [...new Set((it.title.match(/#[0-9a-f]{6}\b/gi) || []).map((h) => h.toLowerCase()))], cols = hs.length >= 3 ? hs.map((h) => ({ w: 1 / hs.length, ...hexToLch(h) })) : imagePalette(img), c = document.createElement('canvas'), z = 90 / img.height; c.width = Math.round(img.width * z); c.height = 90; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); const pp = paletasDePin(cols); if (pp.length) nv.push({ guid: it.guid, link: it.link, thumb: c.toDataURL('image/jpeg', 0.7), paletas: pp, nuevo: true }); } catch { /* unreadable */ } }
     ps.items = [...nv, ...ps.items]; ps.lastSync = Date.now(); persist(); if (!quieto) setStatus(nv.length ? `📌 ${nv.length} ${say('new pins.')}` : say('📌 There are no new pins.'));
   } catch (e) { if (!quieto) setStatus('📌 Pinterest: ' + limpiaErr(e), true); } finally { pinBusy = false; pinBadge(); if (D && !$('#pop-paletas').classList.contains('hidden')) pintarPaletas(); }
 }
 
-/* ---------- Plantilla del documento ---------- */
+/* ---------- Template of the document ---------- */
 $('#btn-plantilla').onclick = async (e) => {
   const b = e.currentTarget; await leerPlantillas(); const p = $('#pop-plantilla');
   if (D.tipo === 'tex') { menu(b, [[say('Save this .tex as my template…'), async () => { if (!(await guard(() => guardarTodo()))) return; importar(D.file); }], [say('Show templates'), async () => { if (await cerrarDoc()) galeria(); }]]); return; }
@@ -499,7 +499,7 @@ async function ponerPlantilla(id) {
   const tipoAntes = d.pl.defecto?.tipo; d.pl = r.plantilla; d.archivos = r.archivos; const c = { plantilla: id }; for (const k of Object.keys(d.meta)) if (/^color[-:]/.test(k)) c[k] = ''; for (const k of ['columnas', 'portada', 'tablas', 'letra', 'tamano', 'margenes']) c[k] = ''; if ((d.meta.tipo || '') === (tipoAntes || '')) c.tipo = d.pl.defecto?.tipo || ''; ponerMeta(c); (state.ultimo ||= {}).plantilla = id; persist(); setStatus(`${say('Template “')}${d.pl.nombre}${say('”: the text stays the same, only the look changes.')}`);
 }
 
-/* ---------- ⚙ Documento ---------- */
+/* ---------- ⚙ Document ---------- */
 $('#btn-datos').onclick = (e) => {
   const p = $('#pop-datos'), m = D.meta, o = (k, d) => String(M.opcion(m, D.pl, k, d)), sel = (k, ops, d = '') => `<select data-m="${k}">${ops.map(([v, n]) => `<option value="${v}" ${String(m[k] ?? (k in (D.pl.defecto || {}) ? D.pl.defecto[k] : d)) === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`, txt = (k, n, x = '', c = '') => `<label class="${c}">${n}<input type="text" data-m="${k}" value="${esc(m[k] || '')}" placeholder="${esc(x)}"></label>`, chk = (k, n, d = 'no') => `<label class="check"><input type="checkbox" data-c="${k}" ${M.si(o(k, d)) ? 'checked' : ''}> ${n}</label>`;
   const au = M.autores(m.autores); p.innerHTML = `<h4>${say('Details')}</h4><div class="campos">${txt('titulo', say('Title'), '', 'todo')}${txt('subtitulo', say('Subtitle'), '', 'todo')}${txt('asignatura', say('Subject'))}${txt('tipo', say('Kind'), say('Assignment 4, Report…'))}${txt('curso', say('Year'))}${txt('fecha', say('Date'), say('today'))}</div><h4>${say('Authors')}<span class="spacer"></span><button data-a="aut">＋</button></h4><div id="auts">${(au.length ? au : [{ nombre: '', nia: '' }]).map((a) => `<div class="aut"><input type="text" data-n value="${esc(a.nombre)}" placeholder="${say('Full name')}"><input type="text" data-i value="${esc(a.nia)}" placeholder="${say('ID number (optional)')}"><button data-a="noaut" class="ghost">×</button></div>`).join('')}</div>
@@ -513,21 +513,21 @@ $('#btn-datos').onclick = (e) => {
 };
 $('#btn-indice').onclick = (e) => { const p = $('#pop-indice'), tx = D.tipo === 'md' ? null : act()?.modo === 'tex' ? act() : texto(), L = D.tipo === 'md' ? D.r.indice : M.indiceTex(valor(tx)); p.innerHTML = L.map((x) => `<button data-l="${x.linea}" style="padding-left:${8 + (x.nivel - 1) * 16}px;${x.nivel > 1 ? 'color:var(--ui-muted)' : ''}">${esc(x.titulo.replace(/[*`$]/g, ''))}</button>`).join('') || ('<p class="mini">' + say('There are no sections yet.') + '</p>'); p.onclick = (ev) => { const b = ev.target.closest('[data-l]'); if (b) { closePops(); irA(tx ? tx.rel : 'texto', +b.dataset.l); } }; openPop(p, e.currentTarget); };
 
-/* ---------- Exportar ---------- */
+/* ---------- Export ---------- */
 async function guardarComo(f) { if (D) await guard(() => guardarTodo()); const n = await guard(() => api.guardarComo({ file: f })); if (!n) return; if (!n.startsWith(lib.root + '/')) { state.externos = [...new Set([n, ...(state.externos || [])])]; await api.saveState(state); } setStatus((say('Copy saved in') + ' ') + tilde(n)); if (D) await abrir(n); else cargarLib(); }
 async function seguirEnLatex() { const d = D; await guard(() => guardarTodo()); const n = await askText(say('Name of the .tex'), d.principal.replace(/\.tex$/, say('-by-hand.tex')), say('Create and open'), say('It is a copy to edit by hand. The plain text stays as it is.')); if (!n) return; const f = `${d.dir}/${base(n).replace(/(\.tex)?$/, '.tex')}`; if (f === `${d.dir}/${d.principal}` || (await api.docMtime(f))) { setStatus(say('There is already a file with that name.'), true); return; } if (await guard(() => api.docGuardar({ file: f, texto: d.r.tex }))) abrir(f); }
 const sinError = () => { if (D.res?.errores.some((x) => x.tipo === 'error')) setStatus(say('Careful: there are LaTeX errors; the PDF may be incomplete.'), true); };
 async function esperarPdf() { await guard(() => guardarTodo()); compilarPronto.ya(); await compilar(); while (compilando) await new Promise((r) => setTimeout(r, 100)); }
 $('#btn-exportar').onclick = (e) => menu(e.currentTarget, [[say('Save PDF…'), async () => { const nom = D.tipo === 'md' ? titulo() : base(D.file).replace(/\.tex$/, ''); await esperarPdf(); const f = await guard(() => api.exportarPdf({ file: D.file, nombre: nom, dir: D.dir })); if (f) { setStatus((say('PDF saved in') + ' ') + tilde(f)); sinError(); } }], [say('Open the PDF'), async () => { await esperarPdf(); if (D.tipo === 'md') await guard(() => api.copiarPdf({ file: D.file, destino: `${D.dir}/${D.principal.replace(/\.tex$/, '.pdf')}` })); await guard(() => api.openPath(D.tipo === 'md' ? `${D.dir}/${D.principal.replace(/\.tex$/, '.pdf')}` : D.res.pdf)); }], [say('.zip for Overleaf…'), async () => { await guard(() => guardarTodo()); const f = await guard(() => api.exportarZip({ file: D.file, nombre: D.tipo === 'md' ? base(D.dir) : base(D.file).replace(/\.tex$/, '') })); if (f) setStatus((say('Zip saved in') + ' ') + tilde(f)); }], [say('Copy the LaTeX'), async () => { await navigator.clipboard.writeText(D.tipo === 'md' ? D.r.tex : valor(texto())); setStatus(say('LaTeX copied.')); }], ...(D.tipo === 'md' ? [null, [(say('Save as…') + ' <small>' + say('copy in another folder') + '</small>'), () => guardarComo(D.file)], [say('Go on by hand in LaTeX…'), seguirEnLatex]] : []), null, [say('Open the folder'), () => api.openPath(D.dir)]]);
 
-/* ---------- Buscar y reemplazar ---------- */
+/* ---------- Find and replace ---------- */
 function abrirBuscador() { const b = $('#buscador'), ed = act()?.ed; if (!ed) return; b.classList.remove('hidden'); const s = ed.valor.slice(ed.ta.selectionStart, ed.ta.selectionEnd); if (s && !s.includes('\n')) $('#b-que').value = s; $('#b-que').focus(); $('#b-que').select(); contar(); }
 const sitios = () => { const q = $('#b-que').value.toLowerCase(), v = act().ed.valor.toLowerCase(), o = []; if (q) for (let i = v.indexOf(q); i >= 0; i = v.indexOf(q, i + q.length)) o.push(i); return o; }; const contar = () => { $('#b-n').textContent = $('#b-que').value ? sitios().length + ' ' + say('times') : ''; };
 function buscar(dir) { const ed = act().ed, L = sitios(), n = $('#b-que').value.length; if (!L.length) { contar(); return; } const p = ed.ta.selectionStart, i = dir > 0 ? L.find((x) => x > p || (x === p && ed.ta.selectionEnd !== p + n)) ?? L[0] : [...L].reverse().find((x) => x < p) ?? L[L.length - 1]; const f = document.activeElement; ed.foco(); ed.ta.setSelectionRange(i, i + n); ed.verCursor(); if (f?.closest('#buscador')) f.focus(); $('#b-n').textContent = `${L.indexOf(i) + 1} ${say('of')} ${L.length}`; }
 $('#b-que').oninput = contar; $('#b-que').onkeydown = $('#b-por').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); if (e.target.id === 'b-por') $('#b-uno').click(); else buscar(e.shiftKey ? -1 : 1); } if (e.key === 'Escape') { e.stopPropagation(); $('#b-x').click(); } }; $('#b-sig').onclick = () => buscar(1); $('#b-ant').onclick = () => buscar(-1); $('#b-x').onclick = () => { $('#buscador').classList.add('hidden'); act()?.ed.foco(); };
 $('#b-uno').onclick = () => { const ed = act().ed, a = ed.ta.selectionStart, b = ed.ta.selectionEnd, q = $('#b-que').value; if (q && !ed.ta.readOnly && ed.valor.slice(a, b).toLowerCase() === q.toLowerCase()) ed.reemplazar(a, b, $('#b-por').value); buscar(1); }; $('#b-todo').onclick = () => { const ed = act().ed, L = sitios(), n = $('#b-que').value.length, r = $('#b-por').value; if (!L.length || ed.ta.readOnly) return; let v = ed.valor, o = '', u = 0; for (const i of L) { o += v.slice(u, i) + r; u = i + n; } ed.todo(o + v.slice(u)); setStatus(`${L.length} ${say('changed (Ctrl+Z undoes it).')}`); contar(); };
 
-/* ---------- Tamaños, tema, teclas ---------- */
+/* ---------- Sizes, theme, keys ---------- */
 function ponerFs(px) { state.fs = Math.max(10, Math.min(28, px)); document.documentElement.style.setProperty('--ed-fs', state.fs + 'px'); persist(); }
 $('#f-mas').onclick = () => ponerFs((state.fs || 15) + 1); $('#f-menos').onclick = () => ponerFs((state.fs || 15) - 1); $('#editores').addEventListener('wheel', (e) => { if (e.ctrlKey) { e.preventDefault(); ponerFs((state.fs || 15) + (e.deltaY < 0 ? 1 : -1)); } }, { passive: false }); window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 const ponerPanel = (w, g = true) => { document.documentElement.style.setProperty('--panel-w', w); if (g) { state.panelW = w; persist(); } }; $('#tirador').addEventListener('mousedown', (e) => { e.preventDefault(); const c = $('#cuerpo').getBoundingClientRect(), izq = $('#cuerpo').classList.contains('izq'); const m = (ev) => { const x = izq ? ev.clientX - c.left : c.right - ev.clientX; ponerPanel(Math.max(22, Math.min(78, (x / c.width) * 100)).toFixed(1) + '%', false); }, s = () => { removeEventListener('mousemove', m); removeEventListener('mouseup', s); ponerPanel(document.documentElement.style.getPropertyValue('--panel-w')); }; addEventListener('mousemove', m); addEventListener('mouseup', s); }); $('#tirador').ondblclick = () => ponerPanel('50%');
@@ -540,7 +540,7 @@ document.addEventListener('keydown', (e) => {
   if (k === 's') { e.preventDefault(); if (e.shiftKey && D.tipo === 'md') guardarComo(D.file); else guardar(); } else if (e.key === 'Enter') { e.preventDefault(); compilar(); } else if (k === 'f' && !e.shiftKey) { e.preventDefault(); abrirBuscador(); } else if (k === 't' && !e.shiftKey && D.tipo !== 'plantilla') { e.preventDefault(); abrirTabla(); } else if (e.shiftKey && k === 'g') { e.preventDefault(); ponerColores(paletaAlAzar()); } else if ((k === '1' || k === '2') && !e.shiftKey && D.tipo !== 'plantilla') { e.preventDefault(); $(`#columnas [data-c="${k}"]`).click(); } else if (k === '0') { e.preventDefault(); Visor.ponerZoom(0); } else if (k === '+' || k === '=') { e.preventDefault(); $('#z-mas').click(); } else if (k === '-' && !e.shiftKey) { e.preventDefault(); $('#z-menos').click(); }
 });
 
-/* ---------- Arranque ---------- */
+/* ---------- Start ---------- */
 const listo = (async () => {
   if (!window.Visor) await new Promise((r) => window.addEventListener('visor', r, { once: true })); state = (await api.loadState()) || {}; ponerTema(state.theme || 'dark'); ponerFs(state.fs || 15); if (state.panelW) ponerPanel(state.panelW, false); $('#cuerpo').classList.toggle('izq', !!state.izq); $('#v-seguir').checked = state.seguir !== false; Visor.alPulsar = pulsarPdf; Visor.alZoom = pintaZoom;
   const s = await api.snips(); if (s) Editor.cargarSnips(s.texto); await cargarLib(); leerPlantillas(); pinBadge(); SERIE.refresh(pinState()); if (Date.now() - pinState().lastSync > 7 * 864e5) syncPinterest(true); setStatus(''); $('#status-der').textContent = say('F1: help'); return true;

@@ -1,4 +1,4 @@
-// necesita REPORTARIO_REFS con una carpeta que tenga library.bib
+// needs REPORTARIO_REFS with a folder that has library.bib
 const f0 = await api.libNuevo({ dir: lib.root, name: 'Citas', meta: { plantilla: 'articulo', titulo: 'Citas' }, cuerpo: '\n# Uno\n\nTexto.\n' });
 await abrir(f0, 1e9); await espera(() => D.res && !compilando);
 $('#btn-refs').click(); const q = $('#refs-q'); q.value = 'cost paths'; q.dispatchEvent(new Event('input'));

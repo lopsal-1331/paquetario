@@ -1,4 +1,4 @@
-// Libretario — interfaz: estantería, libreta abierta, pasar páginas, escribir en la hoja
+// Libretario — interface: shelf, open notebook, turning pages, writing on the sheet
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const M = window.Motor;
@@ -6,8 +6,8 @@ const M = window.Motor;
 
 let state = {};
 let lib = null;            // { root, tree }
-let nb = null;             // libreta abierta: { file, name, dir, meta, pages, cfg }
-let cur = 0;               // página actual (índice)
+let nb = null;             // open notebook: { file, name, dir, meta, pages, cfg }
+let cur = 0;               // current page (index)
 let editing = null;        // { i, s, e, top }
 let flipping = false;
 let sysFonts = [];
@@ -17,7 +17,7 @@ const TAPAS = ['#c96f53', '#b5473a', '#e3a64f', '#d98ba4', '#8a6fb0', '#4f7cac',
 const DIBUJOS = { liso: say('Plain'), lunares: say('Polka dots'), rayas: say('Stripes'), cuadros: say('Checks'), puntos: say('Small dots'), ondas: say('Waves') };
 
 /* ---------------------------------------------------------
-   Utilidades
+   Utilities
    --------------------------------------------------------- */
 const esc = M.esc;
 const tilde = (p) => String(p || '').replace(/^\/home\/[^/]+/, '~');
@@ -29,7 +29,7 @@ let persistT;
 function persist() { clearTimeout(persistT); persistT = setTimeout(() => api.saveState(state), 300); }
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
-// Pequeño diálogo para pedir un texto (Electron no tiene prompt())
+// Small dialog to ask for a text (Electron has no prompt())
 function askText(title, value = '', ok = say('OK')) {
   return new Promise((resolve) => {
     const d = document.createElement('div');
@@ -71,25 +71,25 @@ document.addEventListener('mousedown', (e) => {
 });
 
 /* ---------------------------------------------------------
-   Tapas
+   Covers
    --------------------------------------------------------- */
-// meta.portada: ruta relativa a la estantería (dir) o, en el diálogo de nueva libreta, ruta absoluta
+// meta.portada: path relative to the shelf (dir) or, in the dialog of a new notebook, absolute path
 function portadaURL(meta, dir) {
   const p = meta.portada;
   if (!p) return '';
   return api.fileURL(p.startsWith('/') ? p : `${dir}/${p}`);
 }
-// Nombre de archivo posible (lo mismo que hace main.js) y título que se ve (ver tituloLibreta en main.js)
+// Possible file name (the same as main.js does) and title that is shown (see tituloLibreta in main.js)
 const safeName = (n) => String(n || '').replace(/[\/\\:*?"<>|]/g, '').replace(/\s+/g, ' ').trim();
 function tituloLibreta(meta, pages, base) {
   if (meta.titulo) return meta.titulo;
   const h = String(pages?.[0] || '').match(/^\s*#\s+(.+?)\s*$/m);
   return h && h[1] !== base && safeName(h[1]) === base ? h[1] : base;
 }
-// Si el título lleva signos que el nombre de archivo no admite, se guarda entero en «titulo:»
+// If the title has signs that a file name does not admit, it is saved whole in «titulo:»
 function guardarTitulo(meta, name) { if (safeName(name) !== name) meta.titulo = name; else delete meta.titulo; }
-// Ajusta la letra de los títulos de las tapas a lo largo que sean: grande si es corto, más pequeña si es largo,
-// sin partir palabras a lo bruto y sin pasarse del alto que cabe en la tapa (si ni así cabe, «…»)
+// Fits the font of the cover titles to their length: big if short, smaller if long,
+// without cutting words roughly or going over the height of the cover (if it still does not fit, «…»)
 function ajustarTitulos(root = document) {
   $$('.tapa .etiqueta b, .rotulo-tapa b', root).forEach((b) => {
     const caja = b.closest('.etiqueta, .rotulo-tapa'), tapa = b.closest('.tapa, .hoja');
@@ -98,11 +98,11 @@ function ajustarTitulos(root = document) {
     const largo = [...b.textContent].length;
     let em = largo <= 10 ? 1.5 : largo <= 18 ? 1.3 : largo <= 32 ? 1.15 : 1.05;
     b.style.webkitLineClamp = ''; b.classList.remove('recortado', 'partir');
-    // cabe si no pasa del alto y ninguna palabra se sale de lo ancho (las palabras no se parten)
+    // it fits if it is not over the height and no word goes out of the width (words are not cut)
     const cabe = () => caja.offsetHeight <= maxH && b.scrollWidth <= b.clientWidth + 1;
     for (b.style.fontSize = em + 'em'; !cabe() && em > 0.55; em -= 0.05) b.style.fontSize = em.toFixed(2) + 'em';
-    if (b.scrollWidth > b.clientWidth + 1) b.classList.add('partir');   // una palabra enorme: ya sí se parte
-    if (!cabe()) {   // muy largo: las líneas que quepan y «…»
+    if (b.scrollWidth > b.clientWidth + 1) b.classList.add('partir');   // a huge word: now it is cut
+    if (!cabe()) {   // very long: the lines that fit and «…»
       b.classList.add('recortado');
       const lh = parseFloat(getComputedStyle(b).lineHeight) || b.offsetHeight / 3;
       b.style.webkitLineClamp = Math.max(2, Math.floor((maxH - (caja.offsetHeight - b.offsetHeight)) / lh));
@@ -123,10 +123,10 @@ function tapaHTML(meta, name, pages, h = 200, dir = '') {
 }
 
 /* ---------------------------------------------------------
-   Estantería
+   Shelf
    --------------------------------------------------------- */
 function shelves() {
-  // Lista plana de estanterías: la raíz y todas las carpetas (con su ruta «A / B»)
+  // Flat list of shelves: the root and all the folders (with their path «A / B»)
   const out = [];
   const walk = (f, label) => {
     out.push({ ...f, label });
@@ -197,7 +197,7 @@ $('#estantes').addEventListener('contextmenu', (e) => {
       const actual = lib && shelves().flatMap((s) => s.libretas).find((l) => l.file === file);
       const name = await askText(say('Rename notebook'), actual?.name || file.split('/').pop().replace(/\.md$/, ''), say('Rename'));
       const to = name && await guard(() => api.libRename({ from: file, name }));
-      if (to) {   // el título entero (con ? : …) va en «titulo:» si el archivo no lo admite
+      if (to) {   // the whole title (with ? : …) goes in «titulo:» if the file does not admit it
         const txt = await guard(() => api.libRead(to));
         if (txt != null) {
           const p = M.parse(txt), antes = p.meta.titulo;
@@ -211,7 +211,7 @@ $('#estantes').addEventListener('contextmenu', (e) => {
     if (b.dataset.a === 'del' && confirm(say('Move this notebook to the trash?')) && await guard(() => api.libTrash(file))) loadLib();
   };
 });
-// Arrastrar una libreta a otra estantería
+// Drag a notebook to another shelf
 $('#estantes').addEventListener('dragstart', (e) => {
   const it = e.target.closest('.libreta-item[data-file]');
   if (it) e.dataTransfer.setData('text/x-libreta', it.dataset.file);
@@ -239,7 +239,7 @@ $('#btn-estante').onclick = async () => {
 };
 $('#btn-root').onclick = async () => { if (await guard(() => api.libChooseRoot())) { state = await api.loadState(); loadLib(); } };
 
-/* ---------- Buscar en todas las libretas ---------- */
+/* ---------- Search in all the notebooks ---------- */
 const textCache = new Map();
 const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const runSearch = debounce(async () => {
@@ -269,10 +269,10 @@ $('#buscar').oninput = runSearch;
 $('#resultados').onclick = (e) => { const b = e.target.closest('.res'); if (b) openNotebook(b.dataset.file, +b.dataset.i); };
 
 /* ---------------------------------------------------------
-   Nueva libreta
+   New notebook
    --------------------------------------------------------- */
 const nueva = { tapa: TAPAS[0], 'tapa-dibujo': 'liso', tamano: 'a6', papel: 'puntos', 'color-papel': '#f7f1e3', letra: 'Caveat' };
-// Una paleta → claves del frontmatter
+// A palette → keys of the front matter
 const paletaMeta = (p) => ({ 'color-papel': p.papel, 'color-puntos': p.puntos, tinta: p.tinta, titulos: p.titulos, acento: p.acento, tapa: p.tapa });
 function chips(el, options, value, onPick) {
   el.innerHTML = Object.entries(options).map(([k, v]) => `<button data-v="${esc(k)}" class="${k === value ? 'on' : ''}">${esc(typeof v === 'string' ? v : v.nombre)}</button>`).join('');
@@ -281,7 +281,7 @@ function chips(el, options, value, onPick) {
 function swatches(el, colors, value, onPick) {
   const has = colors.includes(String(value).toLowerCase());
   el.innerHTML = colors.map((c) => `<button data-v="${c}" style="background:${c}" class="${c === String(value).toLowerCase() ? 'on' : ''}" title="${c}"></button>`).join('') +
-    `<input type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(value) ? value : '#888888')}" title="Otro color" class="${has ? '' : 'on'}">`;
+    `<input type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(value) ? value : '#888888')}" title="${say('Another colour')}" class="${has ? '' : 'on'}">`;
   el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $$('button', el).forEach((x) => x.classList.toggle('on', x === b)); onPick(b.dataset.v); };
   $('input', el).oninput = (e) => { $$('button', el).forEach((x) => x.classList.remove('on')); onPick(e.target.value); };
 }
@@ -340,7 +340,7 @@ $('#n-crear').onclick = async () => {
   const { paleta: _p, portada: fotoAbs, ...elegido } = nueva;
   const meta = { ...M.DEFAULTS, ...elegido, creada: new Date().toISOString().slice(0, 10) };
   guardarTitulo(meta, name);
-  if (fotoAbs) {   // la foto se copia a <estantería>/imagenes/
+  if (fotoAbs) {   // the photo is copied to <shelf>/imagenes/
     const rel = await guard(() => api.imgSave({ md: `${dir}/${safeName(name)}.md`, from: fotoAbs }));
     if (rel) meta.portada = rel;
   }
@@ -355,7 +355,7 @@ $('#n-crear').onclick = async () => {
 };
 
 /* ---------------------------------------------------------
-   Libreta abierta
+   Open notebook
    --------------------------------------------------------- */
 async function openNotebook(file, page) {
   const txt = await guard(() => api.libRead(file));
@@ -395,7 +395,7 @@ function updateCrumb() {
   c.innerHTML = `${rel ? esc(rel.replace(/\//g, ' / ')) + ' / ' : ''}<b>${esc(nb.name)}</b>`;
 }
 
-/* ---------- Guardar ---------- */
+/* ---------- Save ---------- */
 let saveT = null;
 function scheduleSave() { $('#crumb').classList.add('dirty'); clearTimeout(saveT); saveT = setTimeout(saveNow, 600); }
 async function saveNow() {
@@ -406,7 +406,7 @@ async function saveNow() {
 }
 window.addEventListener('beforeunload', () => { if (saveT && nb) api.libWrite({ file: nb.file, text: M.serialize(nb.meta, nb.pages) }); });
 
-/* ---------- Imágenes ---------- */
+/* ---------- Images ---------- */
 function imgURL(src) {
   if (/^(file:|data:|blob:)/.test(src)) return src;
   if (src.startsWith('/')) return api.fileURL(src);
@@ -425,26 +425,26 @@ function imgRatio(url) {
   return null;
 }
 
-/* ---------- Pliego (dos páginas) o una página ---------- */
-// Vista: «auto» (por defecto) = dos páginas si caben bien; una si la ventana es estrecha o si haces zoom
+/* ---------- Spread (two pages) or one page ---------- */
+// View: «auto» (default) = two pages if they fit well; one if the window is narrow or you zoom in
 let autoDoble = true;
 const doble = () => { const v = state.vista || 'auto'; return v === 'auto' ? autoDoble : v === 'doble'; };
 const zoomF = () => state.zoom || 1;
-// Medidas para la vista automática: en «Auto» el tamaño parte siempre del de la vista que toca sin zoom,
-// así al acercar no hay salto al pasar de dos páginas a una (solo se deja de ver la de al lado)
+// Measures for the automatic view: in «Auto» the size always starts from the view that applies without zoom,
+// so that zooming in does not jump from two pages to one (the other page just stops being seen)
 function medidasVista() {
   const m = $('#mesa'), S = nb.cfg.size, pw = S.w * M.G, ph = S.h * M.G;
   const W = m.clientWidth - 130, H = m.clientHeight - 60;
   const sD = Math.min(W / (2 * pw), H / ph, 2.4), sU = Math.min(W / pw, H / ph, 2.4);
-  const base2 = sD >= 0.92 * sU;   // sin zoom, ¿caben dos casi tan grandes como una?
+  const base2 = sD >= 0.92 * sU;   // without zoom, do two fit almost as big as one?
   return { pw, W, sD, sU, base2, base: base2 ? sD : sU };
 }
 function calcAutoDoble() {
   if (!nb) return autoDoble;
   const { pw, W, base2, base } = medidasVista();
-  return base2 && base * zoomF() * 2 * pw <= W + 2;   // dos páginas mientras quepan a lo ancho
+  return base2 && base * zoomF() * 2 * pw <= W + 2;   // two pages while they fit in the width
 }
-// devuelve true si ha cambiado la vista (y ya se ha repintado)
+// returns true if the view has changed (and has been repainted)
 function recomputeVista() {
   const v = calcAutoDoble();
   if (v === autoDoble) return false;
@@ -452,18 +452,18 @@ function recomputeVista() {
   if (nb && (state.vista || 'auto') === 'auto') { renderSpread(); return true; }
   return false;
 }
-// En doble página: la 1.ª página va a la derecha (a la izquierda, el interior de la tapa)
+// In double page: the 1st page goes on the right (on the left, the inside of the cover)
 function spreadOf(i) { if (!doble()) return [i]; const k = Math.floor((i + 1) / 2); return [2 * k - 1, 2 * k]; }
 function sideOf(i) { return doble() && Math.abs(i % 2) === 1 ? 'izq' : 'der'; }
 function pageOpts(i, lado) {
-  const cuenta = {};   // ejercicios/ejemplos de las páginas anteriores: la numeración sigue
-  let heredado = null;   // bloque que la página anterior dejó abierto
+  const cuenta = {};   // exercises/examples of the previous pages: the numbering goes on
+  let heredado = null;   // block that the previous page left open
   for (let k = 0; k < i && k < nb.pages.length; k++) { M.contarBloques(nb.pages[k], cuenta); heredado = M.bloqueAbierto(nb.pages[k], null); }
   return { cfg: nb.cfg, num: i + 1, lado, url: imgURL, ratio: imgRatio, cuenta, heredado };
 }
 function pageHTML(i, lado) {
   const S = nb.cfg.size, G = M.G;
-  if (i < 0) {   // interior de la tapa
+  if (i < 0) {   // inside of the cover
     return `<div class="hoja contratapa lado-izq" style="width:${S.w * G}px;height:${S.h * G}px;background:color-mix(in oklab, var(--tapa) 82%, #000)">` +
       `<div class="rotulo-tapa" style="position:absolute;inset:${G * 3}px ${G * 2.5}px auto;padding:${G * .7}px;background:#fbf8f1;border-radius:6px;color:#2b2a30;text-align:center;font-size:${G * 1.1}px;line-height:1.2;box-shadow:0 1px 3px rgba(0,0,0,.3)">` +
       `<div style="opacity:.55;font-size:.7em">${say('This notebook belongs to')}</div><b lang="${LANG}">${esc(nb.name)}</b></div></div>`;
@@ -477,7 +477,7 @@ function pageHTML(i, lado) {
 function slotHTML(i, lado) {
   return `<div class="slot ${lado}" data-i="${i}">${pageHTML(i, lado)}${i >= 0 && i < nb.pages.length ? ('<div class="esquina" title="' + say('Turn page') + '"></div>') : ''}</div>`;
 }
-// el muelle va al mismo ritmo que la cuadrícula: cada anilla a la altura de una fila de puntos
+// the spiral follows the grid: each ring at the height of a row of dots
 function lomoHTML() { return `<div class="lomo ${esc(nb.cfg.encuadernacion)}" style="--g:${nb.cfg.g}px;--base:${nb.cfg.base.toFixed(2)}px"></div>`; }
 
 function renderSpread() {
@@ -489,7 +489,7 @@ function renderSpread() {
   fitBook();
   M.snap(libro);
   reajustarTrasFuentes();
-  // páginas que no caben
+  // pages that do not fit
   for (const sl of $$('.slot', libro)) {
     const i = +sl.dataset.i;
     if (i < 0 || i >= nb.pages.length) continue;
@@ -501,7 +501,7 @@ function renderSpread() {
   ajustarTitulos(libro);
   updateBar();
 }
-// margen de unos px: giros de las fotos y rasgos de la letra no cuentan como «no cabe»
+// a few px of margin: tilted photos and strokes of the letters do not count as «does not fit»
 function overflows(area) { return !!area && (area.scrollHeight > area.clientHeight + 9 || area.scrollWidth > area.clientWidth + 9); }
 function fitBook() {
   const libro = $('#libro'), mesa = $('#mesa');
@@ -510,35 +510,35 @@ function fitBook() {
   libro.style.width = w + 'px'; libro.style.height = h + 'px';
   const md = medidasVista();
   const fit = (state.vista || 'auto') === 'auto' ? md.base : doble() ? md.sD : md.sU;
-  // zoom (no transform: scale) para que el texto se dibuje nítido a cualquier tamaño
+  // zoom (not transform: scale) so that the text is sharp at any size
   libro.style.zoom = Math.max(0.3, fit * zoomF());
   const z = zoomF();
   $('#zoom-v').textContent = Math.abs(z - 1) < 0.01 ? say('Fit') : Math.round(z * 100) + ' %';
 }
-// fuera del propio aviso de tamaño (repintar dentro hace que el navegador se salte el siguiente)
+// outside the size notice itself (repainting inside makes the browser skip the next one)
 let rsT = 0;
 new ResizeObserver(() => { clearTimeout(rsT); rsT = setTimeout(() => { if (nb && !recomputeVista()) fitBook(); }, 30); }).observe($('#mesa'));
 
 /* ---------- Zoom ---------- */
-// cx, cy: punto de la pantalla que se queda quieto (el ratón); si no, el centro
-// snap: redondear a «Ajustada» si queda muy cerca (botones); con la rueda no, o los pasos pequeños no salen nunca del 100 %
+// cx, cy: point of the screen that stays still (the mouse); otherwise, the centre
+// snap: round to «Fit» if it is very close (buttons); not with the wheel, or small steps never leave 100 %
 function setZoom(z, cx, cy, snap = true) {
   if (!nb) return;
   z = Math.max(0.5, Math.min(4, z));
   const mesa = $('#mesa'), libro = $('#libro'), r = mesa.getBoundingClientRect();
-  if (cx == null && editing) {   // con botones o teclado mientras escribes: el zoom se centra en lo que escribes
+  if (cx == null && editing) {   // with buttons or keyboard while writing: the zoom centres on what you write
     const aq = $(`.slot[data-i="${editing.i}"] .aqui`)?.getBoundingClientRect();
     if (aq && aq.bottom > r.top && aq.top < r.bottom) { cx = Math.min(Math.max(aq.left + Math.min(aq.width, 200) / 2, r.left), r.right); cy = aq.top + aq.height / 2; }
   }
   cx ??= r.left + r.width / 2; cy ??= r.top + r.height / 2;
-  // la página bajo el ratón y el punto dentro de ella (fracción), para que se quede quieto aunque cambie la vista
+  // the page under the mouse and the point inside it (fraction), so that it stays still even if the view changes
   let slot = document.elementFromPoint(cx, cy)?.closest?.('.slot');
   if (!slot || !libro.contains(slot)) slot = $(`.slot[data-i="${cur}"]`);
   const i = slot ? +slot.dataset.i : cur, sr = slot?.getBoundingClientRect();
   const fx = sr ? (cx - sr.left) / sr.width : 0.5, fy = sr ? (cy - sr.top) / sr.height : 0.5;
   state.zoom = snap && Math.abs(z - 1) < 0.03 ? 1 : z; persist();
   const antes = doble();
-  if (calcAutoDoble() !== autoDoble && antes && (state.vista || 'auto') === 'auto') cur = i;   // de dos a una: queda la que miras
+  if (calcAutoDoble() !== autoDoble && antes && (state.vista || 'auto') === 'auto') cur = i;   // from two to one: the one you are looking at stays
   if (!recomputeVista()) fitBook();
   const s2 = $(`.slot[data-i="${i}"]`) || $(`.slot[data-i="${cur}"]`);
   if (!s2) return;
@@ -549,7 +549,7 @@ function setZoom(z, cx, cy, snap = true) {
 $('#zoom-mas').onclick = () => setZoom(zoomF() * 1.2);
 $('#zoom-menos').onclick = () => setZoom(zoomF() / 1.2);
 $('#zoom-v').onclick = () => setZoom(1);
-// la rueda se acumula y se aplica una vez por fotograma (un ratón de rueda fina o el touchpad mandan decenas de avisos)
+// the wheel adds up and is applied once per frame (a fine wheel or a touchpad send dozens of notices)
 let rueda = null;
 $('#mesa').addEventListener('wheel', (e) => {
   if (!e.ctrlKey || !nb) return;
@@ -563,7 +563,7 @@ $('#mesa').addEventListener('wheel', (e) => {
     setZoom(zoomF() * Math.exp(-Math.max(-300, Math.min(300, dd)) * 0.0015), x, y, false);
   });
 }, { passive: false });
-// Ctrl+rueda fuera de la libreta y del editor: que no haga nada raro
+// Ctrl+wheel outside the notebook and the editor: do nothing odd
 window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 
 function updateBar() {
@@ -584,7 +584,7 @@ function updateBar() {
 }
 $('#salto').oninput = (e) => { commitEdit(); cur = +e.target.value; renderSpread(); };
 
-/* ---------- Pasar páginas ---------- */
+/* ---------- Turning pages ---------- */
 async function go(target, animate = true) {
   if (!nb || flipping) return;
   const n = nb.pages.length;
@@ -605,7 +605,7 @@ async function go(target, animate = true) {
   const blank = (lado) => `<div class="hoja papel-${nb.cfg.papel} lado-${lado}" style="width:${PW}px;height:${PH}px"></div>`;
   let end;
   if (doble()) {
-    // la hoja que gira lleva por delante la página que se va y por detrás la que llega
+    // the turning sheet has the page that leaves on its front and the one that arrives on its back
     const [L, R] = a, [L2, R2] = b;
     if (fwd) {
       pl.innerHTML = slotHTML(L, 'izq') + slotHTML(R2, 'der') + lomoHTML();
@@ -656,9 +656,9 @@ $('#btn-vista').onclick = () => {
   setStatus({ auto: say('Automatic view: two pages if they fit well, one if the window is narrow or you zoom in.'), doble: say('Always two pages.'), una: say('Always one page.') }[state.vista]);
 };
 
-/* ---------- Pulsar en la hoja ---------- */
-// Si la libreta no cabe (zoom), arrastrar mueve la vista: un clic sin arrastrar sigue abriendo la página para escribir.
-// Con el botón central o con Espacio pulsado, arrastrar siempre mueve.
+/* ---------- Click on the sheet ---------- */
+// If the notebook does not fit (zoom), dragging moves the view: a click without dragging still opens the page to write.
+// With the middle button or with Space held, dragging always moves.
 let espacio = false, pan = null;
 const desborda = () => { const m = $('#mesa'); return m.scrollWidth > m.clientWidth + 2 || m.scrollHeight > m.clientHeight + 2; };
 window.addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && !/TEXTAREA|INPUT|SELECT/.test(document.activeElement?.tagName)) { espacio = true; $('#mesa').classList.add('mano'); e.preventDefault(); } });
@@ -670,7 +670,7 @@ $('#mesa').addEventListener('mousedown', (e) => {
   const m = $('#mesa');
   pan = { x: e.clientX, y: e.clientY, sl: m.scrollLeft, st: m.scrollTop, movido: forzado, ev: e };
   e.preventDefault();
-  e.stopImmediatePropagation();   // el clic en la hoja se decide al soltar
+  e.stopImmediatePropagation();   // the click on the sheet is decided on release
 }, true);
 window.addEventListener('mousemove', (e) => {
   if (!pan) return;
@@ -686,7 +686,7 @@ window.addEventListener('mouseup', (e) => {
   const p = pan;
   pan = null;
   $('#mesa').classList.remove('arrastrando');
-  if (!p.movido && p.ev.button === 0) {   // era un clic: lo de siempre
+  if (!p.movido && p.ev.button === 0) {   // it was a click: the usual
     if (p.ev.target.closest('#libro')) pulsarHoja(p.ev);
     else if (!p.ev.target.closest('.slot')) commitEdit();
   }
@@ -720,12 +720,12 @@ function toggleTask(i, l) {
   scheduleSave(); renderSpread();
 }
 
-/* ---------- Escribir directamente en la hoja ---------- */
+/* ---------- Writing directly on the sheet ---------- */
 const vivo = () => (state.escritura || 'vivo') === 'vivo';
 const edTA = () => (vivo() ? $('#panel-ta') : $('.hoja textarea.escribir'));
 const posDeLinea = (text, line) => text.split('\n').slice(0, line + 1).join('\n').length;
 function startEdit(i, line = null) {
-  if (editing && editing.i === i && vivo()) {   // ya escribiendo esta página: solo mover el cursor
+  if (editing && editing.i === i && vivo()) {   // already writing this page: only move the cursor
     const ta = $('#panel-ta');
     if (line != null) { const p = posDeLinea(ta.value, line); ta.setSelectionRange(p, p); editing.s = editing.e = p; }
     ta.focus(); marcarCursor();
@@ -744,7 +744,7 @@ function startEdit(i, line = null) {
     const ta = $('#panel-ta');
     ta.focus({ preventScroll: true });
     ta.setSelectionRange(editing.s, editing.e);
-    const linea = ta.value.slice(0, editing.s).split('\n').length;   // que se vea la línea del cursor
+    const linea = ta.value.slice(0, editing.s).split('\n').length;   // make the line of the cursor visible
     ta.scrollTop = Math.max(0, linea * 23 - ta.clientHeight / 2);
     marcarCursor();
   }
@@ -767,7 +767,7 @@ function attachEditor() {
   sl.classList.add('editando');
   $('.sobra', sl)?.remove();
   const hoja = $('.hoja', sl), area = $('.area', hoja);
-  // en modo escritura se ve el texto tal cual, sobre la misma cuadrícula y con el mismo margen
+  // in writing mode the text is seen as it is, on the same grid and with the same margin
   area.style.visibility = 'hidden';
   const ta = document.createElement('textarea');
   ta.className = 'escribir';
@@ -803,10 +803,10 @@ function commitEdit(render = true) {
   $('#panel-ta').dataset.i = '';
   if (render) renderSpread();
 }
-// Con el panel, los menús de estilo no cierran la escritura: el cambio se ve al momento
+// With the panel, the style menus do not close the writing: the change is seen at once
 function soltarHoja() { if (!vivo()) commitEdit(); }
 
-/* ---------- Panel de escritura: la página se maqueta en directo ---------- */
+/* ---------- Writing panel: the page is laid out live ---------- */
 function renderSlot(i) {
   const sl = $(`.slot[data-i="${i}"]`);
   if (!sl) return;
@@ -837,7 +837,7 @@ function marcarCursor() {
   best?.classList.add('aqui');
   if (best) seguirCursor(best);
 }
-// Con zoom, la vista sigue a lo que escribes: si el renglón se sale (o casi), se centra en él
+// With zoom, the view follows what you write: if the line goes out (or almost), it centres on it
 function seguirCursor(el) {
   if (pan || !desborda()) return;
   const m = $('#mesa'), r = m.getBoundingClientRect(), b = el.getBoundingClientRect();
@@ -874,9 +874,9 @@ function editorKeys(e) {
   const set = (val, a, b = a) => { ta.value = val; ta.setSelectionRange(a, b); ta.dispatchEvent(new Event('input')); };
   const wrap = (m) => {
     const sel = v.slice(s, en);
-    // sin selección y justo antes del cierre («**palabra|**»): salir del formato, el cursor pasa detrás de las marcas
-    // (con asteriscos: «*|**» cierra primero la cursiva; «**|» la negrita)
-    const run = (v.slice(s).match(/^\*+/) || [''])[0].length;   // asteriscos seguidos tras el cursor
+    // without selection and right before the close («**word|**»): leave the format, the cursor goes after the marks
+    // (with asterisks: «*|**» closes the italics first; «**|» the bold)
+    const run = (v.slice(s).match(/^\*+/) || [''])[0].length;   // consecutive asterisks after the cursor
     const cierra = m === '*' ? run % 2 === 1 : m === '**' ? run === 2 || run >= 4 : v.startsWith(m, s);
     if (!sel && v.startsWith(m, s) && cierra) {
       const abiertas = (v.slice(v.lastIndexOf('\n', s - 1) + 1, s).split(m).length - 1) % 2 === 1;
@@ -893,12 +893,12 @@ function editorKeys(e) {
   if (e.ctrlKey && !e.shiftKey && k === 'b') { e.preventDefault(); wrap('**'); return; }
   if (e.ctrlKey && !e.shiftKey && k === 'i') { e.preventDefault(); wrap('*'); return; }
   if (e.ctrlKey && !e.shiftKey && k === 'h') { e.preventDefault(); wrap('=='); return; }
-  if (e.ctrlKey && !e.shiftKey && k === 'm') {   // fórmula en línea $…$; otra vez sobre una vacía $|$ → bloque $$|$$
+  if (e.ctrlKey && !e.shiftKey && k === 'm') {   // inline formula $…$; again on an empty one $|$ → block $$|$$
     e.preventDefault();
     if (s === en && v[s - 1] === '$' && v[s] === '$' && v[s - 2] !== '$' && v[s + 1] !== '$') { set(v.slice(0, s - 1) + '$$$$' + v.slice(s + 1), s + 1); return; }
     wrap('$'); return;
-  }   // fórmula en línea $…$
-  if (e.ctrlKey && k === 'enter') { e.preventDefault(); e.stopPropagation(); addPage((editing?.i ?? cur) + 1); return; }   // página nueva detrás
+  }   // inline formula $…$
+  if (e.ctrlKey && k === 'enter') { e.preventDefault(); e.stopPropagation(); addPage((editing?.i ?? cur) + 1); return; }   // new page after this one
   if (e.altKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
     e.preventDefault();
     const i = editing.i, to = e.key === 'ArrowRight' ? i + 1 : i - 1;
@@ -908,12 +908,12 @@ function editorKeys(e) {
     goAndEdit(to);
     return;
   }
-  if (e.key === 'Tab' && !v.slice(s, en).includes('\n') && !v.slice(s, en).includes('|')) {   // en una tabla: saltar a la casilla siguiente (o anterior con Mayús)
+  if (e.key === 'Tab' && !v.slice(s, en).includes('\n') && !v.slice(s, en).includes('|')) {   // in a table: jump to the next cell (or the previous one with Shift)
     const ls = v.lastIndexOf('\n', s - 1) + 1, le = v.indexOf('\n', s) < 0 ? v.length : v.indexOf('\n', s);
     if (/^\s*\|/.test(v.slice(ls, le))) {
       e.preventDefault();
       const esSep = (a, b) => /^\s*\|?(\s*:?-+:?\s*\|)+\s*:?-*:?\s*$/.test(v.slice(a, b));
-      // casillas de la línea [a, b): rangos de texto entre barras (sin espacios)
+      // cells of the line [a, b): ranges of text between bars (without spaces)
       const celdas = (a, b) => {
         const out = [], l = v.slice(a, b);
         const bars = [...l.matchAll(/(?<!\\)\|/g)].map((m) => m.index);
@@ -925,7 +925,7 @@ function editorKeys(e) {
         }
         return out;
       };
-      const lineas = [];   // todas las filas de la tabla (sin la separadora)
+      const lineas = [];   // all the rows of the table (without the separator)
       let a = ls; while (a > 0) { const pa = v.lastIndexOf('\n', a - 2) + 1; if (!/^\s*\|/.test(v.slice(pa, a - 1))) break; a = pa; }
       for (let p = a; p <= v.length;) {
         const q = v.indexOf('\n', p) < 0 ? v.length : v.indexOf('\n', p);
@@ -939,7 +939,7 @@ function editorKeys(e) {
       const sel = (c) => ta.setSelectionRange(c[0], c[1]);
       if (e.shiftKey) { if (k > 0) sel(todas[k - 1]); return; }
       if (k >= 0 && k < todas.length - 1) { sel(todas[k + 1]); return; }
-      // última casilla: nueva fila debajo, en su primera casilla
+      // last cell: new row below, in its first cell
       const [p, q] = lineas[lineas.length - 1];
       const n = Math.max(1, celdas(p, q).length);
       const fila = '\n|' + '   |'.repeat(n);
@@ -947,7 +947,7 @@ function editorKeys(e) {
       return;
     }
   }
-  if (e.key === 'Tab') {   // sangrar / quitar sangría de las líneas seleccionadas
+  if (e.key === 'Tab') {   // indent / unindent the selected lines
     e.preventDefault();
     const a = v.lastIndexOf('\n', s - 1) + 1;
     const b = en + (v.indexOf('\n', en) < 0 ? v.length - en : v.indexOf('\n', en) - en);
@@ -958,13 +958,13 @@ function editorKeys(e) {
     set(v.slice(0, a) + joined + v.slice(b), Math.max(a, s + delta0), en + (joined.length - (b - a)));
     return;
   }
-  if (e.key === 'Enter' && !e.shiftKey && s === en) {   // las listas siguen solas
+  if (e.key === 'Enter' && !e.shiftKey && s === en) {   // lists go on by themselves
     const a = v.lastIndexOf('\n', s - 1) + 1;
     const line = v.slice(a, s);
     const m = line.match(/^(\s*)((?:[-*•]\s+)?\[[ xX]\]\s+|[-*•]\s+|(\d+)([.)])\s+|>\s?|!!\s|(?:->|=>)\s*)(.*)$/);
     if (!m) return;
     e.preventDefault();
-    if (!m[5].trim()) { set(v.slice(0, a) + v.slice(s), a); return; }   // ítem vacío: se acaba la lista
+    if (!m[5].trim()) { set(v.slice(0, a) + v.slice(s), a); return; }   // empty item: the list ends
     let mark = m[2];
     if (m[3]) mark = `${+m[3] + 1}${m[4]} `;
     else mark = mark.replace(/\[[xX]\]/, '[ ]');
@@ -978,7 +978,7 @@ async function goAndEdit(i) {
   startEdit(i, null);
 }
 
-/* ---------- Fotos: botón, arrastrar y pegar ---------- */
+/* ---------- Photos: button, drag and paste ---------- */
 function insertImages(i, paths) {
   if (!paths?.length) return;
   const lines = paths.map((p) => `![](${encodeURI(p)})`).join('\n');
@@ -1045,7 +1045,7 @@ $('#libro').addEventListener('drop', async (e) => {
   insertImages(i, paths);
 });
 
-/* ---------- Páginas: añadir, mover, borrar ---------- */
+/* ---------- Pages: add, move, delete ---------- */
 async function addPage(at, text = '') {
   commitEdit(false);
   nb.pages.splice(at, 0, text);
@@ -1070,7 +1070,7 @@ $('#pop-mas').onclick = async (e) => {
     case 'unir':
       if (i < P.length - 1) {
         let a = P[i].replace(/\s+$/, ''), b = P[i + 1].replace(/^\s*\{[^}]*\}\s*\n?/, '');
-        // un bloque partido en dos (::: … / :::tipo+) vuelve a ser uno
+        // a block split in two (::: … / :::type+) becomes one again
         if (/\n?\s*:::\s*$/.test(a) && /^\s*:::\s*[\wáéíóúñÁÉÍÓÚÑ]+\+.*(\n|$)/.test(b)) { a = a.replace(/\n?\s*:::\s*$/, ''); b = b.replace(/^\s*:::.*(\n|$)/, ''); }
         P[i] = a + '\n' + b; P.splice(i + 1, 1);
       }
@@ -1084,7 +1084,7 @@ $('#pop-mas').onclick = async (e) => {
   scheduleSave(); renderSpread();
 };
 
-/* ---------- Pasar lo que no cabe a la página siguiente ---------- */
+/* ---------- Moving what does not fit to the next page ---------- */
 function fits(text, i) {
   const m = $('#medir');
   m.style.cssText = M.vars(nb.cfg);
@@ -1102,12 +1102,12 @@ function splitOverflow(i) {
   while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); if (fits(build(mid), i)) lo = mid; else hi = mid - 1; }
   if (lo >= textIdx.length) { renderSpread(); return; }
   if (lo === 0) { setStatus(say('The photos already fill the page: try another layout (▦) or move a photo to another page.'), true); return; }
-  // mejor cortar en una línea en blanco o antes de un título, si está cerca
+  // better to cut at a blank line or before a title, if there is one close
   for (let k = lo; k > Math.max(1, lo - 4); k--) {
     const l = lines[textIdx[k]] ?? '';
     if (!l.trim() || /^\s*#/.test(l)) { lo = k; break; }
   }
-  // las tablas no se parten si caben enteras en la página siguiente; si no caben, la parte de abajo repite la cabecera
+  // tables are not split if they fit whole in the next page; if they do not, the lower part repeats the header
   const fila = (p) => /^\s*\|/.test(lines[textIdx[p]] ?? '');
   let cabecera = null;
   if (lo > 0 && lo < textIdx.length && fila(lo - 1) && fila(lo)) {
@@ -1118,7 +1118,7 @@ function splitOverflow(i) {
     else if (conCab && lo > t0 + 2) cabecera = [lines[textIdx[t0]], lines[textIdx[t0 + 1]]];
     else if (conCab && t0 > 0) lo = t0;
   }
-  // los mapas y árboles no se parten: pasan enteros a la página siguiente
+  // maps and trees are not split: they go whole to the next page
   {
     let ini = -1;
     for (let p = 0; p < lo; p++) {
@@ -1128,7 +1128,7 @@ function splitOverflow(i) {
     }
     if (ini > 0) lo = ini;
   }
-  // no dejar un bloque con solo su título al final de la página: pasa entero
+  // do not leave a block with only its title at the end of the page: it goes whole
   {
     let q = lo - 1;
     while (q >= 0 && !lines[textIdx[q]].trim()) q--;
@@ -1138,7 +1138,7 @@ function splitOverflow(i) {
   while (restLines.length && !restLines[0].trim()) restLines.shift();
   if (cabecera) restLines.unshift(...cabecera);
   nb.pages[i] = build(lo).replace(/\s+$/, '');
-  // ¿el corte cae dentro de un bloque (:::ejemplo…) o de un código (```)? se cierra aquí y sigue en la otra página
+  // does the cut fall inside a block (:::ejemplo…) or some code (```)? it closes here and goes on in the other page
   let abierto = null;
   for (const k of textIdx.slice(0, lo)) {
     const l = lines[k].trim();
@@ -1161,7 +1161,7 @@ function splitOverflow(i) {
 }
 $('#btn-sobra').onclick = () => splitOverflow(editing?.i ?? cur);
 
-/* ---------- Esquemas de página ---------- */
+/* ---------- Page layouts ---------- */
 const lns = (x, y0, y1, w, step = 7) => { const o = []; for (let y = y0; y <= y1; y += step) o.push(['t', x, y, w * (0.7 + ((y * 7) % 3) / 10), 2.5]); return o; };
 const MINI = {
   libre: [...lns(12, 10, 88, 76)],
@@ -1198,7 +1198,7 @@ $('#btn-esquema').onclick = (e) => {
   openPop(pop, e.currentTarget);
 };
 
-/* ---------- Índice ---------- */
+/* ---------- Contents ---------- */
 $('#btn-indice').onclick = (e) => {
   const pop = $('#pop-indice');
   const plain = (s) => s.replace(/[*=_~`]/g, '').replace(/^\s*(#+|[-*]|\d+[.)]|>|!!|\[[ xX]\])\s*/, '').trim();
@@ -1215,7 +1215,7 @@ $('#btn-indice').onclick = (e) => {
 };
 $('#btn-ayuda').onclick = (e) => openPop($('#pop-ayuda'), e.currentTarget);
 
-/* ---------- Ajustes de la libreta ---------- */
+/* ---------- Settings of the notebook ---------- */
 async function setMeta(k, v) {
   if (k === 'letra') await ensureFont(v);
   nb.meta[k] = v;
@@ -1248,7 +1248,7 @@ $('#btn-ajustes').onclick = (e) => {
   openPop($('#pop-ajustes'), e.currentTarget);
 };
 
-/* ---------- Barra de estilo: colores, letra, puntos ---------- */
+/* ---------- Style bar: colours, font, dots ---------- */
 function syncEstilo() {
   if (!nb) return;
   const c = nb.cfg;
@@ -1278,8 +1278,8 @@ $('#e-cuad').oninput = (e) => setMeta('cuadricula', e.target.value);
 $('#e-pt').oninput = (e) => setMeta('tamano-punto', e.target.value);
 $('#e-papel').onchange = (e) => setMeta('papel', e.target.value);
 
-/* ---------- Paletas ---------- */
-// OKLCH → #hex (para generar paletas armoniosas con contraste)
+/* ---------- Palettes ---------- */
+// OKLCH → #hex (to generate harmonious palettes with contrast)
 function oklch(L, C, h) {
   const a = C * Math.cos(h * Math.PI / 180), b = C * Math.sin(h * Math.PI / 180);
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s2 = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
@@ -1363,7 +1363,7 @@ $('#pop-paletas').addEventListener('click', async (e) => {
   renderPaletas();
 });
 
-/* ---------- Pinterest: tu tablero de paletas → paletas de libreta ---------- */
+/* ---------- Pinterest: your board of palettes → notebook palettes ---------- */
 const PIN_BOARD = '';
 const SEMANA = 7 * 24 * 3600 * 1000;
 const pinState = () => (state.pinterest ||= { board: PIN_BOARD, lastSync: 0, items: SERIE.items() });
@@ -1383,7 +1383,7 @@ function rgbToOklab(r, g, b) {
 }
 const labToLch = ([L, a, b]) => ({ L, C: Math.hypot(a, b), H: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 });
 const hexToLch = (h) => labToLch(rgbToOklab(...[1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16))));
-// Colores dominantes de una imagen (k-means en OKLab), con su peso
+// Dominant colours of an image (k-means in OKLab), with their weight
 function imagePalette(img, k = 7) {
   const S = 90, sc = Math.min(1, S / Math.max(img.width, img.height));
   const cv = document.createElement('canvas');
@@ -1419,7 +1419,7 @@ function imagePalette(img, k = 7) {
   });
   return out.sort((a, b) => b.w - a.w);
 }
-// De los colores del pin a paletas de libreta: una clara siempre y otra oscura si el pin es oscuro
+// From the colours of the pin to notebook palettes: always a light one, and a dark one if the pin is dark
 function paletasDePin(cols) {
   if (!cols.length) return [];
   const cl = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1445,7 +1445,7 @@ function paletasDePin(cols) {
 const loadImg = (s) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = s; });
 async function pinFromItem(it) {
   const img = await loadImg(it.data);
-  // si la descripción del pin trae los #hex, mandan esos
+  // if the description of the pin has the #hex, those rule
   const hexes = [...new Set((it.title.match(/#[0-9a-f]{6}\b/gi) || []).map((h) => h.toLowerCase()))];
   const cols = hexes.length >= 3 ? hexes.map((h) => ({ w: 1 / hexes.length, ...hexToLch(h) })) : imagePalette(img);
   const cv = document.createElement('canvas'), sc = 120 / img.height;
@@ -1466,7 +1466,7 @@ async function syncPinterest({ quiet = false } = {}) {
   try {
     const { items } = await api.pinFetch({ board: ps.board, known: ps.items.map((x) => x.guid) });
     const nuevos = [];
-    for (const it of items) { try { const p = await pinFromItem(it); if (p.paletas.length) nuevos.push(p); } catch { /* imagen ilegible */ } }
+    for (const it of items) { try { const p = await pinFromItem(it); if (p.paletas.length) nuevos.push(p); } catch { /* unreadable image */ } }
     ps.items = [...nuevos, ...ps.items];
     ps.lastSync = Date.now();
     persist();
@@ -1481,7 +1481,7 @@ async function syncPinterest({ quiet = false } = {}) {
 }
 $('#btn-paletas').onclick = (e) => {
   soltarHoja(); renderPaletas();
-  if (openPop($('#pop-paletas'), e.currentTarget)) {   // al verlas, dejan de ser «nuevas»
+  if (openPop($('#pop-paletas'), e.currentTarget)) {   // once seen, they stop being «new»
     const ps = pinState();
     if (ps.items.some((x) => x.nuevo)) { ps.items.forEach((x) => (x.nuevo = false)); persist(); setTimeout(pinBadge, 1500); }
   }
@@ -1509,13 +1509,13 @@ $('#a-foto').onclick = async () => {
 $('#a-foto-quitar').onclick = () => { delete nb.meta.portada; setMeta('etiqueta', nb.meta.etiqueta || 'si'); $('#a-foto-quitar').classList.add('hidden'); };
 $('#a-carpeta').onclick = () => api.openPath(nb.dir);
 
-/* ---------- PDF: una hoja por página, del tamaño de la libreta ---------- */
+/* ---------- PDF: one sheet per page, in the size of the notebook ---------- */
 async function exportPDF() {
   if (!nb) { setStatus(say('Open a notebook first.')); return; }
   commitEdit();
   await saveNow();
   setStatus(say('Preparing the PDF…'));
-  // antes de maquetar, la proporción de todas las fotos (si no, el esquema automático no acierta)
+  // before laying out, the proportion of all the photos (otherwise the automatic layout guesses wrong)
   const urls = [...new Set(nb.pages.flatMap((p) => M.splitPage(p).imgs.map((im) => imgURL(im.src))))].filter((u) => !ratios.has(u));
   await Promise.all(urls.map((u) => new Promise((res) => {
     const im = new Image();
@@ -1526,7 +1526,7 @@ async function exportPDF() {
   const S = nb.cfg.size, G = M.G;
   const pr = $('#print');
   pr.style.cssText = M.vars(nb.cfg);
-  // en papel, las páginas impares a la derecha (lomo a la izquierda) y las pares al revés
+  // on paper, odd pages on the right (spine on the left) and even ones the other way round
   pr.innerHTML = `<style>@page { size: ${S.w * G}px ${S.h * G}px; margin: 0 }</style>` +
     nb.pages.map((p, i) => M.renderPage(p, { ...pageOpts(i, i % 2 ? 'izq' : 'der'), imprimir: true }).html).join('');
   marcasImpresas(pr);
@@ -1545,8 +1545,8 @@ async function exportPDF() {
 }
 $('#btn-pdf').onclick = exportPDF;
 
-/* ---------- Letras: tamaño automático y buscador ---------- */
-// Cada fuente tiene un tamaño distinto a igual cuerpo: se mide su altura de la «x» y se iguala a la de Caveat
+/* ---------- Fonts: automatic size and finder ---------- */
+// Each font has a different size at the same body: its x-height is measured and matched to that of Caveat
 const medidas = new Map();
 async function xHeight(f) {
   await document.fonts.load(`80px "${f}"`).catch(() => {});
@@ -1555,7 +1555,7 @@ async function xHeight(f) {
   const m = ctx.measureText('xxuvnmao');
   return m.actualBoundingBoxAscent || 50;
 }
-// dónde cae la línea base de la fuente en su renglón: (ascendente − descendente) / 2, en em
+// where the baseline of the font falls in its line: (ascent − descent) / 2, in em
 function medirLineaBase(f) {
   const ctx = (xHeight.c ||= document.createElement('canvas').getContext('2d'));
   ctx.font = `100px "${f}", "Caveat"`;
@@ -1580,7 +1580,7 @@ function openFontPicker(anchor, current, onPick, tab = null, anchorPop = null) {
   renderFontList();
   $('#letras-buscar').focus();
 }
-// La muestra de cada fuente se pinta solo cuando su fila se ve: así el scroll va fluido aunque haya cientos
+// The sample of each font is painted only when its row is seen: so scrolling is smooth even with hundreds
 const fontObs = new IntersectionObserver((ents) => {
   for (const e of ents) if (e.isIntersecting) { const m = $('.muestra', e.target); m.style.fontFamily = `'${e.target.dataset.f}', "Fredoka"`; fontObs.unobserve(e.target); }
 }, { root: $('#letras-lista'), rootMargin: '120px' });
@@ -1609,7 +1609,7 @@ $('#letras-lista').onclick = (e) => {
   fontPick.onPick(b.dataset.f);
 };
 
-/* ---------- Código: fuente, tamaño y estilo ---------- */
+/* ---------- Code: font, size and style ---------- */
 const ESTILOS_CODIGO = { libreta: say('Notebook (soft background)'), invertido: say('Inverted (dark)'), recuadro: say('Box'), 'sin-fondo': say('No background') };
 function syncCodigo() {
   const c = { ...M.DEFAULTS, ...nb.meta };
@@ -1628,7 +1628,7 @@ $('#c-linea-x').oninput = (e) => { $('#c-linea-v').textContent = Math.round(e.ta
 $('#c-bloque-x').oninput = (e) => { $('#c-bloque-v').textContent = Math.round(e.target.value * 100) + '%'; setMeta('escala-codigo-bloque', e.target.value); };
 $('#c-colorear').onchange = (e) => setMeta('colorear-codigo', e.target.checked ? 'si' : 'no');
 
-/* ---------- Insertar fórmulas, tablas… ---------- */
+/* ---------- Insert formulas, tables… ---------- */
 const PLANTILLAS = {
   formula: '$$ \\frac{a}{b} = \\sqrt{x^2 + y^2} $$',
   'formula-linea': '$E = mc^2$',
@@ -1662,8 +1662,8 @@ const PLANTILLAS = {
   limitaciones: ':::limitaciones\n- \n:::',
 };
 $('#btn-insertar').onclick = (e) => openPop($('#pop-insertar'), e.currentTarget);
-// Mete un trozo de texto donde está el cursor (los bloques, en su propia línea).
-// sel = [desde, hasta] dentro del trozo para dejarlo seleccionado
+// Puts a piece of text at the cursor (blocks, on their own line).
+// sel = [from, to] inside the piece, to leave it selected
 async function insertSnippet(t, enLinea = false, sel = null) {
   const i = editing?.i ?? cur;
   if (!editing) { startEdit(i); await sleep(30); }
@@ -1690,8 +1690,8 @@ $('#pop-insertar').onclick = async (e) => {
   insertSnippet(PLANTILLAS[b.dataset.ins], b.dataset.ins === 'formula-linea');
 };
 
-/* ---------- Tabla: elegir filas × columnas ---------- */
-const TR = 8, TC = 10;   // tamaño de la rejilla (para más, los números)
+/* ---------- Table: choose rows × columns ---------- */
+const TR = 8, TC = 10;   // size of the grid (for more, the numbers)
 function marcarRejilla(f, c) {
   const cab = $('#tabla-cab').checked;
   $$('#tabla-rejilla i').forEach((el) => {
@@ -1728,19 +1728,19 @@ $('#tabla-ok').onclick = () => {
     lines.push(fila(Array.from({ length: c }, (_, k) => `Col ${k + 1}`)));
     lines.push(fila(Array.from({ length: c }, () => '---')));
   }
-  // sin cabecera, la tabla necesita al menos una fila de texto; las celdas vacías llevan un espacio
+  // without a header, the table needs at least one row of text; empty cells have a space
   for (let r = 0; r < (cab ? f - 1 : f); r++) lines.push(fila(Array.from({ length: c }, () => ' ')));
   if (!cab && !lines.length) lines.push(fila(Array.from({ length: c }, () => ' ')));
   closePops();
-  insertSnippet(lines.join('\n'), false, cab ? [2, 7] : [2, 2]);   // queda seleccionado «Col 1» para escribir encima
+  insertSnippet(lines.join('\n'), false, cab ? [2, 7] : [2, 2]);   // «Col 1» stays selected to write over it
 };
 
-/* ---------- Modo claro / oscuro ---------- */
+/* ---------- Light / dark mode ---------- */
 function applyTheme(t) { document.documentElement.dataset.theme = t; $('#theme-btn').textContent = t === 'light' ? '☀' : '☾'; }
 function toggleTheme() { state.theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; applyTheme(state.theme); persist(); }
 $('#theme-btn').onclick = toggleTheme;
 
-/* ---------- Teclado ---------- */
+/* ---------- Keyboard ---------- */
 document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (e.ctrlKey && e.shiftKey && k === 'l') { e.preventDefault(); toggleTheme(); return; }
@@ -1748,9 +1748,9 @@ document.addEventListener('keydown', (e) => {
   if (e.ctrlKey && k === 'e' && nb) { e.preventDefault(); exportPDF(); return; }
   if (e.ctrlKey && !e.shiftKey && e.key === '.' && nb) { e.preventDefault(); toggleEstilo(); return; }
   if (e.ctrlKey && k === 'enter' && nb && !$('#cuaderno').classList.contains('hidden') && !e.target.closest?.('input, textarea, select')) {
-    e.preventDefault(); addPage((editing?.i ?? cur) + 1); return;   // página nueva detrás de la actual
+    e.preventDefault(); addPage((editing?.i ?? cur) + 1); return;   // new page after the current one
   }
-  if (e.ctrlKey && nb && !$('#cuaderno').classList.contains('hidden')) {   // zoom de la hoja
+  if (e.ctrlKey && nb && !$('#cuaderno').classList.contains('hidden')) {   // zoom of the sheet
     if (k === '+' || k === '=') { e.preventDefault(); setZoom(zoomF() * 1.2); return; }
     if (k === '-') { e.preventDefault(); setZoom(zoomF() / 1.2); return; }
     if (k === '0') { e.preventDefault(); setZoom(1); return; }
@@ -1772,9 +1772,9 @@ document.addEventListener('keydown', (e) => {
 });
 $('#scrim').onclick = () => { if (!$('#dlg-nueva').classList.contains('hidden')) closeDialog(); };
 
-/* ---------- Arranque ---------- */
+/* ---------- Start ---------- */
 async function createExample() {
-  // Primera vez: una estantería con una libreta de muestra (y sus dibujos) para ver cómo funciona
+  // First time: a shelf with a sample notebook (and its drawings) to see how it works
   const dir = await guard(() => api.libNewFolder({ parent: lib.root, name: 'General' }));
   if (!dir) return;
   const E = window.EJEMPLO;
@@ -1795,10 +1795,10 @@ async function createExample() {
   applyTheme(state.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
   $('#btn-vivo').textContent = vivo() ? say('👁 Live') : say('✎ On the sheet');
   sysFonts = await api.systemFonts().catch(() => []);
-  // fuentes recién descargadas que Chromium aún no conoce: se cargan desde su archivo
+  // fonts just downloaded that Chromium does not know yet: loaded from their file
   await ensureFont(M.DEFAULTS.letra);
   pinBadge();
-  SERIE.refresh(pinState()); if (Date.now() - pinState().lastSync > SEMANA) syncPinterest({ quiet: true });   // revisión semanal de tu tablero
+  SERIE.refresh(pinState()); if (Date.now() - pinState().lastSync > SEMANA) syncPinterest({ quiet: true });   // weekly check of your board
   $('#fuentes').innerHTML = sysFonts.map((f) => `<option value="${esc(f)}">`).join('');
   await loadLib();
   if (lib && !state.ejemplo && !lib.tree.libretas.length && !lib.tree.folders.length) {
@@ -1809,7 +1809,7 @@ async function createExample() {
   updateCrumb();
 })();
 
-/* ---------- Tamaño de letra del editor: Ctrl + rueda sobre el texto ---------- */
+/* ---------- Font size of the editor: Ctrl + wheel over the text ---------- */
 function setEditorFs(px) {
   state.editorFs = Math.max(10, Math.min(28, Math.round(px)));
   document.documentElement.style.setProperty('--ed-fs', state.editorFs + 'px');
@@ -1822,7 +1822,7 @@ $('#panel-ta').addEventListener('wheel', (e) => {
   setEditorFs((state.editorFs || 14) + (e.deltaY < 0 ? 1 : -1));
 }, { passive: false });
 
-/* ---------- Ancho del editor: arrastrar su borde izquierdo ---------- */
+/* ---------- Width of the editor: drag its left edge ---------- */
 function setPanelW(px, guardar = true) {
   const w = Math.round(Math.max(260, Math.min(window.innerWidth * 0.7, px)));
   document.documentElement.style.setProperty('--panel-w', w + 'px');
@@ -1842,23 +1842,23 @@ $('#panel-tirador').addEventListener('mousedown', (e) => {
 });
 $('#panel-tirador').addEventListener('dblclick', () => setPanelW(400));
 
-/* ---------- Autocompletado de pares y fórmulas (como en Obsidian) ---------- */
-// ¿El cursor está dentro de una fórmula? ($…$ en la línea, o entre líneas $$ … $$)
-/* ---------- Mayúscula automática al empezar frase (como en Word) ----------
-   Al empezar una línea (tras «# », «- », «1. », «> », «:::ejercicio »…) o tras . ! ? … y un espacio, la primera
-   letra va en mayúscula. No en código, fórmulas, directivas (%% { |) ni tras abreviaturas (etc., p. ej., pág.).
-   Ctrl+Z justo después la vuelve a minúscula. Se quita en ⚙ Libreta (vale para todas). */
+/* ---------- Autocompletion of pairs and formulas (as in Obsidian) ---------- */
+// Is the cursor inside a formula? ($…$ in the line, or between lines $$ … $$)
+/* ---------- Automatic capital at the start of a sentence (as in Word) ----------
+   At the start of a line (after «# », «- », «1. », «> », «:::ejercicio »…) or after . ! ? … and a space, the first
+   letter is a capital. Not in code, formulas, directives (%% { |) or after abbreviations (etc., p. ej., pág.).
+   Ctrl+Z right after puts it back in lower case. Turned off in ⚙ Notebook (for all of them). */
 const ABREVIATURAS = new Set(['etc', 'eg', 'ie', 'mr', 'mrs', 'ms', 'ej', 'p', 'pág', 'págs', 'pag', 'fig', 'figs', 'núm', 'num', 'nº', 'aprox', 'vs', 'sr', 'sra', 'srta', 'dr', 'dra', 'prof', 'cap', 'vol', 'art', 'ed', 'cf', 'ss', 'pp', 'min', 'máx', 'max', 'mín', 'apdo', 'avda', 'eq', 'ec', 'obs', 'tel', 'ud', 'uds', 'izq', 'dcha', 'approx', 'resp', 'sig', 'sigs', 'tb', 'tmb', 'vid', 'op', 'cit', 'id', 'ib', 'ibid', 'al']);
 const mayusActiva = () => state.mayusculas !== false;
-let ultimaMayus = null;   // { ta, pos, letra } de la última mayúscula puesta sola
-// escribe como si se tecleara (así no se pierde el historial de Ctrl+Z del cuadro de texto)
+let ultimaMayus = null;   // { ta, pos, letra } of the last automatic capital
+// writes as if it were typed (so the Ctrl+Z history of the text box is not lost)
 function teclear(ta, a, b, txt, set) {
   ta.setSelectionRange(a, b);
   if (!document.execCommand('insertText', false, txt)) set(ta.value.slice(0, a) + txt + ta.value.slice(b), a + txt.length);
 }
 function autoMayus(e, ta, v, s, en, set) {
   if (!mayusActiva() || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || !/^\p{Ll}$/u.test(e.key)) return false;
-  if (e.key.toUpperCase() === e.key) return false;   // letras sin mayúscula (ß…)
+  if (e.key.toUpperCase() === e.key) return false;   // letters without a capital (ß…)
   if (!debeMayus(v, s)) return false;
   e.preventDefault();
   teclear(ta, s, en, e.key.toUpperCase(), set);
@@ -1881,26 +1881,26 @@ function deshacerMayus(e, ta, v, s, en, set) {
 function debeMayus(v, s) {
   if (enMate(v, s)) return false;
   const ls = v.lastIndexOf('\n', s - 1) + 1;
-  // dentro de un bloque ``` de código
+  // inside a ``` block of code
   let codigo = false;
   for (const l of v.slice(0, ls).split('\n')) if (/^\s*(```|~~~)/.test(l)) codigo = !codigo;
   if (codigo) return false;
   const linea = v.slice(ls, s);
-  if (/^\s*(%%|\{|\||```|~~~|!\[|<)/.test(linea)) return false;   // directivas, tablas, fotos, html
-  if ((linea.match(/`/g) || []).length % 2) return false;            // `código en línea`
+  if (/^\s*(%%|\{|\||```|~~~|!\[|<)/.test(linea)) return false;   // directives, tables, photos, html
+  if ((linea.match(/`/g) || []).length % 2) return false;            // `inline code`
   if (/(https?:\/\/|www\.)\S*$/.test(linea)) return false;
-  const antes = linea.replace(/[¿¡"'«“‘(\[*_=]+$/, '');                  // ¿, ¡, comillas, **, ==… al abrir
-  // empieza la línea (con su marca de título, lista, casilla, cita o bloque delante)
+  const antes = linea.replace(/[¿¡"'«“‘(\[*_=]+$/, '');                  // ¿, ¡, quotes, **, ==… when they open
+  // starts the line (with its title, list, checkbox, quote or block mark before)
   if (/^\s*(>\s*)*(#{1,6}\s+|[-*+•]\s+(\[[ xX]\]\s+)?|\[[ xX]\]\s+|\d+[.)]\s+|[a-z][.)]\s+|:::[a-zñ]+\+?\s+)?$/.test(antes)) {
     return true;
   }
-  // tras . ! ? … (y quizá comillas o paréntesis de cierre) y un espacio
+  // after . ! ? … (and maybe closing quotes or brackets) and a space
   const m = antes.match(/(\S*?)([.!?…]+)["'»”’)\]*_=]*\s+$/);
   if (!m) return false;
   if (m[2] === '.') {
     const pal = m[1].replace(/^[¿¡"'«“(\[*_]+/, '').toLowerCase();
     if (ABREVIATURAS.has(pal) || ABREVIATURAS.has(pal.replace(/\./g, ''))) return false;
-    if (/^\p{L}$/u.test(pal) || /^(\p{L}\.)+\p{L}?$/u.test(pal)) return false;   // iniciales: J. R. R., p.ej.
+    if (/^\p{L}$/u.test(pal) || /^(\p{L}\.)+\p{L}?$/u.test(pal)) return false;   // initials: J. R. R., p.ej.
   }
   return true;
 }
@@ -1910,35 +1910,35 @@ function enMate(v, s) {
   for (const l of v.slice(0, ls).split('\n')) if (/^\s*\$\$\s*$/.test(l)) bloque = !bloque;
   if (bloque) return true;
   const antes = v.slice(ls, s).replace(/\\\$/g, '');
-  if (/^\s*\$\$/.test(antes)) return (antes.match(/\$\$/g) || []).length % 2 === 1;   // $$ … $$ en una línea
+  if (/^\s*\$\$/.test(antes)) return (antes.match(/\$\$/g) || []).length % 2 === 1;   // $$ … $$ in one line
   return (antes.replace(/\$\$/g, '').match(/\$/g) || []).length % 2 === 1;
 }
 const PARES = { '(': ')', '[': ']', '{': '}' };
 const CIERRES = new Set([')', ']', '}']);
-// comandos que se completan con sus llaves en cuanto se terminan de escribir (o con Tab)
+// commands completed with their braces as soon as they are written (or with Tab)
 const COMANDOS_MATE = {
   frac: '{}{}', dfrac: '{}{}', tfrac: '{}{}', binom: '{}{}', sqrt: '{}', vec: '{}', hat: '{}', bar: '{}', tilde: '{}', dot: '{}', ddot: '{}',
   overline: '{}', underline: '{}', overbrace: '{}', underbrace: '{}', mathbf: '{}', mathrm: '{}', mathcal: '{}', mathbb: '{}',
   boldsymbol: '{}', text: '{}', textbf: '{}', textit: '{}', operatorname: '{}', underset: '{}{}', overset: '{}{}', cancel: '{}', boxed: '{}',
 };
-const SOLO_CON_TAB = new Set(['text', 'bar', 'dot']);   // son el principio de otro comando
+const SOLO_CON_TAB = new Set(['text', 'bar', 'dot']);   // they are the beginning of another command
 function autoPares(e, ta, v, s, en, set) {
   if (e.ctrlKey || e.altKey || e.metaKey) return false;
   const sel = v.slice(s, en), sig = v[s] || '', ant = v[s - 1] || '';
   const mate = enMate(v, s);
   const hecho = (val, a, b = a) => { e.preventDefault(); set(val, a, b); return true; };
-  // sin, cos, alpha… dentro de una fórmula → \sin, \cos, \alpha
+  // sin, cos, alpha… inside a formula → \sin, \cos, \alpha
   if (mate && !sel && (e.key.length === 1 || e.key === 'Tab') && !enTexto(v, s)) {
     const letra = /^[a-zA-Z]$/.test(e.key);
     const pal = (v.slice(0, s) + (letra ? e.key : '')).match(/(^|[^a-zA-Z\\])([a-zA-Z]+)$/);
     if (pal && MATE_PALABRAS.has(pal[2])) {
       const ini = s + (letra ? 1 : 0) - pal[2].length;
-      const llaves = COMANDOS_MATE[pal[2]] || '';   // \text, \frac… llevan sus llaves
-      if (letra && !/[a-zA-Z]/.test(sig) && MATE_YA.has(pal[2])) {   // completa al escribir la última letra
+      const llaves = COMANDOS_MATE[pal[2]] || '';   // \text, \frac… have their braces
+      if (letra && !/[a-zA-Z]/.test(sig) && MATE_YA.has(pal[2])) {   // completes when the last letter is written
         return hecho(v.slice(0, ini) + '\\' + v.slice(ini, s) + e.key + llaves + v.slice(s), s + 2 + (llaves ? 1 : 0));
       }
-      if (!letra) {   // al terminar la palabra (espacio, paréntesis, ^, Tab…)
-        if (llaves && /^( |Tab|\{)$/.test(e.key) && sig !== '{') {   // text + espacio / { / Tab → \text{|}
+      if (!letra) {   // when the word ends (space, bracket, ^, Tab…)
+        if (llaves && /^( |Tab|\{)$/.test(e.key) && sig !== '{') {   // text + space / { / Tab → \text{|}
           return hecho(v.slice(0, ini) + '\\' + v.slice(ini, s) + llaves + v.slice(s), s + 2);
         }
         set(v.slice(0, ini) + '\\' + v.slice(ini), s + 1);
@@ -1947,13 +1947,13 @@ function autoPares(e, ta, v, s, en, set) {
       }
     }
   }
-  // Backspace entre un par vacío: borra los dos
+  // Backspace in an empty pair: deletes both
   if (e.key === 'Backspace' && !sel && s > 0) {
     const par = PARES[ant] || (ant === '$' ? '$' : null);
     if (par && sig === par && !(ant === '$' && v[s - 2] === '$')) return hecho(v.slice(0, s - 1) + v.slice(s + 1), s - 1);
     return false;
   }
-  // Tab dentro de una fórmula: completar \comando, o saltar al siguiente hueco {} / fuera de la llave
+  // Tab inside a formula: complete \command, or jump to the next gap {} / out of the brace
   if (e.key === 'Tab' && !e.shiftKey && !sel && mate) {
     const m = v.slice(0, s).match(/\\([a-zA-Z]+)$/);
     if (m && COMANDOS_MATE[m[1]] && sig !== '{') return hecho(v.slice(0, s) + COMANDOS_MATE[m[1]] + v.slice(s), s + 1);
@@ -1964,16 +1964,16 @@ function autoPares(e, ta, v, s, en, set) {
       if (v[tras] === '{') return hecho(v, tras + 1);   // \frac{a|}{} → \frac{a}{|}
       return hecho(v, tras);
     }
-    if (resto.startsWith('$')) return hecho(v, s + (resto.startsWith('$$') ? 2 : 1));   // salir de la fórmula
+    if (resto.startsWith('$')) return hecho(v, s + (resto.startsWith('$$') ? 2 : 1));   // leave the formula
     return false;
   }
   if (e.key.length !== 1) return false;
   const c = e.key;
-  // saltar por encima del cierre que ya está escrito
+  // jump over the closing one that is already written
   if (!sel && (CIERRES.has(c) || c === '$') && sig === c) {
     if (c !== '$' || mate) return hecho(v, s + 1);
   }
-  // abrir: (  [  {  → par; con selección, la envuelve
+  // open: (  [  {  → pair; with a selection, wraps it
   if (PARES[c]) {
     if (mate && c === '{' && ant === '\\') return hecho(v.slice(0, s) + '{' + sel + '\\}' + v.slice(en), s + 1, en + 1);   // \{ … \}
     if (mate && /\\left$/.test(v.slice(0, s))) {   // \left( → \left( | \right)
@@ -1981,11 +1981,11 @@ function autoPares(e, ta, v, s, en, set) {
       return hecho(v.slice(0, s) + c + ' ' + sel + ' \\right' + cierre + v.slice(en), s + 2, s + 2 + sel.length);
     }
     if (sel) return hecho(v.slice(0, s) + c + sel + PARES[c] + v.slice(en), s + 1, en + 1);
-    if (c !== '{' && !mate && /[\wáéíóúñ]/i.test(sig)) return false;   // fuera de fórmulas, no delante de una palabra
-    if (c === '[' && !mate && /^\s*([-*+]|\d+\.)\s*$/.test(v.slice(v.lastIndexOf('\n', s - 1) + 1, s))) return false;   // «- [ ]» de las casillas
+    if (c !== '{' && !mate && /[\wáéíóúñ]/i.test(sig)) return false;   // outside formulas, not before a word
+    if (c === '[' && !mate && /^\s*([-*+]|\d+\.)\s*$/.test(v.slice(v.lastIndexOf('\n', s - 1) + 1, s))) return false;   // «- [ ]» of the checkboxes
     return hecho(v.slice(0, s) + c + PARES[c] + v.slice(s), s + 1);
   }
-  // $ → $|$ (o envuelve la selección)
+  // $ → $|$ (or wraps the selection)
   if (c === '$') {
     if (sel) return hecho(v.slice(0, s) + '$' + sel + '$' + v.slice(en), s + 1, en + 1);
     if (ant === '\\' || /\d/.test(ant) || /[\w]/.test(sig) || mate) return false;
@@ -1996,17 +1996,17 @@ function autoPares(e, ta, v, s, en, set) {
   if (c === '/' && !sel) {
     const ini = numeradorDesde(v, s);
     let num = v.slice(ini, s);
-    if (num.length > 1 && num[0] === '(' && num.at(-1) === ')') num = num.slice(1, -1);   // el paréntesis desaparece
+    if (num.length > 1 && num[0] === '(' && num.at(-1) === ')') num = num.slice(1, -1);   // the brackets disappear
     const val = v.slice(0, ini) + '\\frac{' + num + '}{}' + v.slice(s);
-    const pos = ini + 6 + num.length + (num ? 2 : 0);   // en el denominador (o en el numerador si no había nada)
+    const pos = ini + 6 + num.length + (num ? 2 : 0);   // in the denominator (or in the numerator if there was nothing)
     return hecho(val, num ? pos : ini + 6);
   }
-  // ^ y _ → ^{|} y _{|}
+  // ^ and _ → ^{|} and _{|}
   if ((c === '^' || c === '_') && sig !== '{' && ant !== '\\') {
     if (sel) return hecho(v.slice(0, s) + c + '{' + sel + '}' + v.slice(en), s + 2, en + 2);
     return hecho(v.slice(0, s) + c + '{}' + v.slice(s), s + 2);
   }
-  // \frac, \sqrt… se completan al escribir su última letra (si no son el principio de otro comando)
+  // \frac, \sqrt… are completed when their last letter is written (if they are not the beginning of another command)
   if (/[a-zA-Z]/.test(c) && !sel && !/[a-zA-Z{]/.test(sig)) {
     const m = (v.slice(0, s) + c).match(/\\([a-zA-Z]+)$/);
     if (m && COMANDOS_MATE[m[1]] && !SOLO_CON_TAB.has(m[1])) return hecho(v.slice(0, s) + c + COMANDOS_MATE[m[1]] + v.slice(s), s + 2);
@@ -2014,9 +2014,9 @@ function autoPares(e, ta, v, s, en, set) {
   return false;
 }
 
-// Dónde empieza lo que va encima de la fracción al escribir «/» justo después
+// Where what goes above the fraction starts, when typing «/» right after it
 function numeradorDesde(v, s) {
-  const pareja = (i, abre, cierra) => {   // v[i] es el cierre: busca su apertura
+  const pareja = (i, abre, cierra) => {   // v[i] is the closing one: look for its opening
     let d = 0;
     for (let k = i; k >= 0; k--) { if (v[k] === cierra) d++; else if (v[k] === abre && --d === 0) return k; }
     return -1;
@@ -2034,8 +2034,8 @@ function numeradorDesde(v, s) {
   return i;
 }
 
-// Palabras de fórmulas que llevan barra. Las que son el principio de otra (sin → sinh, inf → infty…) o muy cortas
-// se completan al terminar la palabra; el resto, al escribir su última letra.
+// Formula words that take a backslash. Those that are the beginning of another (sin → sinh, inf → infty…) or very short
+// are completed when the word ends; the rest, when their last letter is written.
 const MATE_PALABRAS = new Set(('alpha beta gamma Gamma delta Delta epsilon varepsilon zeta eta theta Theta vartheta iota kappa lambda Lambda ' +
   'mu nu xi Xi pi Pi rho varrho sigma Sigma tau upsilon phi Phi varphi chi psi Psi omega Omega ' +
   'sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh coth ln log exp lim max min det sup inf infty partial nabla ' +
@@ -2043,7 +2043,7 @@ const MATE_PALABRAS = new Set(('alpha beta gamma Gamma delta Delta epsilon varep
   'rightarrow leftarrow Rightarrow Leftarrow iff implies mapsto quad qquad ' +
   'frac dfrac sqrt vec hat tilde text textbf textit mathbf mathrm mathbb mathcal overline underline binom boxed cancel operatorname').split(' '));
 const MATE_YA = new Set([...MATE_PALABRAS].filter((w) => w.length >= 3 && ![...MATE_PALABRAS].some((o) => o !== w && o.startsWith(w))));
-// ¿Dentro de \text{…}, \mathrm{…} u \operatorname{…}? (ahí no se tocan las palabras)
+// Inside \text{…}, \mathrm{…} or \operatorname{…}? (words are not touched there)
 function enTexto(v, s) {
   const ls = v.lastIndexOf('\n', s - 1) + 1;
   let d = 0;
@@ -2054,7 +2054,7 @@ function enTexto(v, s) {
   return false;
 }
 
-/* ---------- Plegar la barra de estilo (paletas, colores, letra…) ---------- */
+/* ---------- Fold the style bar (palettes, colours, font…) ---------- */
 function toggleEstilo(mostrar = !!state.estiloOculto, guardar = true) {
   $('#nb-estilo').classList.toggle('plegada', !mostrar);
   $('#btn-estilo').textContent = mostrar ? '🎨 ▴' : '🎨 ▾';
@@ -2064,7 +2064,7 @@ function toggleEstilo(mostrar = !!state.estiloOculto, guardar = true) {
 }
 $('#btn-estilo').onclick = () => toggleEstilo();
 
-/* ---------- Pestaña de símbolos ---------- */
+/* ---------- Symbols tab ---------- */
 const SIMBOLOS = {
   [say('Shapes')]: '★ ☆ ✦ ✧ ✱ ✶ ■ □ ▪ ▫ ◼ ◻ ▲ △ ▼ ▽ ▶ ▷ ◀ ◁ ► ◄ ◆ ◇ ❖ ● ○ ◉ ◎ ◐ ◑ ⬤ ◯ ♦ ♢ ♠ ♣ ♥ ♡ ⬟ ⬢ ⬡ ⯃',
   [say('Arrows')]: '→ ← ↑ ↓ ↔ ↕ ⇒ ⇐ ⇔ ⇑ ⇓ ↗ ↘ ↙ ↖ ⟶ ⟵ ⟹ ↦ ↪ ↩ ↺ ↻ ➜ ➝ ➞ ↰ ↱ ⇄ ⇆',
@@ -2073,7 +2073,7 @@ const SIMBOLOS = {
   [say('Maths')]: '± ∓ × ÷ · ≈ ≠ ≡ ≤ ≥ ≪ ≫ ∝ ∞ √ ∑ ∏ ∫ ∮ ∂ ∇ ∆ ∈ ∉ ⊂ ⊆ ∪ ∩ ∅ ∀ ∃ ¬ ∧ ∨ ⊕ ⊗ ⊥ ∥ ∠ ℝ ℕ ℤ ℚ ℂ',
   [say('Greek')]: 'α β γ δ ε ζ η θ λ μ ν ξ π ρ σ τ φ χ ψ ω Γ Δ Θ Λ Ξ Π Σ Φ Ψ Ω',
 };
-// variación «texto» (U+FE0E) para los que algunas fuentes pintan como emoji de colores
+// «text» variation (U+FE0E) for those that some fonts paint as colour emoji
 const VS_TEXTO = new Set('▶ ◀ ▪ ▫ ◼ ◻ ♠ ♣ ♥ ♦ ✔ ☑ ↔ ↕ ↗ ↘ ↙ ↖ ↪ ↩ ⤴ ⤵ ⚠ ✳ ☼ ❖ ✱ ©  ® ™ ⬛ ⬜'.split(' '));
 const simTexto = (c) => (VS_TEXTO.has(c) ? c + '\uFE0E' : c);
 function pintarSimbolos() {
@@ -2098,13 +2098,13 @@ function usarSimbolo(c, copiar) {
   }
 }
 $('#btn-simbolos').onclick = (e) => { pintarSimbolos(); openPop($('#pop-simbolos'), e.currentTarget); };
-$('#btn-simbolos').addEventListener('mousedown', (e) => e.preventDefault());   // que el editor no pierda el cursor
+$('#btn-simbolos').addEventListener('mousedown', (e) => e.preventDefault());   // the editor must not lose the cursor
 $('#pop-simbolos').addEventListener('mousedown', (e) => { if (e.target.closest('.sim')) e.preventDefault(); });
 $('#pop-simbolos').addEventListener('click', (e) => { const b = e.target.closest('.sim'); if (b) usarSimbolo(b.dataset.c, e.ctrlKey); });
 $('#pop-simbolos').addEventListener('contextmenu', (e) => { const b = e.target.closest('.sim'); if (b) { e.preventDefault(); usarSimbolo(b.dataset.c, true); } });
 
-/* ---------- Tamaño de una foto: pulsarla abre un control (escribe |NN% en su línea) ---------- */
-let fotoSel = null;   // { i: página, l: línea }
+/* ---------- Size of a photo: clicking it opens a control (writes |NN% in its line) ---------- */
+let fotoSel = null;   // { i: page, l: line }
 function lineaFoto(i, l) {
   const ta = editing && editing.i === i ? edTA() : null;
   const txt = ta ? ta.value : nb.pages[i];
@@ -2136,9 +2136,9 @@ $('#libro').addEventListener('click', (e) => {
 $('#foto-tam').oninput = (e) => ponerTamFoto(+e.target.value);
 $('#foto-auto').onclick = () => { ponerTamFoto(null); $('#foto-tam').value = 100; };
 
-/* ---------- Reajustar cuando terminan de cargar las fuentes ----------
-   Si una fuente (negrita, símbolos, KaTeX…) llega después de maquetar, las medidas cambian: se vuelven a ajustar
-   los renglones (así la pantalla y el PDF coinciden) y se revisa qué páginas no caben. */
+/* ---------- Fit again when the fonts finish loading ----------
+   If a font (bold, symbols, KaTeX…) arrives after the layout, measures change: lines are fitted again
+   (so screen and PDF match) and the pages that do not fit are checked. */
 let fuentesT = 0;
 function reajustarTrasFuentes() {
   document.fonts.ready.then(() => {
@@ -2160,13 +2160,13 @@ function reajustarTrasFuentes() {
 }
 document.fonts.addEventListener('loadingdone', () => reajustarTrasFuentes());
 
-/* ---------- Marcadores ----------
-   Post-its alargados que sobresalen de la página (canto, arriba o abajo). Se guardan como una línea al final
-   de su página (ver Motor.marcas). Los de la página que se ve van encima y se arrastran; los de las demás
-   asoman por detrás de la hoja, como en una libreta de verdad, y un clic lleva a su página. */
-const MK_O = 30;   // parte pegada sobre la hoja (igual que --mO)
+/* ---------- Bookmarks ----------
+   Long sticky notes that stick out of the page (outer edge, top or bottom). Each one is saved as a line at the end
+   of its page (see Motor.marcas). Those of the page in view go on top and can be dragged; those of the others
+   show behind the sheet, as in a real notebook, and a click goes to their page. */
+const MK_O = 30;   // part stuck on the sheet (same as --mO)
 const SIMBOLOS_MARCA = ['★', '♥', '!', '?', '✓', '✗', '⚑', '✎', '⚠', '☀', '✿', '♪', '∑', 'π', '●', '▲', '■', '◆'];
-// #hex → [L, C, h] en OKLCH (lo contrario de oklch())
+// #hex → [L, C, h] in OKLCH (the opposite of oklch())
 function hexOklch(hex) {
   const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const [r, g, b] = [1, 3, 5].map((k) => lin(parseInt(hex.slice(k, k + 2), 16)));
@@ -2178,8 +2178,8 @@ function hexOklch(hex) {
   const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
   return [L, Math.hypot(A, B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
 }
-// Colores de marcador a juego con la paleta de la libreta: los tonos de su subrayador, títulos, tapa y tinta,
-// con la luz y la viveza de un post-it, más sus tonos vecinos (8 en total, el último neutro)
+// Bookmark colours to match the palette of the notebook: the hues of its highlighter, titles, cover and ink,
+// with the lightness and vividness of a sticky note, plus their neighbours (8 in all, the last one neutral)
 function coloresMarcaLibreta(c = nb?.cfg) {
   if (!c) return [];
   const oscuro = c.paper.oscuro, L = oscuro ? 0.74 : 0.82;
@@ -2188,13 +2188,13 @@ function coloresMarcaLibreta(c = nb?.cfg) {
   const Cb = Cs.length ? Math.max(0.07, Math.min(0.13, Cs[Cs.length >> 1] * 1.1)) : 0.06;
   const hues = [];
   const dist = (x, h) => Math.min(Math.abs(x - h), 360 - Math.abs(x - h));
-  const viveza = {};   // cada tono de la paleta guarda su propia viveza (el subrayador amarillo sigue siendo amarillo)
+  const viveza = {};   // each hue of the palette keeps its own vividness (the yellow highlighter is still yellow)
   fuentes.forEach(([, C, h]) => { if (hues.every((x) => dist(x, h) > 24)) { hues.push(h); viveza[h] = Math.max(0.07, Math.min(0.15, C)); } });
-  if (!hues.length) {   // paleta casi gris: el matiz de su color más vivo
+  if (!hues.length) {   // almost grey palette: the hue of its most vivid colour
     const viva = [c.acento, c.titulos, c.tapa].filter(M.isHex).map(hexOklch).sort((x, y) => y[1] - x[1])[0];
     hues.push(viva && viva[1] > 0.008 ? viva[2] : oscuro ? 250 : 85);
   }
-  // primero los tonos de la paleta; luego sus vecinos (±35°, ±70°) y, si faltan, versiones más hondas o más claras
+  // first the hues of the palette; then their neighbours (±35°, ±70°) and, if some are missing, deeper or lighter versions
   const out = hues.map((h) => [L, Math.max(Cb, viveza[h] || 0), h]);
   for (const off of [35, -35, 70, -70]) hues.forEach((h) => {
     const t = (h + off + 360) % 360;
@@ -2202,17 +2202,17 @@ function coloresMarcaLibreta(c = nb?.cfg) {
   });
   hues.forEach((h) => out.push([L - 0.13, Cb * 1.15, h], [L + 0.07, Cb * 0.55, h]));
   const cols = out.slice(0, 7).map(([l, C, h]) => oklch(l, C, h));
-  cols.push(M.mix(c.paper.fondo, c.tinta, oscuro ? 0.55 : 0.35));   // neutro: la tinta sobre el papel
+  cols.push(M.mix(c.paper.fondo, c.tinta, oscuro ? 0.55 : 0.35));   // neutral: the ink on the paper
   return [...new Set(cols.map((x) => x.toLowerCase()))];
 }
-// clase y estilo de un marcador m sobre una hoja del lado `lado` (der: lomo a la izquierda)
+// class and style of a bookmark m on a sheet of side `lado` (der: spine on the left)
 function marcaPos(m, lado, frente, impresa = false) {
   const S = nb.cfg.size, W = S.w * M.G, H = S.h * M.G;
   const p = Math.max(0.05, Math.min(0.95, m.pos));
   let st = `--mc:${M.colorMarca(m.color)};`;
   if (m.lado === 'canto') st += `top:${(p * H).toFixed(1)}px;` + (lado === 'der' ? `left:${W - MK_O}px;` : `right:${W - MK_O}px;`);
   else st += `left:${((lado === 'der' ? p : 1 - p) * W).toFixed(1)}px;`;
-  const vert = m.lado === 'canto' && [...(m.texto || '')].length > 3;   // texto largo en el canto: en vertical
+  const vert = m.lado === 'canto' && [...(m.texto || '')].length > 3;   // long text on the outer edge: vertical
   const cls = `marca m-${m.lado} ${lado} ${impresa ? 'impresa' : frente ? 'frente' : 'detras'}${vert ? ' vert' : ''}`;
   return { cls, st };
 }
@@ -2235,12 +2235,12 @@ function renderMarcas() {
     if (!ms.length) return;
     let sl = slots.find((s) => +s.dataset.i === i);
     const frente = !!sl;
-    // detrás: las de antes asoman por la izquierda y las de después por la derecha (con una sola página, por la misma)
+    // behind: the earlier ones show on the left and the later ones on the right (with a single page, on the same side)
     if (!sl) sl = doble() && i < vis[0] ? slots[0] : slots[slots.length - 1];
     const dist = frente ? 0 : Math.min(...vis.map((v) => Math.abs(v - i)));
     capas.push({ sl, dist, html: ms.map((m, k) => marcaHTML(m, i, k, sl.classList.contains('izq') ? 'izq' : 'der', frente)).join('') });
   });
-  // las más lejanas, primero (quedan debajo)
+  // the furthest ones first (they stay underneath)
   capas.sort((a, b) => b.dist - a.dist).forEach((c) => c.sl.insertAdjacentHTML('beforeend', c.html));
 }
 function guardarMarcas(i, lista) {
@@ -2252,7 +2252,7 @@ function guardarMarcas(i, lista) {
   }
   scheduleSave();
 }
-// Arrastrar: se pega al borde más cercano (canto, arriba o abajo; nunca el del lomo)
+// Drag: sticks to the closest edge (outer, top or bottom; never the spine)
 let mkDrag = null;
 $('#libro').addEventListener('pointerdown', (e) => {
   const el = e.target.closest('.marca');
@@ -2292,11 +2292,11 @@ $('#libro').addEventListener('pointerup', (e) => {
     return;
   }
   if (d.frente) { cur = d.i; $$('.slot', $('#libro')).forEach((sl) => sl.classList.toggle('actual', +sl.dataset.i === cur)); abrirMarca(d.i, d.k); }
-  else go(d.i);   // la de otra página: ir allí
+  else go(d.i);   // the one of another page: go there
 }, true);
 $('#libro').addEventListener('pointercancel', () => { if (mkDrag) { mkDrag = null; renderMarcas(); } });
 
-// Editor: color, borde, texto o símbolo, quitar
+// Editor: colour, edge, text or symbol, remove
 function abrirMarca(i, k, ancla = null) {
   const pop = $('#pop-marca');
   const lista = M.marcas(textoPagina(i)), m = lista[k];
@@ -2307,11 +2307,11 @@ function abrirMarca(i, k, ancla = null) {
     `<div class="mk-fila"><span title="${say('Colours that match the palette of this notebook')}">${say('Notebook')}</span><div class="swatches mk-color" data-fila="libreta"></div></div>` +
     `<div class="mk-fila"><span>${say('Classic')}</span><div class="swatches mk-color" data-fila="clasicos"></div></div>` +
     `<div class="mk-fila"><span>${say('Edge')}</span><div class="chips" id="mk-lado"></div></div>` +
-    `<input type="text" id="mk-texto" maxlength="16" placeholder="En blanco, unas letras o un símbolo" value="${esc(m.texto || '')}">` +
-    `<div class="mk-simbolos">${SIMBOLOS_MARCA.map((s) => `<button data-s="${esc(s)}" title="Poner ${esc(s)}">${esc(s)}</button>`).join('')}</div>` +
+    `<input type="text" id="mk-texto" maxlength="16" placeholder="${say('Blank, a few letters or a symbol')}" value="${esc(m.texto || '')}">` +
+    `<div class="mk-simbolos">${SIMBOLOS_MARCA.map((s) => `<button data-s="${esc(s)}" title="${say('Put')} ${esc(s)}">${esc(s)}</button>`).join('')}</div>` +
     `<div class="mk-acciones"><button id="mk-blanco">${say('Blank')}</button><button id="mk-quitar" class="peligro">${say('Remove bookmark')}</button></div>`;
   const aplicar = () => { guardarMarcas(i, lista); renderMarcas(); };
-  // dos filas de muestras (la de la libreta y la de siempre) y un solo «otro color», al final
+  // two rows of swatches (those of the notebook and the usual ones) and a single «another colour», at the end
   const filas = { libreta, clasicos: nombres.map(([, c]) => c) };
   const marcarOn = () => {
     const hex = M.colorMarca(m.color).toLowerCase();
@@ -2321,7 +2321,7 @@ function abrirMarca(i, k, ancla = null) {
   };
   $$('.mk-color', pop).forEach((el) => {
     el.innerHTML = filas[el.dataset.fila].map((c) => `<button data-v="${c}" style="background:${c}" title="${esc((nombres.find(([, v]) => v === c) || [c])[0])}"></button>`).join('') +
-      (el.dataset.fila === 'clasicos' ? `<input type="color" title="Otro color" value="${esc(M.colorMarca(m.color))}">` : '');
+      (el.dataset.fila === 'clasicos' ? `<input type="color" title="${say('Another colour')}" value="${esc(M.colorMarca(m.color))}">` : '');
     el.onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
       const n = nombres.find(([, v]) => v === b.dataset.v);
@@ -2343,7 +2343,7 @@ function abrirMarca(i, k, ancla = null) {
   openPop(pop, el);
   inp.focus(); inp.select();
 }
-// Nuevo marcador en la página actual: en el canto, en un hueco libre (contando los de todas las páginas) y de otro color
+// New bookmark in the current page: on the outer edge, in a free place (counting those of all the pages) and another colour
 $('#btn-marca').onclick = () => {
   if (!nb) return;
   const i = editing?.i ?? cur;
@@ -2352,7 +2352,7 @@ $('#btn-marca').onclick = () => {
   const ocupadas = todas.filter((m) => m.lado === 'canto').map((m) => m.pos);
   let pos = 0.12;
   for (let t = 0.12; t <= 0.9; t += 0.09) if (ocupadas.every((o) => Math.abs(o - t) > 0.06)) { pos = t; break; }
-  // de los colores a juego con la libreta (sin el neutro), uno distinto cada vez
+  // of the colours that match the notebook (without the neutral one), a different one each time
   const libreta = coloresMarcaLibreta().slice(0, -1);
   const usados = new Set(todas.map((m) => M.colorMarca(m.color).toLowerCase()));
   const color = libreta.find((c) => !usados.has(c)) || libreta[todas.length % libreta.length] || 'amarillo';
@@ -2363,7 +2363,7 @@ $('#btn-marca').onclick = () => {
   abrirMarca(i, lista.length - 1);
   setStatus(say('Bookmark set: drag it along the edge of the page; click to change its colour or write on it.'));
 };
-// En el PDF: solo la punta, por dentro de la hoja y pegada al borde
+// In the PDF: only the tip, inside the sheet and stuck to the edge
 function marcasImpresas(pr) {
   const hojas = [...pr.children].filter((e) => e.classList.contains('hoja'));
   hojas.forEach((h, i) => {

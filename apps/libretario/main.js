@@ -1,4 +1,4 @@
-// Libretario — proceso principal (ventana, biblioteca de libretas, imágenes, PDF)
+// Libretario — main process (window, library of notebooks, images, PDF)
 const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -7,7 +7,7 @@ const { execFile } = require('child_process');
 
 const HOME = os.homedir();
 const DATA_DIR = process.env.LIBRETARIO_DATA || path.join(process.env.XDG_DATA_HOME || path.join(HOME, '.local/share'), 'libretario');
-const SELFTEST = process.env.LIBRETARIO_SELFTEST;   // carpeta de salida de la autoprueba
+const SELFTEST = process.env.LIBRETARIO_SELFTEST;   // output folder of the self-test
 const say = require('./i18n.js')(DATA_DIR, 'LIBRETARIO');   // interface language
 const STATE = path.join(DATA_DIR, 'estado.json');
 const SEP = /^%% página %%\s*$/m;
@@ -25,7 +25,7 @@ function createWindow() {
     icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true, show: !SELFTEST,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
   });
-  // el zoom de la ventana entera (Ctrl+rueda / pellizco) nunca: el zoom es el de la libreta
+  // never zoom the whole window (Ctrl+wheel / pinch): the zoom is that of the notebook
   win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
   win.webContents.on('zoom-changed', () => win.webContents.setZoomLevel(0));
   win.removeMenu();
@@ -56,25 +56,25 @@ function createWindow() {
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());
 
-// ---------- Estado ----------
+// ---------- State ----------
 ipcMain.handle('state:load', () => readJSON(STATE, {}));
 ipcMain.handle('state:save', (_e, state) => { fs.writeFileSync(STATE, JSON.stringify(state, null, 2)); return true; });
 
-// ---------- Biblioteca: raíz → estanterías (carpetas) → libretas (.md) ----------
+// ---------- Library: root → shelves (folders) → notebooks (.md) ----------
 const DEFAULT_LIB = path.join(HOME, 'ESTUDIOS/LIBRETAS');
 const libRoot = () => process.env.LIBRETARIO_LIB || readJSON(STATE, {}).libRoot || DEFAULT_LIB;
 const safeName = (n) => String(n || '').replace(/[\/\\:*?"<>|]/g, '').replace(/\s+/g, ' ').trim();
 const inside = (p) => path.resolve(p).startsWith(path.resolve(libRoot()) + path.sep);
 const byName = (a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
 
-// Título que se ve: el del frontmatter («titulo:»); si no, el «# título» del principio cuando es el nombre del archivo
-// con los signos que un archivo no admite (? : " / …); si no, el nombre del archivo. (Igual que tituloLibreta en app.js)
+// Title that is shown: that of the front matter («titulo:»); otherwise, the «# title» at the start when it is the file name
+// with the signs a file does not admit (? : " / …); otherwise, the file name. (Same as tituloLibreta in app.js)
 function tituloLibreta(meta, body, base) {
   if (meta.titulo) return meta.titulo;
   const h = String(body || '').match(/^\s*#\s+(.+?)\s*$/m);
   return h && h[1] !== base && safeName(h[1]) === base ? h[1] : base;
 }
-// Lo justo para dibujar la tapa sin abrir la libreta: frontmatter + número de páginas
+// Just enough to draw the cover without opening the notebook: front matter + number of pages
 function notebookMeta(file) {
   const txt = fs.readFileSync(file, 'utf8');
   const meta = {};
@@ -144,7 +144,7 @@ ipcMain.handle('lib:rename', (_e, { from, name }) => {
   fs.renameSync(from, to);
   return to;
 });
-// Mover una libreta a otra estantería: sus imágenes (las que use) viajan con ella
+// Move a notebook to another shelf: its images (the ones it uses) travel with it
 ipcMain.handle('lib:move', (_e, { file, toDir }) => {
   toDir = toDir || libRoot();
   if (!inside(file) || !inside(path.join(toDir, 'x'))) throw new Error(say('Outside the library'));
@@ -186,14 +186,14 @@ async function writePDF(out) {
 }
 ipcMain.handle('shell:open', (_e, p) => shell.openPath(p));
 
-// ---------- Fuentes del sistema ----------
+// ---------- System fonts ----------
 ipcMain.handle('fonts:system', async () => {
   const out = await run('fc-list', ['--format', '%{family[0]}\n']).catch(() => '');
   return [...new Set(out.split('\n').map((s) => s.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
 });
 
-// ---------- Pinterest (mismo tablero que el Esquemario y el Diapositario) ----------
-// Pinterest: lee el RSS público de un tablero y descarga las imágenes de los pines nuevos
+// ---------- Pinterest (same board as Esquemario and Diapositario) ----------
+// Pinterest: reads the public RSS of a board and downloads the images of the new pins
 const PIN_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
 const unXml = (t) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -220,13 +220,13 @@ ipcMain.handle('pin:fetch', async (_e, { board, known = [] }) => {
       const type = r.headers.get('content-type') || 'image/jpeg';
       it.data = `data:${type};base64,` + Buffer.from(await r.arrayBuffer()).toString('base64');
       out.push(it);
-    } catch { /* imagen que no baja: se intentará en la próxima sincronización */ }
+    } catch { /* image that does not download: it will be tried in the next sync */ }
   }
   return { items: out, total: items.length };
 });
 
 
-// ---------- Imágenes: junto a la libreta, en <estantería>/imagenes/ ----------
+// ---------- Images: next to the notebook, in <shelf>/imagenes/ ----------
 const IMG_EXT = /\.(png|jpe?g|gif|webp|svg|avif)$/i;
 function uniqueIn(dir, name) {
   const ext = path.extname(name), base = path.basename(name, ext).replace(/[^\w\-áéíóúñü ]/gi, '').trim() || 'imagen';
@@ -244,7 +244,7 @@ ipcMain.handle('img:save', (_e, { md, name, data, from }) => {
   else fs.writeFileSync(path.join(dir, fname), Buffer.from(data, 'base64'));
   return 'imagenes/' + fname;
 });
-// Foto de portada: solo se elige aquí; se copia al crear/guardar la libreta (img:save con from)
+// Cover photo: here it is only chosen; it is copied when the notebook is created/saved (img:save with from)
 ipcMain.handle('img:choose', async () => {
   const r = await dialog.showOpenDialog(win, {
     title: say('Cover photo'), properties: ['openFile'],

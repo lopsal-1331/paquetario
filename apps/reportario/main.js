@@ -1,4 +1,4 @@
-// Reportario — proceso principal: ventana, biblioteca, compilación con LaTeX, plantillas, imágenes
+// Reportario — main process: window, library, compiling with LaTeX, templates, images
 const { app, BrowserWindow, ipcMain, dialog, shell, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const { execFile, spawn } = require('child_process');
 
 const HOME = os.homedir();
-const SELFTEST = process.env.REPORTARIO_SELFTEST;   // carpeta de salida de la autoprueba
+const SELFTEST = process.env.REPORTARIO_SELFTEST;   // output folder of the self-test
 const DATA_DIR = process.env.REPORTARIO_DATA || path.join(process.env.XDG_DATA_HOME || path.join(HOME, '.local/share'), 'reportario');
 const CACHE = process.env.REPORTARIO_DATA ? path.join(DATA_DIR, 'cache') : path.join(process.env.XDG_CACHE_HOME || path.join(HOME, '.cache'), 'reportario');
 const say = require('./i18n.js')(DATA_DIR, 'REPORTARIO');   // interface language
@@ -18,7 +18,7 @@ const DE_SERIE = path.join(__dirname, 'plantillas'), COMUN = path.join(DE_SERIE,
 // Private templates: same layout as the built-in ones (<id>/ and _comun/), but outside the repository
 const PRIVADAS = path.join(DATA_DIR, 'plantillas'), COMUN_PRIV = path.join(PRIVADAS, '_comun');
 const enComun = (f) => { const n = path.basename(f), x = path.join(COMUN, n), y = path.join(COMUN_PRIV, n); return !fs.existsSync(x) && fs.existsSync(y) ? y : x; };
-const FICHA = '.reportario.json';   // marca una carpeta como reporte
+const FICHA = '.reportario.json';   // marks a folder as a report
 if (process.env.REPORTARIO_DATA) app.setPath('userData', path.join(DATA_DIR, 'electron'));
 
 for (const d of [DATA_DIR, CACHE, path.join(CACHE, 'miniaturas')]) fs.mkdirSync(d, { recursive: true });
@@ -27,10 +27,10 @@ const run = (cmd, args, op = {}) => new Promise((ok, ko) => execFile(cmd, args, 
 const readJSON = (f, def) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return def; } };
 const leerTxt = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return null; } };
 const clave = (s) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 16);
-// escribe en un temporal y renombra: si algo falla a medias, el original sigue entero
-function escribir(f, txt) { const real = fs.existsSync(f) ? fs.realpathSync(f) : f, t = `${real}.tmp-rep`; fs.writeFileSync(t, txt); try { fs.chmodSync(t, fs.statSync(real).mode); } catch { /* nuevo */ } fs.renameSync(t, real); }
+// writes to a temporary file and renames: if something fails halfway, the original is still whole
+function escribir(f, txt) { const real = fs.existsSync(f) ? fs.realpathSync(f) : f, t = `${real}.tmp-rep`; fs.writeFileSync(t, txt); try { fs.chmodSync(t, fs.statSync(real).mode); } catch { /* new */ } fs.renameSync(t, real); }
 
-/* ---------- Ventana ---------- */
+/* ---------- Window ---------- */
 let cerrar = false;
 function createWindow() {
   win = new BrowserWindow({
@@ -42,7 +42,7 @@ function createWindow() {
   win.webContents.session.setSpellCheckerLanguages(['es-ES', 'en-US']);
   win.removeMenu();
   win.loadFile('index.html');
-  // antes de cerrar, la interfaz guarda (o pregunta, si es un .tex con cambios)
+  // before closing, the interface saves (or asks, if it is a .tex with changes)
   win.on('close', (e) => { if (cerrar || SELFTEST) return; e.preventDefault(); win.webContents.send('cerrar'); });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -74,18 +74,18 @@ app.whenReady().then(() => { createWindow(); });
 app.on('window-all-closed', () => app.quit());
 app.on('before-quit', () => { for (const c of enCurso.values()) matar(c); });
 
-/* ---------- Estado ---------- */
+/* ---------- State ---------- */
 ipcMain.handle('state:load', () => readJSON(STATE, {}));
 ipcMain.handle('state:save', (_e, st) => { escribir(STATE, JSON.stringify(st, null, 2)); return true; });
 
-/* ---------- Biblioteca: REPORTES/<asignatura>/<trabajo>/ ---------- */
+/* ---------- Library: REPORTES/<subject>/<report>/ ---------- */
 const DEFAULT_LIB = path.join(HOME, 'ESTUDIOS/MASTER/REPORTES');
 const libRoot = () => process.env.REPORTARIO_LIB || readJSON(STATE, {}).libRoot || DEFAULT_LIB;
 const misPlantillas = () => path.join(libRoot(), '_PLANTILLAS');
 const safeName = (n) => String(n || '').replace(/[\/\\:*?"<>|]/g, '').replace(/^\.+/, '').replace(/\s+/g, ' ').trim();
 const byName = (a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
 const dentro = (p, d) => { p = path.resolve(p); d = path.resolve(d); return p === d || p.startsWith(d + path.sep); };
-// Solo se toca la biblioteca y lo que ella haya abierto o elegido en un diálogo
+// Only the library, and what it has opened or chosen in a dialog, can be touched
 const permitidas = new Set();
 function externos() { return (readJSON(STATE, {}).externos || []).filter((f) => typeof f === 'string'); }
 function puede(p) {
@@ -93,7 +93,7 @@ function puede(p) {
   throw new Error(say('That path is not in the library and you have not opened it'));
 }
 const thumbDe = (f) => { const t = path.join(CACHE, 'miniaturas', clave(f) + '.png'); try { return { thumb: t, thumbT: fs.statSync(t).mtimeMs }; } catch { return {}; } };
-function reporteDe(dir) {   // carpeta de reporte → lo que se ve en la estantería
+function reporteDe(dir) {   // report folder → what is seen on the shelf
   const f = readJSON(path.join(dir, FICHA), null);
   if (!f?.texto) return null;
   const file = path.join(dir, path.basename(f.texto)), t = leerTxt(file);
@@ -144,7 +144,7 @@ ipcMain.handle('lib:nuevo', (_e, { dir, name, meta, cuerpo }) => {
   fs.writeFileSync(path.join(d, FICHA), JSON.stringify({ texto: base + '.md' }));
   ponerEstilo(d, meta.plantilla); return file;
 });
-ipcMain.handle('lib:rename', (_e, { file, name }) => {   // reporte: se renombra su carpeta
+ipcMain.handle('lib:rename', (_e, { file, name }) => {   // report: its folder is renamed
   puede(file); name = safeName(name); if (!name) return null;
   const esMd = file.endsWith('.md'), de = esMd ? path.dirname(file) : file, a = path.join(path.dirname(de), name); if (a === de) return file;
   if (fs.existsSync(a)) throw new Error(say('That name already exists')); fs.renameSync(de, a);
@@ -163,7 +163,7 @@ ipcMain.handle('lib:buscar', (_e, q) => {
   const ver = (c) => { for (const d of c.docs) { const { cuerpo } = Motor.leer(leerTxt(d.file) || ''); const ls = cuerpo.split('\n'); let n = 0; if (d.name.toLowerCase().includes(q)) out.push({ file: d.file, name: d.name, linea: 0, texto: '' }); ls.forEach((l, i) => { if (n < 4 && l.toLowerCase().includes(q)) { n++; out.push({ file: d.file, name: d.name, linea: i, texto: l.trim().slice(0, 200) }); } }); } c.folders.forEach(ver); };
   ver(carpeta(libRoot(), '')); return out.slice(0, 60);
 });
-// Guardar como…: copia la carpeta entera del reporte donde se elija
+// Save as…: copies the whole folder of the report to the chosen place
 ipcMain.handle('doc:guardar-como', async (_e, { file, a: destinoPrueba }) => {
   puede(file); const dir = path.dirname(file); let a = SELFTEST && destinoPrueba;
   if (!a) { const r = await dialog.showSaveDialog(win, { title: say('Save the report as… (a folder with everything is created)'), buttonLabel: say('Save here'), defaultPath: path.join(path.dirname(dir), path.basename(dir) + ' (copia)') }); if (r.canceled || !r.filePath) return null; a = r.filePath; }
@@ -172,13 +172,13 @@ ipcMain.handle('doc:guardar-como', async (_e, { file, a: destinoPrueba }) => {
   fs.cpSync(dir, a, { recursive: true }); permitidas.add(a); const n = path.join(a, path.basename(file)); moverMini(file, n); return n;
 });
 
-/* ---------- Abrir y guardar ---------- */
+/* ---------- Open and save ---------- */
 const EDITABLES = /\.(tex|cls|sty|bib|md|bst|cfg|def|txt|dat|csv)$/i, IMAGENES = /\.(png|jpe?g|pdf|eps|svg|webp|gif)$/i;
 function listar(dir, re, max = 400, prof = 3) {
   const out = []; const ir = (d, p) => { if (p > prof || out.length > max) return; let es; try { es = fs.readdirSync(d, { withFileTypes: true }); } catch { return; } for (const e of es) { if (e.name.startsWith('.') || /^(node_modules|__MACOSX)$/.test(e.name)) continue; const f = path.join(d, e.name); if (e.isDirectory()) ir(f, p + 1); else if (re.test(e.name)) out.push(path.relative(dir, f)); } };
   ir(dir, 0); return out.sort(byName);
 }
-function principalDe(file) {   // si es un trozo (\input), busca el .tex que lo contiene
+function principalDe(file) {   // if it is a piece (\input), look for the .tex that contains it
   const t = leerTxt(file) || ''; const magia = t.match(/^\s*%\s*!T[eE]X\s+root\s*=\s*(.+?)\s*$/m);
   if (magia) { const r = path.resolve(path.dirname(file), magia[1]); if (fs.existsSync(r)) return r; }
   if (Motor.RE_CLASE.test(t) || !file.endsWith('.tex')) return file;
@@ -205,13 +205,13 @@ ipcMain.handle('doc:leer', (_e, f) => { puede(f); if (!EDITABLES.test(f)) throw 
 ipcMain.handle('doc:mtime', (_e, f) => { puede(f); try { return fs.statSync(f).mtimeMs; } catch { return 0; } });
 ipcMain.handle('doc:guardar', (_e, { file, texto, mtime, forzar }) => {
   puede(file); if (!EDITABLES.test(file)) throw new Error(say('It is not a text file'));
-  if (!forzar && mtime && fs.existsSync(file) && Math.abs(fs.statSync(file).mtimeMs - mtime) > 1.5) return { conflicto: true };   // lo ha cambiado otro programa
+  if (!forzar && mtime && fs.existsSync(file) && Math.abs(fs.statSync(file).mtimeMs - mtime) > 1.5) return { conflicto: true };   // another program has changed it
   fs.mkdirSync(path.dirname(file), { recursive: true }); escribir(file, texto); return { mtime: fs.statSync(file).mtimeMs };
 });
 ipcMain.handle('shell:open', (_e, p) => { puede(p); return shell.openPath(p); });
 ipcMain.handle('shell:mostrar', (_e, p) => { puede(p); shell.showItemInFolder(p); });
 
-/* ---------- Plantillas ---------- */
+/* ---------- Templates ---------- */
 const dirPlantilla = (id) => { id = String(id || ''); if (id.startsWith('mia:')) { const d = path.join(misPlantillas(), safeName(id.slice(4))); if (fs.existsSync(path.join(d, 'plantilla.json'))) return d; } else if (/^[\w-]+$/.test(id)) { const d = [DE_SERIE, PRIVADAS].map((x) => path.join(x, id)).find((x) => fs.existsSync(path.join(x, 'plantilla.json'))); if (d) return d; } return path.join(DE_SERIE, 'clasico'); };
 function plantilla(id) {
   const d = dirPlantilla(id), j = readJSON(path.join(d, 'plantilla.json'), {}), mia = d.startsWith(misPlantillas());
@@ -227,14 +227,14 @@ ipcMain.handle('pl:lista', () => {
 });
 ipcMain.handle('pl:leer', (_e, id) => plantilla(id));
 const AUX = /\.(aux|log|out|toc|lof|lot|bbl|blg|bcf|run\.xml|fls|fdb_latexmk|synctex\.gz|synctex|nav|snm|vrb)$|^\.|^__MACOSX$/i;
-// archivos que un reporte necesita de su plantilla: { nombre: ruta }
+// files a report needs from its template: { name: path }
 function piezas(id) {
   const d = dirPlantilla(id), j = readJSON(path.join(d, 'plantilla.json'), {}), out = {};
   for (const f of ['reportario.sty', ...(j.archivosComunes || [])]) out[f] = enComun(f);
   const ir = (sub) => { for (const e of fs.readdirSync(path.join(d, sub), { withFileTypes: true })) { const r = path.join(sub, e.name); if (AUX.test(e.name) || (!sub && /^(plantilla\.(json|tex)|miniatura\.png|ejemplo\.(md|bib)|original)$/.test(e.name))) continue; if (e.isDirectory()) ir(r); else out[r] = path.join(d, r); } };
   ir(''); return out;
 }
-// Copia el estilo junto al reporte (así la carpeta compila en Overleaf). Si has retocado un archivo, se respeta.
+// Copies the style next to the report (so the folder compiles in Overleaf). A file changed by hand is respected.
 function ponerEstilo(dir, id) {
   const fj = path.join(dir, FICHA), f = readJSON(fj, {}), antes = f.estilo || {}, cambia = f.plantilla !== undefined && f.plantilla !== id, ps = piezas(id), est = {};
   const h = (x) => clave(fs.readFileSync(x).toString('latin1'));
@@ -244,7 +244,7 @@ function ponerEstilo(dir, id) {
     if (fs.existsSync(x)) {
       const hx = h(x);
       if (hx === nuevo) { est[r] = nuevo; continue; }
-      if (hx !== antes[r]) {   // retocado a mano: al cambiar de plantilla se guarda una copia; si no, no se toca
+      if (hx !== antes[r]) {   // changed by hand: a copy is kept when the template changes; otherwise it is not touched
         if (!cambia) { est[r] = antes[r] || ''; continue; }
         fs.copyFileSync(x, path.join(dir, `${r}.anterior`));
       }
@@ -255,7 +255,7 @@ function ponerEstilo(dir, id) {
 }
 ipcMain.handle('pl:poner', (_e, { file, id }) => { puede(file); ponerEstilo(path.dirname(file), id); return { plantilla: plantilla(id), archivos: listar(path.dirname(file), /\.(sty|cls|bib)$|(^|\/)preambulo\.tex$/i, 60, 1) }; });
 function libre(dir, n) { let x = n, i = 2; while (fs.existsSync(path.join(dir, x))) x = `${n} ${i++}`; return x; }
-ipcMain.handle('pl:duplicar', (_e, { id, nombre, desde }) => {   // desde: carpeta de un reporte con el estilo retocado
+ipcMain.handle('pl:duplicar', (_e, { id, nombre, desde }) => {   // desde: folder of a report with a style changed by hand
   const d = dirPlantilla(id), base = misPlantillas(); fs.mkdirSync(base, { recursive: true });
   const n = libre(base, safeName(nombre)), a = path.join(base, n), j = readJSON(path.join(d, 'plantilla.json'), {}); fs.mkdirSync(a);
   for (const [r, de] of Object.entries(piezas(id))) { fs.mkdirSync(path.dirname(path.join(a, r)), { recursive: true }); const suyo = desde && puede(desde) && path.join(desde, r); fs.copyFileSync(suyo && fs.existsSync(suyo) ? suyo : de, path.join(a, r)); }
@@ -273,7 +273,7 @@ ipcMain.handle('pl:elegir', async () => {
   const r = await dialog.showOpenDialog(win, { title: say('Import template: the .zip (Overleaf), the main .tex or its .cls'), properties: ['openFile'], filters: [{ name: say('LaTeX templates'), extensions: ['zip', 'tex', 'cls'] }] });
   return r.canceled ? null : r.filePaths[0];
 });
-// Importa .zip / carpeta / .tex / .cls. Si hay varios .tex principales, devuelve la lista para elegir.
+// Imports .zip / folder / .tex / .cls. If there are several main .tex files, returns the list to choose from.
 ipcMain.handle('pl:importar', async (_e, { ruta, principal, nombre }) => {
   let dir = ruta, tmp = null; const st = fs.statSync(ruta);
   try {
@@ -293,13 +293,13 @@ ipcMain.handle('pl:importar', async (_e, { ruta, principal, nombre }) => {
     const r = Motor.comoPlantilla(original), base = misPlantillas(); fs.mkdirSync(base, { recursive: true });
     const n = libre(base, safeName(nombre || (tmp || st.isDirectory() ? path.basename(ruta).replace(/\.zip$/i, '') : path.basename(principal.replace(':clase:', '')).replace(/\.tex$/i, ''))) || say('Template')), a = path.join(base, n); fs.mkdirSync(a);
     try {
-      // clases y estilos siempre; imágenes y trozos solo si la plantilla los nombra
+      // classes and styles always; images and pieces only if the template names them
       const nombra = (x, donde) => donde.includes(path.basename(x)) || donde.includes(path.basename(x).replace(/\.\w+$/, '') + '}');
       const est = listar(raiz, /\.(cls|sty|bst|cfg|def|clo|ldf|ist|bbx|cbx|lbx|ttf|otf|pfb|tfm|fd)$/i, 200, 3), txtEst = r.tex + est.filter((x) => /\.(cls|sty)$/i.test(x)).map((x) => leerTxt(path.join(raiz, x))).join('\n');
       const usa = listar(raiz, /\.(png|jpe?g|pdf|eps|tex)$/i, 400, 3).filter((x) => x !== path.basename(principal) && nombra(x, txtEst));
       for (const x of [...est, ...usa]) { if (x === 'reportario.sty') continue; const z = path.join(a, x); fs.mkdirSync(path.dirname(z), { recursive: true }); fs.copyFileSync(path.join(raiz, x), z); }
       fs.writeFileSync(path.join(a, 'plantilla.tex'), r.tex); fs.mkdirSync(path.join(a, 'original')); fs.writeFileSync(path.join(a, 'original', path.basename(principal.replace(':clase:', '')).replace(/\.tex$/, '') + '.tex'), original);
-      // colores que define → papeles de la paleta, por luminosidad y viveza
+      // colours it defines → roles of the palette, by lightness and vividness
       const cs = [...new Map(Motor.coloresTex(txtEst).map((c) => [c.nombre, c])).values()], paleta = Motor.paletaDe({}, {}), colores = {};
       for (const [k, c] of Object.entries(Motor.papeles(cs))) { colores[k] = c.nombre; paleta[k] = c.hex; }
       const cap = /\\documentclass[^{]*\{(report|book|scrreprt|scrbook|memoir)\}/.test(original) || /^[^%\n]*\\chapter\b/m.test(original), propio = Motor.columnasTex(original);
@@ -311,11 +311,11 @@ ipcMain.handle('pl:importar', async (_e, { ruta, principal, nombre }) => {
   } finally { if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
-/* ---------- Compilar ----------
-   Se compila lo que hay en pantalla sin tocar tus archivos: los textos van a ~/.cache/reportario/<doc>/src
-   y TeX los busca ahí antes que en la carpeta del trabajo. */
+/* ---------- Compile ----------
+   What is on screen is compiled without touching your files: the texts go to ~/.cache/reportario/<doc>/src
+   and TeX looks for them there before the folder of the report. */
 const enCurso = new Map();
-const matar = (p) => { try { process.kill(-p.pid, 'SIGKILL'); } catch { /* ya no está */ } };
+const matar = (p) => { try { process.kill(-p.pid, 'SIGKILL'); } catch { /* not there any more */ } };
 function motorTex(t) { const m = t.match(/^\s*%\s*!T[eE]X\s+(?:TS-)?program\s*=\s*(\w+)/mi); const x = (m?.[1] || '').toLowerCase(); if (/lua/.test(x)) return '-lualatex'; if (/xe/.test(x)) return '-xelatex'; if (/pdf/.test(x)) return '-pdf'; return /^[^%\n]*\\(usepackage|RequirePackage)(\[[^\]]*\])?\{[^}]*\b(fontspec|unicode-math)\b/m.test(t) ? '-xelatex' : '-pdf'; }
 function dirsDe(file) { const b = path.join(CACHE, clave(file)); return { base: b, src: path.join(b, 'src'), out: path.join(b, 'out') }; }
 const trabajo = (rel) => Motor.slug(path.basename(rel).replace(/\.\w+$/, '')) || 'reporte';
@@ -323,11 +323,11 @@ ipcMain.handle('tex:compilar', async (_e, { file, dir, principal, ficheros, limp
   puede(dir); const { src, out } = dirsDe(file), t0 = Date.now(); if (enCurso.has(file)) matar(enCurso.get(file));
   if (limpio) fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true }); fs.mkdirSync(src, { recursive: true });
-  // solo los textos de ahora (y sin tocar la fecha de los que no cambian, para que latexmk no repita trabajo)
+  // only the current texts (without touching the date of those that do not change, so that latexmk does not repeat work)
   const quiere = new Set(Object.keys(ficheros).map((r) => path.join(src, r)));
   const limpiar = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) limpiar(f); else if (!quiere.has(f)) fs.rmSync(f); } }; limpiar(src);
   for (const [r, t] of Object.entries(ficheros)) { const f = path.join(src, r); if (!dentro(f, src)) throw new Error(say('Invalid path')); if (leerTxt(f) !== t) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); } if (path.dirname(r) !== '.') fs.mkdirSync(path.join(out, path.dirname(r)), { recursive: true }); }
-  for (const s of listar(dir, /\.tex$/i, 200, 3)) if (s.includes('/')) fs.mkdirSync(path.join(out, path.dirname(s)), { recursive: true });   // \include escribe su .aux ahí
+  for (const s of listar(dir, /\.tex$/i, 200, 3)) if (s.includes('/')) fs.mkdirSync(path.join(out, path.dirname(s)), { recursive: true });   // \include writes its .aux there
   const job = trabajo(principal), busca = `${src}:${dir}:${COMUN}:${COMUN_PRIV}:`;
   const env = { ...process.env, TEXINPUTS: busca, BIBINPUTS: busca, BSTINPUTS: busca, max_print_line: '1000', openin_any: 'a' };
   const args = ['-norc', motorTex(ficheros[principal] || ''), '-synctex=1', '-interaction=nonstopmode', '-file-line-error', '-no-shell-escape', '-f', `-jobname=${job}`, `-outdir=${out}`, path.join(src, principal)];
@@ -373,7 +373,7 @@ function errores(log, src, dir) {
   });
   return out.slice(0, 40);
 }
-ipcMain.handle('tex:copiar-pdf', (_e, { file, destino }) => {   // PDF al lado del documento
+ipcMain.handle('tex:copiar-pdf', (_e, { file, destino }) => {   // PDF next to the document
   puede(destino); const { out } = dirsDe(file), p = path.join(out, trabajo(path.basename(file)) + '.pdf'); if (!fs.existsSync(p)) return false; fs.copyFileSync(p, destino); return true;
 });
 ipcMain.handle('tex:exportar', async (_e, { file, nombre, dir }) => {
@@ -381,16 +381,16 @@ ipcMain.handle('tex:exportar', async (_e, { file, nombre, dir }) => {
   if (SELFTEST) { const d = path.join(SELFTEST, safeName(nombre) + '.pdf'); fs.copyFileSync(p, d); return d; }
   const r = await dialog.showSaveDialog(win, { title: say('Save PDF'), defaultPath: path.join(dir, safeName(nombre) + '.pdf'), filters: [{ name: 'PDF', extensions: ['pdf'] }] }); if (r.canceled) return null; fs.copyFileSync(p, r.filePath); permitidas.add(r.filePath); return r.filePath;
 });
-ipcMain.handle('tex:zip', async (_e, { file, nombre }) => {   // carpeta lista para Overleaf
+ipcMain.handle('tex:zip', async (_e, { file, nombre }) => {   // folder ready for Overleaf
   puede(file); const dir = path.dirname(file); let a = SELFTEST ? path.join(SELFTEST, safeName(nombre) + '.zip') : null;
   if (!a) { const r = await dialog.showSaveDialog(win, { title: say('Export .zip for Overleaf'), defaultPath: path.join(path.dirname(dir), safeName(nombre) + '.zip'), filters: [{ name: 'ZIP', extensions: ['zip'] }] }); if (r.canceled) return null; a = r.filePath; }
   const fs1 = listar(dir, /./, 2000, 6).filter((x) => !AUX.test(path.basename(x)) && !/\.(anterior|zip|tmp-rep)$/.test(x)); if (fs.existsSync(a)) fs.rmSync(a);
   await run('zip', ['-q', a, ...fs1.map((x) => './' + x)], { cwd: dir }); permitidas.add(a); return a;
 });
-// miniatura de la primera página para la estantería (o para una plantilla mía)
+// thumbnail of the first page for the shelf (or for a template of yours)
 ipcMain.handle('mini:guardar', (_e, { file, data, id }) => { const b = Buffer.from(String(data).replace(/^data:image\/png;base64,/, ''), 'base64'); if (id) { if (!id.startsWith('mia:')) return; fs.writeFileSync(path.join(dirPlantilla(id), 'miniatura.png'), b); } else fs.writeFileSync(path.join(CACHE, 'miniaturas', clave(file) + '.png'), b); });
 
-/* ---------- SyncTeX: PDF ↔ texto ---------- */
+/* ---------- SyncTeX: PDF ↔ text ---------- */
 const entradas = new Map();
 function entradasDe(pdf) {
   const s = pdf.replace(/\.pdf$/, '.synctex.gz'); let t; try { t = fs.statSync(s).mtimeMs; } catch { return []; } const c = entradas.get(s); if (c?.t === t) return c.v;
@@ -408,14 +408,14 @@ ipcMain.handle('sync:a-pdf', async (_e, { file, dir, rel, linea, col }) => {
   return r.slice(0, 12);
 });
 
-/* ---------- Imágenes ---------- */
+/* ---------- Images ---------- */
 const sana = (n) => { const e = path.extname(n).toLowerCase(); return (Motor.slug(path.basename(n, path.extname(n))) || 'imagen') + (e === '.jpeg' ? '.jpg' : e); };
 const unica = (d, n) => { const e = path.extname(n), b = path.basename(n, e); let f = n, i = 2; while (fs.existsSync(path.join(d, f))) f = `${b}-${i++}${e}`; return f; };
 function carpetaFotos(dir) { for (const c of ['imagenes', 'figuras', 'figures', 'images', 'img', 'fig', 'Imagenes', 'Figuras']) if (fs.existsSync(path.join(dir, c))) return c; return 'imagenes'; }
 async function meterFoto(dir, { from, name, data }) {
   const c = carpetaFotos(dir), d = path.join(dir, c); fs.mkdirSync(d, { recursive: true }); let n = sana(from ? path.basename(from) : name || 'pegada.png'); const e = path.extname(n); let orig = from;
   if (!/^\.(png|jpg|pdf|eps|svg|webp|gif|avif|bmp|tiff?)$/.test(e)) throw new Error(say('It does not look like an image'));
-  // se copia siempre, también si ya estaba en la carpeta: salvo que esté en su sitio y valga tal cual
+  // always copied, even if it was already in the folder: unless it is in its place and can be used as it is
   if (from && dentro(from, dir) && /^\.(png|jpg|pdf|eps)$/.test(e) && !/[\s#%&{}~]/.test(path.relative(dir, from))) return path.relative(dir, from);
   if (!from) { orig = path.join(CACHE, 'tmp-' + clave(String(Math.random())) + e); fs.writeFileSync(orig, Buffer.from(data, 'base64')); }
   try {
@@ -431,18 +431,18 @@ ipcMain.handle('img:elegir', async (_e, dir) => {
   const out = []; if (!r.canceled) for (const f of r.filePaths) out.push(await meterFoto(dir, { from: f })); return out;
 });
 ipcMain.handle('img:lista', (_e, dir) => { puede(dir); return listar(dir, /\.(png|jpe?g|pdf|eps)$/i, 300, 3); });
-// para verlas en la app: las PNG/JPG tal cual; las PDF, convertidas a PNG en la caché
+// to see them in the app: PNG/JPG as they are; PDF ones, turned into PNG in the cache
 ipcMain.handle('img:ver', async (_e, { dir, rel }) => {
   puede(dir); let f = path.resolve(dir, rel); if (!path.extname(f) || !fs.existsSync(f)) f = ['.pdf', '.png', '.jpg', '.jpeg'].map((e) => f + e).find((x) => fs.existsSync(x)) || f; if (!fs.existsSync(f) || !IMAGENES.test(f)) return null; if (!dentro(f, dir)) puede(f); const t = fs.statSync(f).mtimeMs;
   if (!/\.(pdf|eps)$/i.test(f)) return { ruta: f, t }; const p = path.join(CACHE, 'miniaturas', 'f' + clave(f + t)); if (!fs.existsSync(p + '.png')) await run('pdftoppm', ['-png', '-singlefile', '-r', '90', f, p]).catch(() => {}); return fs.existsSync(p + '.png') ? { ruta: p + '.png', t } : null;
 });
 ipcMain.handle('img:borrar', async (_e, { dir, rel }) => { const f = path.resolve(dir, rel); puede(f); if (!dentro(f, dir) || !IMAGENES.test(f)) throw new Error(say('That image is not in the folder of the work')); await shell.trashItem(f); return true; });
 
-/* ---------- Referencias por DOI ---------- */
-// Biblioteca del Referenciario (solo lectura): library.bib en su carpeta
+/* ---------- References by DOI ---------- */
+// Referenciario library (read only): library.bib in its folder
 function bibReferenciario() {
   if (process.env.REPORTARIO_SELFTEST && !process.env.REPORTARIO_REFS) return ''; let r = process.env.REPORTARIO_REFS;
-  if (!r) { let st = {}; try { st = JSON.parse(fs.readFileSync(path.join(process.env.XDG_DATA_HOME || path.join(HOME, '.local/share'), 'referenciario/state.json'), 'utf8')); } catch { /* sin usar todavía */ } r = st.libRoot || path.join(HOME, 'ESTUDIOS/REFERENCIAS'); }
+  if (!r) { let st = {}; try { st = JSON.parse(fs.readFileSync(path.join(process.env.XDG_DATA_HOME || path.join(HOME, '.local/share'), 'referenciario/state.json'), 'utf8')); } catch { /* not used yet */ } r = st.libRoot || path.join(HOME, 'ESTUDIOS/REFERENCIAS'); }
   try { return fs.readFileSync(path.join(r, 'library.bib'), 'utf8'); } catch { return ''; }
 }
 ipcMain.handle('refs:biblioteca', () => bibReferenciario());
@@ -452,10 +452,10 @@ ipcMain.handle('bib:doi', async (_e, t) => {
   const r = await fetch('https://doi.org/' + encodeURI(m[0].replace(/[.,;)]+$/, '')), { headers: { Accept: 'application/x-bibtex; charset=utf-8' } }); if (!r.ok) throw new Error(`${say('doi.org answered')} ${r.status}`); const b = await r.text(); if (!/^\s*@\w+\s*\{/.test(b)) throw new Error(say('doi.org did not return a BibTeX entry')); return b.trim();
 });
 
-/* ---------- Tus snippets de VS Code (HyperSnips) ---------- */
+/* ---------- Your VS Code snippets (HyperSnips) ---------- */
 ipcMain.handle('snips:leer', () => { for (const f of [path.join(HOME, '.config/Code/User/globalStorage/draivin.hsnips/hsnips/latex.hsnips'), path.join(DATA_DIR, 'latex.hsnips'), path.join(__dirname, 'latex.hsnips')]) { const t = leerTxt(f); if (t) return { ruta: f, texto: t }; } return null; });
 
-/* ---------- Pinterest (mismo tablero que las apps hermanas) ---------- */
+/* ---------- Pinterest (same board as the sibling apps) ---------- */
 const PIN_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
 const unXml = (t) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 ipcMain.handle('pin:fetch', async (_e, { board, known = [] }) => {
@@ -463,6 +463,6 @@ ipcMain.handle('pin:fetch', async (_e, { board, known = [] }) => {
   const u = new URL(board); if (!/(^|\.)pinterest\.[a-z.]+$/.test(u.hostname)) throw new Error(say('It is not a Pinterest link'));
   const res = await fetch(`https://${u.hostname}${u.pathname.replace(/\/+$/, '').replace(/\.rss$/, '')}.rss`, { headers: { 'User-Agent': PIN_UA } }); if (!res.ok) throw new Error(`${say('Pinterest answered')} ${res.status} ${say('(is the board public?)')}`);
   const xml = await res.text(), items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]) => { const tag = (t) => unXml((it.match(new RegExp(`<${t}>([\\s\\S]*?)</${t}>`)) || [, ''])[1]).trim(); return { guid: tag('guid') || tag('link'), link: tag('link'), title: tag('title'), date: tag('pubDate'), img: (tag('description').match(/<img[^>]+src="([^"]+)"/) || [])[1] }; }).filter((x) => x.guid && x.img);
-  const out = []; for (const it of items) { if (known.includes(it.guid)) continue; try { const iu = new URL(it.img.replace('/236x/', '/474x/')); if (!/(^|\.)pinimg\.com$/.test(iu.hostname)) continue; const r = await fetch(iu, { headers: { 'User-Agent': PIN_UA } }); if (!r.ok) continue; it.data = `data:${r.headers.get('content-type') || 'image/jpeg'};base64,` + Buffer.from(await r.arrayBuffer()).toString('base64'); out.push(it); } catch { /* otra vez será */ } }
+  const out = []; for (const it of items) { if (known.includes(it.guid)) continue; try { const iu = new URL(it.img.replace('/236x/', '/474x/')); if (!/(^|\.)pinimg\.com$/.test(iu.hostname)) continue; const r = await fetch(iu, { headers: { 'User-Agent': PIN_UA } }); if (!r.ok) continue; it.data = `data:${r.headers.get('content-type') || 'image/jpeg'};base64,` + Buffer.from(await r.arrayBuffer()).toString('base64'); out.push(it); } catch { /* maybe next time */ } }
   return { items: out, total: items.length };
 });

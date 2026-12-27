@@ -1,4 +1,4 @@
-// Presentación de ejemplo: recorre todos los diseños y explica cómo se escriben
+// Sample presentation: goes through all the layouts and explains how they are written
 window.EJEMPLO = `---
 estilo: editorial
 fondo: #F5EFE6

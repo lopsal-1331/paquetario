@@ -1,9 +1,9 @@
-// Reportario — visor del PDF de verdad (pdf.js). Al recompilar no parpadea ni pierde el sitio.
+// Reportario — viewer of the real PDF (pdf.js). It does not flicker or lose its place when compiling again.
 import * as pdfjs from './node_modules/pdfjs-dist/build/pdf.min.mjs';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./node_modules/pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
 const base = new URL('./node_modules/pdfjs-dist/', import.meta.url).href;
 const caja = document.querySelector('#visor'), hojas = document.querySelector('#hojas');
-let doc = null, pags = [], zoom = 0, escala = 1, turno = 0, marcas = [];   // zoom 0 = ajustar al ancho
+let doc = null, pags = [], zoom = 0, escala = 1, turno = 0, marcas = [];   // zoom 0 = fit to width
 const V = {
   alPulsar: () => {}, alZoom: () => {},
   get paginas() { return pags.length; }, get zoom() { return zoom; }, get escala() { return escala; },
@@ -17,7 +17,7 @@ const V = {
   },
   vaciar() { turno++; doc?.destroy(); doc = null; pags = []; hojas.innerHTML = ''; caja.scrollTop = 0; },
   ponerZoom(z) { const r = caja.scrollHeight ? (caja.scrollTop + caja.clientHeight / 2) / caja.scrollHeight : 0; zoom = z ? Math.max(0.3, Math.min(5, z)) : 0; medir(); caja.scrollTop = r * caja.scrollHeight - caja.clientHeight / 2; pintarPronto(); V.alZoom(); },
-  // resalta trozos [{pag,x,y,w,h}] en puntos (y = línea base) y, si no se ven, se mueve hasta ellos
+  // highlights pieces [{pag,x,y,w,h}] in points (y = baseline) and, if they are not in view, moves to them
   senalar(rs, mover) {
     marcas.forEach((m) => m.remove()); marcas = []; if (!rs?.length) return;
     const pag = rs[0].pag; for (const r of rs.filter((x) => Math.abs(x.pag - pag) < 2)) { const x = pags[r.pag - 1]; if (!x) continue; const m = document.createElement('i'); m.className = 'aqui'; Object.assign(m.style, { left: (r.x - 3) / x.w * 100 + '%', top: (r.y - r.h - 1) / x.h * 100 + '%', width: Math.max(8, r.w + 6) / x.w * 100 + '%', height: Math.max(9, r.h + 4) / x.h * 100 + '%' }); x.el.append(m); marcas.push(m); }
@@ -39,7 +39,7 @@ async function pintar(x) {
   const tl = document.createElement('div'); tl.className = 'textLayer'; try { await new pdfjs.TextLayer({ textContentSource: x.p.streamTextContent(), container: tl, viewport: x.p.getViewport({ scale: e }) }).render(); } catch { return; } if (pags.includes(x)) x.el.querySelector('.textLayer').replaceWith(tl);
 }
 async function pintarVisibles() { const l = pags.filter((x) => visibles.has(x.el)); await Promise.all((l.length ? l : pags.slice(0, 2)).map(pintar)); }
-// un clic (sin arrastrar) lleva al trozo del texto
+// a click (without dragging) goes to the piece of text
 let ini = null;
 caja.addEventListener('mousedown', (e) => { ini = [e.clientX, e.clientY]; });
 caja.addEventListener('mouseup', (e) => {

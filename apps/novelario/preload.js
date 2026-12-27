@@ -28,7 +28,7 @@ contextBridge.exposeInMainWorld('api', {
   pinFetch: call('pin:fetch'),
   filePath: (f) => webUtils.getPathForFile(f),
   fileURL: (p) => pathToFileURL(p).href,
-  // corrector: ¿está mal escrita? y sus sugerencias (para la autocorrección)
+  // spell checker: is it misspelt? and its suggestions (for the autocorrection)
   malEscrita: (w) => { try { return webFrame.isWordMisspelled(w); } catch { return false; } },
   sugerencias: (w) => { try { return webFrame.getWordSuggestions(w); } catch { return []; } },
 });

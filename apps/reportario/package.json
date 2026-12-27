@@ -2,7 +2,7 @@
   "name": "reportario",
   "productName": "Reportario",
   "version": "1.0.0",
-  "description": "Reportes del máster en texto sencillo, compilados con LaTeX de verdad",
+  "description": "Reports in simple text or LaTeX, compiled with real LaTeX",
   "main": "main.js",
   "scripts": { "start": "electron43 ." },
   "license": "MIT",

@@ -1,4 +1,4 @@
-// necesita window.HW: ruta de una COPIA de un .tex con tablas, imágenes y clase propia
+// needs window.HW: path of a COPY of a .tex with tables, images and its own class
 ok('permitir', await api.docPermitir(HW)); await abrir(HW); await espera(() => D.res && !compilando, 50000); ok('compila', D.res?.ok, D.res?.errores); ok('sin tocar nada', ![...D.T.values()].some(sucio)); await dormir(300); await api.foto('1-tex');
 const v0 = valor(texto()), ed = texto().ed; $('#columnas [data-c="1"]').click(); await compilado(); ok('1 columna', D.res.ok && M.columnasTex(ed.valor) === 1, D.res.errores); $('#columnas [data-c="2"]').click(); ok('vuelta a 2: idéntico', ed.valor === v0);
 const c0 = coloresDoc(); ok('colores detectados', Object.keys(c0).length >= 3, c0); ponerColores(M.PALETAS[4]); await compilado(); ok('colores cambiados', D.res.ok && coloresDoc().principal.toLowerCase() === M.PALETAS[4].principal.toLowerCase(), [D.res.errores, coloresDoc()]); await dormir(300); await api.foto('2-colores');

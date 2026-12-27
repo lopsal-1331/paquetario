@@ -1,18 +1,18 @@
-// Novelario — motor: lee la novela, la parte en capítulos y convierte cada capítulo en un texto corrido
-// que luego se reparte solo en páginas de libro (las columnas de app.js). Hermano del Libretario.
+// Novelario — engine: reads the novel, splits it into chapters and turns each chapter into running text
+// that is then shared out in book pages (the columns of app.js). Sibling of Libretario.
 (() => {
-  const PX_MM = 4;                    // 1 mm de papel = 4 px en pantalla (en el PDF se corrige a mm exactos)
-  let G = 22;                         // alto del renglón (px): cambia con la letra y el interlineado
+  const PX_MM = 4;                    // 1 mm of paper = 4 px on screen (corrected to exact mm in the PDF)
+  let G = 22;                         // line height (px): changes with the font and the line spacing
 
-  // Tamaños de libro en mm (ancho × alto). «novela» es el de tu plantilla de LaTeX (14 × 21,5 cm)
+  // Book sizes in mm (width × height). «novela» is 14 × 21.5 cm
   const TAMANOS = {
     bolsillo: { w: 110, h: 170, nombre: say('Pocket (11×17)') },
     novela:   { w: 140, h: 215, nombre: say('Novel (14×21.5)') },
     a5:       { w: 148, h: 210, nombre: 'A5 (14,8×21)' },
     rustica:  { w: 150, h: 230, nombre: say('Paperback (15×23)') },
   };
-  // Paletas completas: papel, tinta, títulos, ornamentos (acento) y tapa. «puntos» se guarda por compatibilidad
-  // con las paletas del Libretario y de Pinterest, pero en un libro no se ve.
+  // Complete palettes: paper, ink, titles, ornaments (accent) and cover. «puntos» is kept to be compatible
+  // with the palettes of Libretario and Pinterest, but it is not seen in a book.
   const PALETAS = [
     { nombre: say('Off-white'), papel: '#f6f0e1', puntos: '#c9bda4', tinta: '#2a2622', titulos: '#2a2622', acento: '#b08d3c', tapa: '#7a2e2e' },
     { nombre: say("Publisher's white"), papel: '#fdfcf8', puntos: '#cfcfcf', tinta: '#1d1d1f', titulos: '#1d1d1f', acento: '#9a9a9a', tapa: '#1f2a44' },
@@ -31,7 +31,7 @@
     { nombre: say('Night'), papel: '#232228', puntos: '#55535e', tinta: '#e9e5dc', titulos: '#f0d9a0', acento: '#8a7bd0', tapa: '#16151a' },
     { nombre: say('Midnight blue'), papel: '#1d2433', puntos: '#45506a', tinta: '#e8edf7', titulos: '#9ecbff', acento: '#3f6fb5', tapa: '#121826' },
   ];
-  // Letras de libro (las que tienes instaladas aparecen en la pestaña «Libro» del buscador)
+  // Book fonts (the installed ones appear in the «Book» tab of the finder)
   const LETRAS_LIBRO = [
     'EB Garamond', 'Cormorant Garamond', 'Libre Baskerville', 'Libre Caslon Text', 'Crimson Pro', 'Lora', 'Literata', 'Spectral',
     'Alegreya', 'Source Serif 4', 'Cardo', 'Gentium Book Plus', 'Vollkorn', 'Sorts Mill Goudy', 'Old Standard TT', 'PT Serif',
@@ -45,7 +45,7 @@
     'Gloria Hallelujah', 'Reenie Beanie', 'Covered By Your Grace', 'Coming Soon', 'Handlee', 'Neucha', 'Amatic SC', 'Mynerve',
     'Delius', 'Mali', 'Itim', 'Pangolin', 'Playpen Sans', 'Shantell Sans', 'Caveat Brush', 'Cedarville Cursive',
   ];
-  // Separadores de escena (lo que se ve en lugar de *** / ---)
+  // Scene separators (what is seen instead of *** / ---)
   const ESCENAS = { '⁂': '⁂', '* * *': '* * *', '❦': '❦', '✦': '✦', '—': '———', '': say('Blank line') };
   const NUMEROS_CAP = { cifras: say('Chapter 1'), letras: say('Chapter one'), romanos: say('Chapter I'), solo: say('Only the number (1)'), nada: say('No number') };
 
@@ -60,7 +60,7 @@
   };
   const ORDEN_META = ['titulo', ...Object.keys(DEFAULTS), 'portada', 'etiqueta', 'creada'];
 
-  /* ---------- Archivo: frontmatter + el texto entero (los capítulos empiezan con «# ») ---------- */
+  /* ---------- File: front matter + the whole text (chapters start with «# ») ---------- */
   function parse(txt) {
     txt = String(txt || '').replace(/\r\n?/g, '\n');
     const meta = {};
@@ -92,7 +92,7 @@
     const n = parseInt(m[1], 16);
     return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
   }
-  // Medidas de la página (px) a partir del tamaño, la letra y el interlineado
+  // Measures of the page (px) from the size, the font and the line spacing
   function config(meta) {
     const c = { ...DEFAULTS, ...meta };
     c.size = TAMANOS[c.tamano] || TAMANOS.novela;
@@ -105,25 +105,25 @@
     if (!c['letra-titulos']) c['letra-titulos'] = c.letra;
     const S = c.size, k = S.w / 140;
     c.PW = S.w * PX_MM; c.PH = S.h * PX_MM;
-    // 11 pt en un libro de 14 cm de ancho (como en tu plantilla), un poco menos en los pequeños
+    // 11 pt in a book 14 cm wide, a bit less in the small ones
     c.fs = 15.5 * Math.sqrt(k) * (ESCALA_FUENTE[c.letra] || AUTO_ESCALA[c.letra] || 1) * (parseFloat(c['escala-letra']) || 1);
     c.lh = Math.max(1, Math.min(2.4, parseFloat(c.interlineado) || 1.3));
     c.g = Math.round(c.fs * c.lh);
-    // márgenes de tu plantilla (interior 22 mm, exterior 18, arriba 22, abajo 24), a escala del tamaño
+    // margins (inner 22 mm, outer 18, top 22, bottom 24), scaled to the size
     c.mIn = Math.round(22 * k * PX_MM); c.mOut = Math.round(18 * k * PX_MM);
     c.mTop = Math.round(22 * k * PX_MM);
     c.W = c.PW - c.mIn - c.mOut;
-    c.H = Math.floor((c.PH - c.mTop - Math.round(24 * k * PX_MM)) / c.g) * c.g;   // renglones enteros
+    c.H = Math.floor((c.PH - c.mTop - Math.round(24 * k * PX_MM)) / c.g) * c.g;   // whole lines
     c.cod = coloresCodigo(c);
     return c;
   }
 
-  /* ---------- Capítulos ---------- */
+  /* ---------- Chapters ---------- */
   const H1_RE = /^#\s+(.*?)\s*$/;
   const NOTA_RE = /^\s*%%.*%%\s*$/;
   const SIN_NUMERO_RE = /^(pr[oó]logo|ep[ií]logo|agradecimientos|interludio|introducci[oó]n|pre[aá]mbulo|dedicatoria|nota (de la |del )?autora?|pr[oó]logo|glosario|ap[eé]ndice|personajes|cronolog[ií]a|fin|prologue|epilogue|acknowledge?ments|interlude|introduction|preface|foreword|afterword|dedication|author.s note|glossary|appendix|characters|timeline|the end)\b/i;
   const ETIQUETA_RE = /^((?:cap[ií]tulo|cap\.|parte|libro|chapter|part|book)\s+[\wáéíóúñ]+)\s*(?:[.:·—–-]\s*)?(.*)$/i;
-  // Parte el texto en capítulos (cada «# » empieza uno). Lo que haya antes del primero, si no está vacío, va aparte.
+  // Splits the text into chapters (each «# » starts one). Whatever comes before the first, if not empty, goes apart.
   function capitulos(body) {
     const lines = String(body || '').split('\n');
     const caps = [];
@@ -138,12 +138,12 @@
     cur.l1 = lines.length; caps.push(cur);
     let n = 0;
     const out = [];
-    // si los capítulos ya llevan «Capítulo N» escrito, los demás títulos (Sinopsis, Prólogo…) no se numeran
+    // if the chapters already say «Chapter N», the other titles (Synopsis, Prologue…) are not numbered
     const conEtiqueta = caps.some((c) => c.h && /^#\s+(?:cap[ií]tulo|chapter)\s/i.test(c.h));
     for (const c of caps) {
       c.lines = lines.slice(c.l0, c.l1);
       c.texto = c.lines.join('\n');
-      if (!c.h && caps.length > 1 && c.lines.every((l) => !l.trim() || NOTA_RE.test(l))) continue;   // antes del primer capítulo solo hay notas
+      if (!c.h && caps.length > 1 && c.lines.every((l) => !l.trim() || NOTA_RE.test(l))) continue;   // before the first chapter there are only notes
       if (c.h) {
         let t = c.h.match(H1_RE)[1];
         const sinNum = /\s*\{-\}\s*$/.test(t);
@@ -181,10 +181,10 @@
     if (!c.numerado || !c.n) return '';
     return { cifras: `${say('Chapter')} ${c.n}`, letras: `${say('Chapter')} ${enLetras(c.n)}`, romanos: `${say('Chapter')} ${romano(c.n)}`, solo: String(c.n), nada: '' }[modo] ?? `${say('Chapter')} ${c.n}`;
   }
-  // Título del capítulo sin marcas, para el índice y la cabecera de las páginas
+  // Title of the chapter without marks, for the contents and the header of the pages
   const plano = (s) => String(s || '').replace(/[*=_~`]/g, '').replace(/\$[^$]*\$/g, '').trim();
 
-  /* ---------- Palabras ---------- */
+  /* ---------- Words ---------- */
   function contarPalabras(text) {
     const limpio = String(text || '').split('\n').filter((l) => !/^\s*%%.*%%\s*$/.test(l) && !/^\s*!\[/.test(l) && !/^\s*```/.test(l)).join('\n')
       .replace(/\{-\}/g, '');
@@ -192,10 +192,10 @@
     return m ? m.length : 0;
   }
 
-  /* ---------- Rayas de diálogo e incisos ----------
+  /* ---------- Dialogue dashes and asides ----------
      «- Hola - dijo ella - . ¿Vienes?»  →  «—Hola —dijo ella—. ¿Vienes?»
-     Un guion al principio de la línea abre el diálogo; dentro, el guion con un espacio delante abre un inciso y el
-     siguiente lo cierra (pegado a la palabra). Los guiones entre letras (franco-alemán, A-Ahí) se quedan. */
+     A hyphen at the start of the line opens the dialogue; inside it, a hyphen with a space before opens an aside and the
+     next one closes it (joined to the word). Hyphens between letters (franco-alemán, A-Ahí) stay. */
   function rayas(s) {
     s = String(s);
     if (!/[-–—]/.test(s) || /^\s*[-–—*]\s*\[[ xX]\]/.test(s)) return s;
@@ -210,9 +210,9 @@
       const next = s[i + 1];
       if (c === '-' && (next === '>' || prev === '<' || prev === '-' || next === '-')) { out += c; continue; }   // -> <- ---
       const sp = /\s/.test(prev), sn = next === undefined || /\s/.test(next);
-      if (!sp && !sn && c !== '—') { out += c; continue; }   // guion entre letras o cifras: se queda
+      if (!sp && !sn && c !== '—') { out += c; continue; }   // hyphen between letters or digits: it stays
       if (!open) {
-        if (sp || c === '—') {   // abre el inciso: la raya va pegada a lo que sigue
+        if (sp || c === '—') {   // opens the aside: the dash is joined to what follows
           out += '—';
           while (/\s/.test(s[i + 1] || '') && s[i + 2] !== undefined) i++;
           open = true;
@@ -220,16 +220,16 @@
         }
         out += c; continue;
       }
-      out = out.replace(/\s+$/, '') + '—';   // cierra el inciso, pegada a lo anterior
+      out = out.replace(/\s+$/, '') + '—';   // closes the aside, joined to what comes before
       open = false;
       while (/\s/.test(s[i + 1] || '') && /[.,;:…)»”?!]/.test(s[i + 2] || '')) i++;   // «ella— .» → «ella—.»
     }
     return out;
   }
 
-  /* ---------- Partir palabras en sílabas (para justificar sin calles) ----------
-     Chromium en Linux no trae diccionarios de guiones: se ponen guiones blandos (U+00AD) en los cortes
-     entre consonantes siguiendo las reglas del español. No se corta entre vocales ni se deja una sola letra. */
+  /* ---------- Splitting words into syllables (to justify without rivers) ----------
+     Chromium on Linux has no hyphenation dictionaries: soft hyphens (U+00AD) are put at the cuts between
+     consonants following the rules of Spanish. No cuts between vowels, and no letter is left alone. */
   const V = 'aeiouáéíóúüAEIOUÁÉÍÓÚÜ';
   const INSEP = new Set(['pr', 'pl', 'br', 'bl', 'fr', 'fl', 'tr', 'dr', 'cr', 'cl', 'gr', 'gl', 'kr', 'kl', 'ch', 'll', 'rr']);
   const esV = (w, i) => V.includes(w[i]) || (/[yY]/.test(w[i]) && !V.includes(w[i + 1] || 'x') && i > 0);
@@ -239,12 +239,12 @@
     let i = 0;
     while (i < w.length && !esV(w, i)) i++;
     for (; i < w.length;) {
-      while (i < w.length && esV(w, i)) i++;   // núcleo vocálico
+      while (i < w.length && esV(w, i)) i++;   // vowel nucleus
       let j = i;
-      while (j < w.length && !esV(w, j)) j++;   // consonantes hasta la siguiente vocal
+      while (j < w.length && !esV(w, j)) j++;   // consonants up to the next vowel
       if (j >= w.length) break;
       const cons = w.slice(i, j).toLowerCase(), n = cons.length;
-      let k;   // dónde cortar dentro del grupo de consonantes
+      let k;   // where to cut inside the group of consonants
       if (n === 1) k = 0;
       else if (n === 2) k = INSEP.has(cons) ? 0 : 1;
       else if (n === 3) k = INSEP.has(cons.slice(1)) ? 1 : 2;
@@ -258,16 +258,16 @@
     for (const p of cortes) { r += w.slice(a, p) + '\u00ad'; a = p; }
     return r + w.slice(a);
   }
-  // Solo en el texto normal: no dentro de fórmulas, código, enlaces ni rutas de fotos
+  // Only in normal text: not inside formulas, code, links or photo paths
   function silabear(s) {
     return String(s).split(/(\$[^$]*\$|`[^`]*`|https?:\/\/\S+|!\[[^\]]*\]\([^)]*\)|\[[^\]]*\]\([^)]*\))/).map((p, k) =>
       k % 2 ? p : p.replace(/[a-záéíóúüñA-ZÁÉÍÓÚÜÑ]{6,}/g, silabas)).join('');
   }
 
-  /* ---------- Texto en línea ---------- */
+  /* ---------- Inline text ---------- */
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   function math(tex, display) {
-    try { if (window.katex) return window.katex.renderToString(tex, { throwOnError: false, displayMode: display, output: 'html' }); } catch { /* sigue */ }
+    try { if (window.katex) return window.katex.renderToString(tex, { throwOnError: false, displayMode: display, output: 'html' }); } catch { /* go on */ }
     return esc(tex);
   }
   let SILABEAR = true;
@@ -291,12 +291,12 @@
     return h;
   }
 
-  /* ---------- Del texto de un capítulo a bloques (data-l = línea dentro del capítulo) ---------- */
+  /* ---------- From the text of a chapter to blocks (data-l = line inside the chapter) ---------- */
   const IMG_RE = /^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/;
   const ESCENA_RE = /^\s*(\*\s*\*\s*\*[\s*]*|-{3,}|_{3,}|⁂|❦|✦|#\s*#\s*#)\s*$/;
     const SALTO_RE = /^\s*%%\s*salto\s*%%\s*$/i;
-  // Marcadores: una línea en el texto; el marcador sale en la página donde cae esa línea
-  //   %% marcador <canto|arriba|abajo> <posición 0-100> <color> [texto o símbolo] %%
+  // Bookmarks: one line in the text; the bookmark shows in the page where that line falls
+  //    %% marcador <canto|arriba|abajo> <position 0-100> <colour> [text or symbol] %%
   const MARCADOR_RE = /^\s*%%\s*marcador\s+(canto|arriba|abajo)\s+(\d{1,3}(?:\.\d+)?)%?\s+(#[0-9a-f]{6}|[a-zñ]+)(?:\s+(.*?))?\s*%%\s*$/i;
   const COLORES_MARCA = { amarillo: '#ffd84d', naranja: '#ff9f4a', rosa: '#ff7eb0', lila: '#b08cff', azul: '#5fb4ff', verde: '#6fd38a', rojo: '#ff5f5f', gris: '#a9a9b2' };
   const colorMarca = (c) => COLORES_MARCA[String(c).toLowerCase()] || (isHex(c) ? c : COLORES_MARCA.amarillo);
@@ -318,7 +318,7 @@
     CUENTA = { ...(ctx.cuenta || {}) };
     return renderLines(lines.map((t, i) => ({ t, i })), true);
   }
-  // primero: el siguiente párrafo va sin sangría (tras un título, un cambio de escena…)
+  // primero: the next paragraph has no indent (after a title, a scene break…)
   function renderLines(lines, raiz = false) {
     const out = [];
     let i = 0, primero = true, capitular = false;
@@ -330,11 +330,11 @@
       const dl = ` data-l="${li}"`;
       const pad = dl + (ind && !raiz ? ` style="margin-left:${ind * G}px"` : '');
       let m;
-      if (!s) { i++; continue; }   // las líneas en blanco no ocupan sitio: cada línea es un párrafo
+      if (!s) { i++; continue; }   // blank lines take no space: each line is a paragraph
       if (SALTO_RE.test(s)) { out.push(`<div class="salto"${dl}></div>`); primero = true; i++; continue; }
       if (MARCADOR_RE.test(s)) { out.push(`<div class="ancla"${dl}></div>`); i++; continue; }
-      if (NOTA_RE.test(s)) { i++; continue; }   // %% nota para ti %%: no se imprime
-      if (raiz && H1_RE.test(s) && CTX.cap?.h) {   // título del capítulo (con su número y, si sigue, un ## subtítulo)
+      if (NOTA_RE.test(s)) { i++; continue; }   // %% note for you %%: not printed
+      if (raiz && H1_RE.test(s) && CTX.cap?.h) {   // title of the chapter (with its number and, if it follows, a ## subtitle)
         const cap = CTX.cap;
         const et = etiquetaCap(cap, c['numero-capitulo']);
         let sub = '';
@@ -401,7 +401,7 @@
         out.push(tabla(rows, pad));
         continue;
       }
-      if (/^>\s?/.test(s)) {                        // > carta, nota o texto insertado (cursiva, con sangría)
+      if (/^>\s?/.test(s)) {                        // > letter, note or inserted text (italics, indented)
         const grp = [];
         const l0 = li;
         while (i < lines.length && (/^\s*>\s?/.test(lines[i].t) || (!lines[i].t.trim() && /^\s*>/.test(lines[i + 1]?.t || '')))) {
@@ -431,17 +431,17 @@
       if ((m = s.match(/^[*•+]\s+(.*)$/))) { out.push(`<div class="vineta"${pad}><span class="bola">${ind % 2 ? '◦' : '•'}</span><span>${inline(m[1])}</span></div>`); continue; }
       if ((m = s.match(/^(\d+)[.)]\s+(.*)$/))) { out.push(`<div class="vineta numerada"${pad}><span class="bola">${m[1]}.</span><span>${inline(m[2])}</span></div>`); continue; }
       if ((m = s.match(/^(?:=>|->)\s*(.*)$/))) { out.push(`<div class="vineta flechita"${pad}><span class="bola">→</span><span>${inline(m[1])}</span></div>`); continue; }
-      // párrafo de la novela (un diálogo si empieza por guion o raya)
+      // paragraph of the novel (a dialogue if it starts with a hyphen or dash)
       const dlg = /^(?:--|[-–—])(?![-–—>])/.test(s);
       const cls = [dlg ? 'dialogo' : '', primero ? 'primero' : '', capitular && primero && !dlg ? 'capitular' : ''].filter(Boolean).join(' ');
-      // la raya del diálogo cuelga a la izquierda y todo el texto va alineado detrás de ella
+      // the dash of the dialogue hangs on the left and all the text is aligned after it
       const html = dlg ? inline(s).replace(/^((?:<[^>]+>)*)—/, '$1<span class="raya-dl">—</span>') : inline(s);
       out.push(`<p${cls ? ` class="${cls}"` : ''}${dl}>${html}</p>`);
       primero = false; capitular = false;
     }
     return out.join('');
   }
-  // Foto en su sitio del texto: entera, centrada, sin pasar de la página. ![pie|50%](foto) = la mitad del ancho
+  // Photo in its place in the text: whole, centred, not over the page. ![caption|50%](foto) = half the width
   function fotoHTML(im, li) {
     const c = CTX.cfg;
     const t2 = im[1].match(/^(.*?)\s*\|\s*(\d{1,3})\s*%?\s*$/);
@@ -457,7 +457,7 @@
       (alt ? `<figcaption>${inline(alt, false)}</figcaption>` : '') + `</figure>`;
   }
 
-  // Bloques :::tipo Título … ::: (de los apuntes, y los de novela: epígrafe, centrado, carta)
+  // Blocks :::type Title … ::: (those for notes, and those for novels: epigraph, centred, letter)
   const BLOQUES = {
     epigrafe: { nombre: say('Epigraph') }, centro: { nombre: say('Centred') }, carta: { nombre: say('Letter') }, poema: { nombre: say('Poem') },
     nota: { nombre: say('Note'), icono: '✎' },
@@ -485,10 +485,10 @@
     const B = BLOQUES[tipo];
     while (inner.length && !inner[inner.length - 1].t.trim()) inner.pop();
     const lineas = (cls) => inner.filter((l) => l.t.trim()).map((l) => `<p class="${cls}" data-l="${l.i}">${inline(l.t.trim())}</p>`).join('');
-    if (tipo === 'epigrafe') {   // cita al principio: a la derecha, en cursiva, y el autor en versalitas
+    if (tipo === 'epigrafe') {   // quote at the beginning: on the right, in italics, and the author in small caps
       return `<div class="epigrafe snap"${pad}>${lineas('ep-txt')}${titulo.trim() ? `<div class="ep-autor">${inline(titulo.trim(), false)}</div>` : ''}</div>`;
     }
-    if (tipo === 'centro' || tipo === 'poema') {   // líneas centradas (o versos), sin sangría ni justificar
+    if (tipo === 'centro' || tipo === 'poema') {   // centred lines (or verses), without indent or justification
       return `<div class="${tipo === 'poema' ? 'poema' : 'centro'} snap"${pad}>${titulo.trim() ? `<div class="ct-tit">${inline(titulo.trim(), false)}</div>` : ''}${lineas('ct-l')}</div>`;
     }
     if (tipo === 'carta') {
@@ -522,11 +522,11 @@
     return acc;
   }
 
-  // ---------- Resaltado de sintaxis sencillo (los colores salen de la paleta de la libreta) ----------
+  // ---------- Simple syntax highlighting (the colours come from the palette of the notebook) ----------
   let COLOREAR = true, AJUSTAR_TABLAS = true, RAMAS = [], FOTOS_LINEA = [];
 
-  // ---------- Mini mapas mentales y árboles ----------
-  // Admite lista con sangría (- hijo, dos espacios por nivel) o árbol dibujado con ├─ │ └─
+  // ---------- Small mind maps and trees ----------
+  // Admits an indented list (- child, two spaces per level) or a tree drawn with ├─ │ └─
   function parseArbol(raiz, lines, flujo = false) {
     const roots = [], stack = [];
     let last = null;
@@ -550,7 +550,7 @@
       const ind = Math.floor(raw.match(/^\s*/)[0].replace(/\t/g, '  ').length / 2);
       const bullet = /^\s*([-*•+]|\d+[.)])\s+/.test(raw);
       const txt = raw.replace(/^\s*([-*•+]|\d+[.)])?\s*/, '');
-      add(base + ind + (bullet && !raiz && !flujo ? 1 : 0) + (raiz && !bullet && ind === 0 ? 1 : 0), txt);   // en un flujo, la viñeta no baja de nivel
+      add(base + ind + (bullet && !raiz && !flujo ? 1 : 0) + (raiz && !bullet && ind === 0 ? 1 : 0), txt);   // in a flow, the bullet does not go down a level
     }
     return roots;
   }
@@ -561,12 +561,12 @@
       return `<li${st}><span class="nodo n${Math.min(nivel, 3)}">${inline(n.t)}</span>${n.hijos.length ? nodosHTML(n.hijos, nivel + 1, color) : ''}</li>`;
     }).join('')}</ul>`;
   }
-  // Diagrama de flujo: cajas iguales; los del mismo nivel van seguidos, los hijos salen como ramas
+  // Flow chart: equal boxes; those of the same level follow each other, the children come out as branches
   function flujoHTML(dir, titulo, lines, pad) {
     const roots = parseArbol('', lines, true);
     if (!roots.length) return '';
     const caja = (n) => `<div class="fl-caja">${inline(n.t)}</div>`;
-    // sigue = después viene otro paso: las ramas se vuelven a juntar antes de la flecha
+    // sigue = another step comes after: the branches join again before the arrow
     const nodo = (n, sigue) => caja(n) + (n.hijos.length === 1
       ? `<div class="fl-flecha"></div>${nodo(n.hijos[0], sigue)}`
       : n.hijos.length ? `<div class="fl-linea"></div><div class="fl-ramas${sigue ? ' une' : ''}">${n.hijos.map((h) =>
@@ -574,8 +574,8 @@
     const seq = roots.map((r, k) => `<div class="fl-paso">${nodo(r, k < roots.length - 1)}</div>`).join('<div class="fl-flecha"></div>');
     return `<div class="mm flujo flujo${dir} snap"${pad}>${titulo ? `<div class="fl-tit">${inline(titulo)}</div>` : ''}<div class="fl-seq">${seq}</div></div>`;
   }
-  // Flujo circular: los pasos, en orden, en un anillo con flechas curvas; el último vuelve al primero.
-  // Lo sangrado no hace ramas: cuenta como un paso más. El título va en el centro del círculo.
+  // Circular flow: the steps, in order, in a ring with curved arrows; the last one goes back to the first.
+  // Indented lines do not make branches: they count as one more step. The title goes in the centre of the circle.
   function flujoCHTML(titulo, lines, pad) {
     const pasos = [];
     const aplanar = (ns) => ns.forEach((n) => { pasos.push(n.t); aplanar(n.hijos); });
@@ -585,13 +585,13 @@
       pasos.map((t) => `<div class="fl-caja">${inline(t)}</div>`).join('') +
       (titulo ? `<div class="fc-centro">${inline(titulo)}</div>` : '') + '</div></div>';
   }
-  // Coloca las cajas en el círculo más pequeño en el que no se tocan y dibuja los arcos entre ellas.
-  // Se prueban primero las cajas más anchas (menos renglones); si el círculo no cabe a lo ancho, se aplasta
-  // en un óvalo más alto que ancho (abajo hay sitio). Solo si ni así cabe, se estrechan las cajas o baja la letra
+  // Places the boxes in the smallest circle where they do not touch and draws the arcs between them.
+  // The widest boxes (fewer lines) are tried first; if the circle does not fit in the width, it is squashed
+  // into an oval taller than wide (there is room below). Only if it still does not fit, boxes get narrower or the font smaller
   function anilloFlujo(el) {
     const an = el.querySelector('.fc-anillo'), svg = an.querySelector('.fc-flechas'), cen = an.querySelector('.fc-centro');
     const cs = [...an.querySelectorAll('.fl-caja')], n = cs.length;
-    const HUECO = 26, M = 4, EXTRA = 12;   // aire entre cajas vecinas (sitio para la flecha), margen y holgura
+    const HUECO = 26, M = 4, EXTRA = 12;   // air between neighbouring boxes (room for the arrow), margin and slack
     const disponible = el.clientWidth;
     const ang = (k) => -Math.PI / 2 + (2 * Math.PI * k) / n;
     const montar = (W) => {
@@ -612,22 +612,22 @@
       else {
         let R = H; while (choca(R, R) && R < 4000) R += 2;
         if (R <= maxRx) rx = ry = R;
-        else {   // óvalo: el ancho que haya, y lo que falte, a lo alto
+        else {   // oval: the width there is, and what is missing, in height
           rx = Math.max(maxRx, 1); ry = rx;
           while (choca(rx, ry) && ry < rx * 3 + H * n) ry += 2;
         }
       }
-      if (cen) {   // que el título quepa dentro del anillo
+      if (cen) {   // the title must fit inside the ring
         const libre = () => Math.min(rx, ry) - Math.hypot(W, H) / 2 - 6;
         const caber = () => (cen.style.maxWidth = Math.max(libre() * 2, W) + 'px');
         caber();
         while (Math.hypot(cen.offsetWidth, cen.offsetHeight) / 2 > libre() && ry < 4000) { if (rx < maxRx) rx += 2; ry += 2; caber(); }
       }
       const ancho = 2 * rx + W + 2 * M + EXTRA, alto = 2 * ry + H + 2 * M;
-      // bien: cabe a lo ancho y el óvalo no queda demasiado estirado
+      // good: it fits in the width and the oval is not too stretched
       return { W, H, rx, ry, ancho, alto, cabe: ancho <= disponible + 0.5, bien: ancho <= disponible + 0.5 && ry <= rx * 1.7 };
     };
-    // de la caja más ancha a la más estrecha: la primera que dé un anillo bien proporcionado
+    // from the widest box to the narrowest: the first one that gives a well-proportioned ring
     const elegir = () => {
       cs.forEach((c) => { c.style.height = ''; c.style.width = 'max-content'; });
       const em = parseFloat(getComputedStyle(cs[0]).fontSize) || 14;
@@ -651,7 +651,7 @@
     an.style.width = ancho + 'px'; an.style.height = alto + 'px';
     const pt = (a) => [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
     cs.forEach((c, k) => { const [x, y] = pt(ang(k)); c.style.left = x - W / 2 + 'px'; c.style.top = y - H / 2 + 'px'; });
-    // arcos: salen del borde de una caja y llegan al de la siguiente
+    // arcs: they leave the edge of a box and reach that of the next
     const fuera = (a, k) => { const [x, y] = pt(a), [x0, y0] = pt(ang(k)); return Math.abs(x - x0) > W / 2 + 3 || Math.abs(y - y0) > H / 2 + 3; };
     const paso = 0.002, f = (v) => v.toFixed(1);
     let d = '', puntas = '';
@@ -664,7 +664,7 @@
       if (b - a < 0.02) continue;
       const [x1, y1] = pt(a), [x2, y2] = pt(b);
       d += `M${f(x1)} ${f(y1)}A${f(rx)} ${f(ry)} 0 ${lazo ? 1 : 0} 1 ${f(x2)} ${f(y2)}`;
-      // punta: triángulo en la dirección del giro (sentido horario), tangente a la elipse
+      // tip: triangle in the direction of the turn (clockwise), tangent to the ellipse
       let tx = -rx * Math.sin(b), ty = ry * Math.cos(b);
       const t = Math.hypot(tx, ty) || 1; tx /= t; ty /= t;
       const nx = -ty, ny = tx, L2 = 7, A = 4;
@@ -675,9 +675,9 @@
     svg.innerHTML = `<path class="fc-arco" d="${d}"/>` + puntas;
   }
 
-  // Todas las cajas de un flujo, del mismo alto (el de la más alta)
-  // Ancho: el que pida el texto más largo (en una línea, hasta ~24 letras de ancho), igual para todas;
-  // si así no cabe en la hoja, se estrechan (el texto pasa a dos líneas) y, como último recurso, baja la letra
+  // All the boxes of a flow, with the same height (that of the tallest)
+  // Width: what the longest text needs (in one line, up to ~24 letters wide), the same for all;
+  // if it does not fit in the sheet, they get narrower (the text goes to two lines) and, as a last resort, the font gets smaller
   function igualarCajas(el) {
     const cs = [...el.querySelectorAll('.fl-caja')];
     if (!cs.length) return;
@@ -694,7 +694,7 @@
     const minW = () => em * 5;
     poner(W);
     while (!fits() && W > minW()) { W = Math.max(minW(), W * 0.93); poner(W); }
-    for (let k = 0.92; !fits() && k >= 0.55; k -= 0.06) {   // ni estrechas caben: letra más pequeña
+    for (let k = 0.92; !fits() && k >= 0.55; k -= 0.06) {   // not even narrow ones fit: smaller font
       el.style.setProperty('--xm', k.toFixed(2));
       ({ em, W } = medir());
       poner(W);
@@ -711,7 +711,7 @@
       : `<ul><li><span class="nodo n0">${inline(r.t)}</span>${r.hijos.length ? nodosHTML(r.hijos, 1, '') : ''}</li></ul>`).join('');
     return `<div class="mm ${tipo} snap"${pad}>${cuerpo}</div>`;
   }
-  // Mapas que no caben a lo ancho: letra más pequeña
+  // Maps that do not fit in the width: smaller font
   function ajustarMapa(el) {
     el.style.removeProperty('--xm');
     for (let k = 0.92; k >= 0.55 && el.scrollWidth > el.clientWidth + 1; k -= 0.06) el.style.setProperty('--xm', k.toFixed(2));
@@ -743,10 +743,10 @@
     }
     return out + esc(src.slice(last));
   }
-  // Colores de código a juego con la libreta, para cada estilo
+  // Code colours to match the notebook, for each style
   function coloresCodigo(c) {
     const p = c.paper.fondo, t = c.tinta, a = c.acento, ti = c.titulos, tp = c.tapa;
-    if (c['estilo-codigo'] === 'invertido') {   // bloque «al revés»: fondo de tinta, letra de papel
+    if (c['estilo-codigo'] === 'invertido') {   // «inverted» block: ink background, paper letters
       return { bg: t, fg: p, kw: mix(a, p, 0.15), str: mix(tp, p, 0.45), num: mix(ti, p, 0.55), com: mix(p, t, 0.45), fn: mix(a, p, 0.5), dec: mix(tp, p, 0.3) };
     }
     return { bg: '', fg: t, kw: ti, str: mix(a, t, 0.55), num: mix(tp, t, 0.2), com: mix(t, p, 0.48), fn: mix(ti, a, 0.35), dec: mix(tp, t, 0.35) };
@@ -761,15 +761,15 @@
       if (isSep(r)) { align = cells(r).map((c) => (c.endsWith(':') ? (c.startsWith(':') ? 'center' : 'right') : 'left')); if (k === 1) head = body.pop(); return; }
       body.push(cells(r));
     });
-    // Celdas combinadas: «<» se une con la de la izquierda, «^» (o «^^») con la de arriba
+    // Merged cells: «<» joins the one on the left, «^» (or «^^») the one above
     const combinar = (filas) => {
       const g = filas.map((r, ri) => r.map((t, j) => ({ t, ri, j, cs: 1, rs: 1, own: null, ult: ri })));
       g.forEach((r, ri) => r.forEach((c, j) => {
         c.own = c;
         if (c.t === '<' && j > 0) {
           const o = r[j - 1].own;
-          if (o.ri === ri) { o.cs++; c.own = o; }        // misma fila: se ensancha
-          else if (o.ult < ri || o.ult === ri) c.own = o; // dentro de un bloque ya combinado hacia abajo
+          if (o.ri === ri) { o.cs++; c.own = o; }        // same row: it widens
+          else if (o.ult < ri || o.ult === ri) c.own = o; // inside a block already merged downwards
         } else if (/^\^{1,2}$/.test(c.t) && ri > 0 && g[ri - 1][j]) {
           const o = g[ri - 1][j].own;
           if (o.ult < ri) { o.rs++; o.ult = ri; }
@@ -786,16 +786,16 @@
       (head ? `<thead><tr>${fila(hg[0], 'th')}</tr></thead>` : '') +
       `<tbody>${bg.map((r) => `<tr>${fila(r, 'td')}</tr>`).join('')}</tbody></table></div>`;
   }
-  // Fórmulas, tablas y código miden lo que midan: se redondea su alto a renglones enteros (ya en la página)
-  // Tablas que no caben a lo ancho o quedan muy apretadas (1–2 palabras por línea): se reduce su letra
+  // Formulas, tables and code measure whatever they measure: their height is rounded to whole lines (already in the page)
+  // Tables that do not fit in the width or are very tight (1–2 words per line): their font is reduced
   function ajustarTabla(el) {
     const t = el.querySelector('table');
     if (!t) return;
     el.style.removeProperty('--xt-auto');
-    // 1) lo importante: que quepa a lo ancho (sin cortar palabras)
+    // 1) what matters: that it fits in the width (without cutting words)
     const ancha = () => t.scrollWidth > el.clientWidth + 1;
-    // 2) solo si una casilla queda casi en columna (≥4 líneas con ~1 palabra cada una): un poco más pequeña,
-    //    sin pasar del 85 %; lo normal es que la casilla crezca hacia abajo
+    // 2) only if a cell is almost a column (≥4 lines with ~1 word each): a bit smaller,
+    //      not below 85 %; normally the cell grows downwards
     const columna = () => [...t.querySelectorAll('td, th')].some((c) => {
       const lh = parseFloat(getComputedStyle(c).lineHeight) || 18;
       const lineas = Math.round(c.clientHeight / lh);
@@ -806,19 +806,19 @@
     while (ancha() && k > 0.62) { k -= 0.04; el.style.setProperty('--xt-auto', k.toFixed(2)); }
     while (k > 0.86 && columna()) { k -= 0.04; el.style.setProperty('--xt-auto', k.toFixed(2)); }
   }
-  // Todo lo que no es texto corrido (títulos, tablas, fórmulas, cartas…) mide renglones enteros: así las líneas de
-  // las dos páginas de un pliego quedan a la misma altura, como en un libro bien compuesto.
+  // Everything that is not running text (titles, tables, formulas, letters…) measures whole lines: so the lines of
+  // the two pages of a spread are at the same height, as in a well-set book.
   function snap(root) {
     for (const el of root.querySelectorAll('.tabla.auto')) ajustarTabla(el);
     for (const el of root.querySelectorAll('.mm:not(.flujo)')) ajustarMapa(el);
     for (const el of root.querySelectorAll('.flujo:not(.flujoc)')) igualarCajas(el);
     for (const el of root.querySelectorAll('.flujoc')) anilloFlujo(el);
     const g = parseFloat(getComputedStyle(root.querySelector('.hoja') || root).getPropertyValue('--g')) || 22;
-    for (const el of [...root.querySelectorAll('.snap')].reverse()) {   // de dentro afuera (pocos)
+    for (const el of [...root.querySelectorAll('.snap')].reverse()) {   // from inside out (few of them)
       el.style.height = '';
       el.style.height = Math.max(1, Math.ceil(el.offsetHeight / g - 0.04)) * g + 'px';
     }
-    // párrafos con una fórmula o un símbolo más alto: se leen todos los altos de una vez y luego se corrigen
+    // paragraphs with a taller formula or symbol: all the heights are read at once and then corrected
     const els = [...root.querySelectorAll('.corrido > :not(.snap), .b-cuerpo > :not(.snap)')];
     els.forEach((el) => (el.style.minHeight = ''));
     const hs = els.map((el) => el.offsetHeight);
@@ -829,12 +829,12 @@
   }
   const AUTO_ESCALA = {};
   function setAutoEscala(f, k) { AUTO_ESCALA[f] = k; }
-  // Letras que a igual cuerpo se ven muy pequeñas o muy grandes (las demás se miden solas en app.js)
+  // Fonts that look very small or very big at the same body (the others are measured in app.js)
   const ESCALA_FUENTE = { 'EB Garamond': 1.06, 'Cormorant Garamond': 1.14, 'Garamond a Mano': 1.05, 'Sorts Mill Goudy': 1.02, 'Cardo': 0.98, 'Caveat': 1.3 };
 
-  /* ---------- Variables CSS del libro ---------- */
+  /* ---------- CSS variables of the book ---------- */
   const svgURL = (w, h, body, extra = '') => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'${extra}>${body}</svg>`)}")`;
-  // espacio entre párrafos, en líneas (0 = ninguno)
+  // space between paragraphs, in lines (0 = none)
   const espPar = (c) => Math.max(0, Math.min(2, parseFloat(c['espacio-parrafos']) || 0));
   function vars(c) {
     const marca = svgURL(100, 20, `<path d='M3 2 L99 0 L97 19 L0 20 Z' fill='${c.acento}'/>`, ` preserveAspectRatio='none'`);

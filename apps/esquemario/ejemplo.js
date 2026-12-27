@@ -1,4 +1,4 @@
-// Tema de ejemplo que se crea la primera vez (asignatura «Ejemplo»)
+// Sample topic created the first time
 window.EJEMPLO = `---
 caja: #2F8F83
 titulo: #0D5C56

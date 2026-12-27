@@ -1,4 +1,4 @@
-// Libreta de muestra (se crea la primera vez): enseña cómo se escribe y los esquemas con fotos
+// Sample notebook (created the first time): shows how to write and the layouts with photos
 window.EJEMPLO = {
   meta: { tapa: '#6d9a7c', 'tapa-dibujo': 'lunares', papel: 'puntos', 'color-papel': 'crema', tamano: 'a6', letra: 'Caveat', acento: '#ffe066' },
   paginas: [

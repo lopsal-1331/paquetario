@@ -1,4 +1,4 @@
-// Novela de muestra que se crea la primera vez (si la estantería está vacía), para ver cómo se escribe
+// Sample novel created the first time (if the shelf is empty), to see how to write
 window.EJEMPLO = {
   titulo: 'La librería de la lluvia',
   subtitulo: 'Novela de muestra',

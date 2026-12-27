@@ -1,9 +1,9 @@
 /* =========================================================
-   Diapositario — diseño de las diapositivas (lienzo 1280 × 720)
+   Diapositario — design of the slides (1280 × 720 canvas)
    ========================================================= */
 .slide {
-  /* margen obligatorio: --mx/--my los pone el motor según «margen» (estrechos/normales/amplios/muy amplios);
-     un estilo puede pedir más con --pad-e, nunca menos */
+  /* fixed margin: --mx/--my are set by the engine from «margen» (narrow/normal/wide/very wide);
+     a style can ask for more with --pad-e, never less */
   --mx: 112px; --my: 80px;
   --pad: max(var(--pad-e, 0px), var(--mx));
   --pad-y: var(--my);
@@ -37,7 +37,7 @@
 .slide .eq { margin: .3em 0; }
 .slide .eq .katex-display { margin: .3em 0; }
 
-/* listas */
+/* lists */
 .slide ul, .slide ol { margin: 0 0 .5em; padding-left: 1.25em; }
 .slide li { margin: .28em 0; padding-left: .2em; }
 .slide li li { font-size: .85em; opacity: .85; }
@@ -47,14 +47,14 @@
 .slide .dos-col { column-count: 2; column-gap: 64px; }
 .slide .dos-col li { break-inside: avoid; }
 
-/* cabecera de las diapositivas de contenido */
+/* header of the content slides */
 .slide .cab { margin-bottom: 38px; flex-shrink: 0; }
 .slide .cab h2::after { content: ""; display: block; width: 64px; height: 6px; border-radius: 3px; background: var(--acento); margin-top: 20px; }
 .slide .cuerpo { flex: 1; min-height: 0; }
 .slide .pie-txt { margin-top: auto; padding-top: 22px; font-size: .78em; opacity: .85; }
 .slide .pie-txt p:last-child { margin: 0; }
 
-/* pie con número */
+/* footer with number */
 .slide .pie {
   position: absolute; left: var(--pad); right: var(--pad); bottom: calc(var(--pad-y) - 4px);
   display: flex; gap: 18px; align-items: baseline;
@@ -64,7 +64,7 @@
 .slide .pie small { color: var(--tinta); font-weight: 400; opacity: .7; }
 .slide .pie span { padding-left: 18px; border-left: 1.5px solid currentColor; }
 
-/* ---------- Portada / cierre ---------- */
+/* ---------- Front page / closing ---------- */
 .l-portada .lienzo, .l-cierre .lienzo { justify-content: center; }
 .l-portada.v1 .caja, .l-cierre.v1 .caja { text-align: center; align-self: center; max-width: 1000px; display: flex; flex-direction: column; align-items: center; }
 .l-portada.v1 h1, .l-cierre.v1 h1 { font-size: calc(104px * var(--fit, 1)); }
@@ -77,7 +77,7 @@
 .l-portada.v3 .caja::before, .l-cierre.v3 .caja::before { content: ""; display: block; width: 120px; height: 10px; background: var(--acento); margin-bottom: 34px; border-radius: 5px; }
 .slide .caja { max-height: 100%; overflow: hidden; }
 
-/* ---------- Sección ---------- */
+/* ---------- Section ---------- */
 .l-seccion .lienzo { justify-content: center; }
 .l-seccion .num { font-size: 190px; line-height: .9; color: var(--acento); opacity: .95; margin-bottom: 10px; }
 .l-seccion h1 { font-size: calc(84px * var(--fit, 1)); max-width: 1000px; }
@@ -86,7 +86,7 @@
 .l-seccion.v3 .caja { text-align: center; align-self: center; display: flex; flex-direction: column; align-items: center; }
 .l-seccion.v3 .num { font-size: 26px; letter-spacing: .3em; font-family: var(--f-txt); border: 2px solid var(--acento); border-radius: 99px; padding: 8px 20px 8px 26px; margin-bottom: 30px; }
 
-/* ---------- Lista / texto ---------- */
+/* ---------- List / text ---------- */
 .l-lista.v2 ul > li::marker, .l-texto.v2 ul > li::marker { content: "→  "; font-size: 1em; }
 .l-lista.v3 .lienzo, .l-texto.v3 .lienzo { flex-direction: row; gap: 70px; align-items: stretch; }
 .l-lista.v3 .lado, .l-texto.v3 .lado { width: 36%; flex-shrink: 0; display: flex; flex-direction: column; justify-content: center; border-right: 3px solid var(--acento); padding-right: 48px; }
@@ -96,7 +96,7 @@
 .slide .cuerpo.pocas { font-size: 1.16em; }
 .slide .cuerpo.pocas li { margin: .42em 0; }
 
-/* ---------- Cita ---------- */
+/* ---------- Quote ---------- */
 .l-cita .lienzo { justify-content: center; }
 .l-cita .caja { max-width: 1020px; position: relative; }
 .l-cita .comillas { font-family: Georgia, 'DejaVu Serif', serif; font-weight: 700; font-size: 240px; line-height: 1; color: var(--acento); height: 120px; margin: -30px 0 0 -8px; }
@@ -111,7 +111,7 @@
 .l-cita.v3 .caja { border-left: 12px solid var(--acento); padding-left: 56px; }
 .l-cita.v3 .comillas { display: none; }
 
-/* ---------- Cifras ---------- */
+/* ---------- Figures ---------- */
 .l-datos .cifras { flex: 1; display: grid; gap: 48px; align-content: center; }
 .l-datos .cifras.n1 { grid-template-columns: 1fr; }
 .l-datos .cifras.n2 { grid-template-columns: 1fr 1fr; }
@@ -125,7 +125,7 @@
 .l-datos.v2 .stat { background: var(--suave); border-radius: var(--radio); padding: 34px 32px; }
 .l-datos.v2 .cifras.n1 .stat { padding: 50px 60px; }
 
-/* ---------- Tarjetas ---------- */
+/* ---------- Cards ---------- */
 .l-tarjetas .tarjetas { flex: 1; display: grid; gap: 26px; align-content: center; grid-template-columns: repeat(var(--cols, 3), 1fr); }
 .l-tarjetas .tarjetas.n2 { --cols: 2; }
 .l-tarjetas .tarjetas.n4 { --cols: 2; }
@@ -141,7 +141,7 @@
 .l-tarjetas.v3 .tarjeta:nth-child(even) { border-top-color: var(--acento2); }
 .l-tarjetas.v3 .tarjeta .n { display: none; }
 
-/* ---------- Línea de tiempo ---------- */
+/* ---------- Timeline ---------- */
 .l-linea .tl { flex: 1; display: flex; align-items: center; position: relative; gap: 20px; }
 .l-linea .tl::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 4px; background: var(--acento); border-radius: 2px; opacity: .85; }
 .l-linea .hito { flex: 1; display: grid; grid-template-rows: 1fr auto 1fr; justify-items: center; text-align: center; height: 100%; position: relative; }
@@ -158,7 +158,7 @@
 .l-linea .tl.vertical .hito b, .l-linea .tl.vertical .hito:nth-child(even) b { padding: 0; min-width: 4.2em; font-size: 1.05em; }
 .l-linea .tl.vertical .hito span, .l-linea .tl.vertical .hito:nth-child(even) span { padding: 0; max-width: none; font-size: .8em; }
 
-/* ---------- Proceso ---------- */
+/* ---------- Process ---------- */
 .l-proceso .proc { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 30px; }
 .slide .flujo { display: flex; align-items: stretch; gap: 0; }
 .slide .flujo .paso { flex: 1; background: var(--suave); border-radius: var(--radio); padding: 28px 22px 24px; text-align: center; font-size: .8em; display: flex; flex-direction: column; align-items: center; gap: 14px; }
@@ -169,7 +169,7 @@
 .l-proceso.v2 .flujo .paso { background: transparent; border: 2.5px solid var(--acento); }
 .l-proceso.v2 .flujo .paso:nth-of-type(even) i { background: var(--acento2); color: var(--sobre-acento2); }
 
-/* ---------- Imagen grande ---------- */
+/* ---------- Large image ---------- */
 .l-imagen .lienzo { padding: 0; }
 .l-imagen .foto { position: absolute; margin: 0; overflow: hidden; }
 .l-imagen .foto img { display: block; }
@@ -182,12 +182,12 @@
 .l-imagen .rotulo h2 { font-size: calc(62px * var(--fit, 1)); color: #fff; }
 .l-imagen .rotulo .kicker { color: #fff; opacity: .85; }
 .l-imagen .rotulo p { margin: 12px 0 0; font-size: 24px; opacity: .9; }
-/* rótulo debajo de una imagen enmarcada */
+/* label under a framed image */
 .l-imagen .rotulo.bajo { background: none; color: var(--tinta); padding: 0; bottom: auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 28px; }
 .l-imagen .rotulo.bajo h2 { color: var(--tinta); font-size: 40px; }
 .l-imagen .rotulo.bajo .kicker { color: var(--acento); margin: 0; }
 .l-imagen .rotulo.bajo p { margin: 0; font-size: 22px; opacity: .7; }
-/* rótulo al lado de una imagen vertical */
+/* label beside a vertical image */
 .l-imagen .rotulo.al-lado { background: none; color: var(--tinta); top: 0; bottom: 0; padding: 0; display: flex; flex-direction: column; justify-content: center; }
 .l-imagen .rotulo.al-lado h2 { color: var(--tinta); font-size: calc(58px * var(--fit, 1)); }
 .l-imagen .rotulo.al-lado .kicker { color: var(--acento); }
@@ -195,7 +195,7 @@
 .l-imagen .rotulo.al-lado h2::after { content: ""; display: block; width: 64px; height: 6px; border-radius: 3px; background: var(--acento); margin-top: 22px; }
 .l-imagen .foto.lado:not(.marco) { border-radius: 0; }
 
-/* ---------- Imagen + texto ---------- */
+/* ---------- Image + text ---------- */
 .l-imagen-texto .lienzo { flex-direction: row; padding: 0; }
 .l-imagen-texto .foto { margin: 0; position: relative; flex-shrink: 0; }
 .l-imagen-texto .foto img { display: block; }
@@ -211,11 +211,11 @@
 .l-imagen-texto.v2 .lienzo { flex-direction: row-reverse; }
 .l-imagen-texto.v2 .texto { padding: var(--pad-y) 64px calc(var(--pad-y) + 46px) var(--pad); }
 .l-imagen-texto.v2 .foto.marco + .texto { padding-right: 40px; }
-/* v3: la imagen con un bloque de color desplazado detrás */
+/* v3: the image with an offset block of colour behind */
 .l-imagen-texto.v3 .foto.marco img { box-shadow: 22px 22px 0 var(--acento); }
 .l-imagen-texto.v3 .foto.llena { height: auto; margin: var(--pad-y) 0 var(--pad-y) var(--pad); border-radius: var(--radio); box-shadow: 22px 22px 0 var(--acento); }
 
-/* galería: varias imágenes (posiciones calculadas en motor.js) */
+/* gallery: several images (positions worked out in motor.js) */
 .l-galeria .cab { margin-bottom: 0; }
 .l-galeria .cab h2 { font-size: calc(48px * var(--fit, 1)); }
 .l-galeria .gsub { margin: 14px 0 0; font-size: 24px; opacity: .8; max-width: 46em; }
@@ -237,7 +237,7 @@
 .e-gabinete.l-galeria .foto.marco img { border-radius: var(--radio); }
 .e-y2k.l-galeria .foto.marco { border-radius: 28px; }
 
-/* ---------- Columnas ---------- */
+/* ---------- Columns ---------- */
 .l-columnas .cols { flex: 1; display: grid; gap: 56px; align-content: start; min-height: 0; }
 .l-columnas .cols.sin-cab { align-content: center; }
 .l-columnas .cols.n2 { grid-template-columns: 1fr 1fr; }
@@ -254,30 +254,30 @@
 .l-columnas.v2 .vs { align-self: center; font-family: var(--f-tit); font-size: 34px; color: var(--sobre-acento); background: var(--acento); width: 80px; height: 80px; border-radius: 50%; display: grid; place-items: center; font-style: italic; }
 .l-columnas.v2 .col { background: var(--suave); border-radius: var(--radio); padding: 30px 32px; }
 
-/* ---------- Tabla ---------- */
+/* ---------- Table ---------- */
 .slide table { border-collapse: collapse; width: 100%; font-size: .72em; }
 .slide th { text-align: left; font-family: var(--f-tit); color: var(--acento); border-bottom: 3px solid var(--acento); padding: 12px 16px; }
 .slide td { padding: 12px 16px; border-bottom: 1px solid color-mix(in srgb, var(--tinta) 14%, transparent); }
 .slide tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--suave) 60%, transparent); }
 
-/* ---------- Ecuación ---------- */
+/* ---------- Equation ---------- */
 .l-ecuacion .eqs { flex: 1; display: flex; flex-direction: column; justify-content: center; font-size: 1.6em; }
 .l-ecuacion.v2 .eqs .eq { background: var(--suave); border-radius: var(--radio); padding: 10px 30px; }
 
-/* ---------- Tonos de diapositiva ---------- */
+/* ---------- Slide tones ---------- */
 .slide.t-color strong, .slide.t-color .kicker { color: var(--tinta); }
 
 /* =========================================================
-   Carácter de cada estilo
+   Character of each style
    ========================================================= */
-/* Editorial: serif con contraste, títulos sin negrita gruesa, cursiva en acento */
+/* Editorial: high-contrast serif, titles without heavy bold, italics in accent */
 .e-editorial { --t-peso: 500; --t-track: -0.015em; --radio: 4px; }
 .e-editorial h1 em, .e-editorial h2 em { color: var(--acento); }
 .e-editorial .cab h2::after { width: 100%; height: 1.5px; background: color-mix(in srgb, var(--tinta) 30%, transparent); }
 .e-editorial .kicker { font-weight: 600; letter-spacing: .22em; font-size: 17px; }
 .e-editorial.l-portada .caja::after, .e-editorial.l-cierre .caja::after { content: "❦"; display: block; color: var(--acento); font-size: 34px; margin-top: 26px; }
 
-/* Suizo: retícula, palo seco muy pesado, alineado a la izquierda, barra roja */
+/* Swiss: grid, very heavy sans, left aligned, red bar */
 .e-suizo { --t-peso: 800; --t-track: -0.045em; --t-alto: .95; --radio: 0px; }
 .e-suizo .cab h2::after { width: 100%; height: 3px; border-radius: 0; background: var(--tinta); }
 .e-suizo .kicker { color: var(--tinta); letter-spacing: .04em; }
@@ -287,13 +287,13 @@
 .e-suizo h1 { text-transform: none; }
 .e-suizo ul > li::marker { content: "■  "; font-size: .55em; }
 
-/* Pastel: todo redondeado, títulos amables */
+/* Pastel: everything rounded, friendly titles */
 .e-pastel { --t-peso: 600; --t-track: -0.01em; --radio: 30px; }
 .e-pastel .cab h2::after { width: 46px; height: 12px; border-radius: 6px; }
 .e-pastel .kicker { background: var(--suave); color: var(--acento); display: inline-block; padding: 6px 16px; border-radius: 99px; letter-spacing: .08em; }
 .e-pastel .flujo .paso, .e-pastel .tarjeta { box-shadow: 0 10px 0 -2px color-mix(in srgb, var(--acento) 18%, transparent); }
 
-/* Pizarra: tiza */
+/* Blackboard: chalk */
 .e-pizarra { --t-peso: 700; --t-track: 0; --t-alto: 1.05; --radio: 8px; }
 .e-pizarra h1, .e-pizarra h2, .e-pizarra blockquote { text-shadow: 0 0 1px currentColor, 0 0 8px color-mix(in srgb, var(--tinta) 25%, transparent); }
 .e-pizarra h1 { font-size: calc(110px * var(--fit, 1)); }
@@ -301,7 +301,7 @@
 .e-pizarra .cab h2::after { height: 4px; width: 140px; border-radius: 40% 60% 50% 50%; transform: rotate(-1.2deg); }
 .e-pizarra .tarjeta, .e-pizarra .flujo .paso { border: 2px dashed color-mix(in srgb, var(--tinta) 40%, transparent); }
 
-/* Noche: brillo neón */
+/* Night: neon glow */
 .e-noche { --t-peso: 700; --t-track: -0.03em; --radio: 18px; }
 .e-noche h1, .e-noche .num, .e-noche .stat b { text-shadow: 0 0 34px color-mix(in srgb, var(--acento) 45%, transparent); }
 .e-noche strong { text-shadow: 0 0 18px color-mix(in srgb, var(--acento) 55%, transparent); }
@@ -309,7 +309,7 @@
 .e-noche .kicker::before { content: "// "; opacity: .6; }
 .e-noche .tarjeta, .e-noche .flujo .paso { border: 1px solid color-mix(in srgb, var(--acento) 35%, transparent); }
 
-/* Revista: titulares enormes y apretados, subrayado de rotulador */
+/* Magazine: huge tight headlines, marker underline */
 .e-revista { --t-peso: 800; --t-track: -0.05em; --t-alto: .92; --radio: 0px; }
 .e-revista h1 { font-size: calc(124px * var(--fit, 1)); }
 .e-revista h2 { font-size: calc(64px * var(--fit, 1)); }
@@ -317,9 +317,9 @@
 .e-revista .cab h2 { text-decoration: underline; text-decoration-color: var(--suave); text-decoration-thickness: .3em; text-underline-offset: -.12em; text-decoration-skip-ink: none; }
 .e-revista .kicker { background: var(--tinta); color: var(--fondo); display: inline-block; padding: 6px 12px; letter-spacing: .1em; }
 .e-revista.l-cita blockquote { font-style: italic; }
-.e-revista ul > li::marker { content: "★  "; font-size: .72em; }   /* estrella de portada de revista (pines dic 2026) */
+.e-revista ul > li::marker { content: "★  "; font-size: .72em; }   /* star of a magazine cover (pins of Dec 2026) */
 
-/* Cuaderno: letra a mano, rotulador fluorescente, washi */
+/* Notebook: handwriting, fluorescent marker, washi */
 .e-cuaderno { --t-peso: 400; --t-track: 0; --t-alto: 1.05; --radio: 6px; --pad-e: 130px; }
 .e-cuaderno .lienzo { padding-left: max(140px, var(--mx)); }
 .e-cuaderno h1 { font-size: calc(110px * var(--fit, 1)); color: var(--acento); }
@@ -330,21 +330,21 @@
 .e-cuaderno .tarjeta:nth-child(even) { transform: rotate(.9deg); }
 .e-cuaderno ul > li::marker { content: "✿  "; font-size: .7em; }
 
-/* Minimal: ligero, mucho aire */
+/* Minimal: light, a lot of air */
 .e-minimal { --t-peso: 600; --t-track: -0.035em; --radio: 12px; --pad-e: 120px; }
 .e-minimal .cab h2::after { display: none; }
 .e-minimal .cab { margin-bottom: 46px; }
 .e-minimal .kicker { color: var(--acento2); letter-spacing: .1em; }
 
-/* La imagen de la diapositiva pega con los tonos de color */
+/* The image of the slide matches the colour tones */
 .slide.t-color .cab h2::after, .slide.t-color.l-portada .caja::before { background: var(--tinta); }
 .l-imagen-texto.v3 .foto figcaption.bajo { margin-top: 38px; }
 .l-imagen-texto.v3 .foto.marco + .texto { padding-left: 56px; }
 
 /* =========================================================
-   Estilos inspirados en tendencias de Pinterest (dic 2026)
+   Styles inspired by Pinterest trends (Dec 2026)
    ========================================================= */
-/* Bento: cada bloque es una baldosa redondeada sobre gris claro; rejillas asimétricas */
+/* Bento: each block is a rounded tile on light grey; asymmetric grids */
 .e-bento { --t-peso: 700; --t-track: -0.04em; --radio: 26px; }
 .e-bento .cab h2::after { display: none; }
 .e-bento .cab { margin-bottom: 24px; }
@@ -367,7 +367,7 @@
 .e-bento.l-portada .caja, .e-bento.l-cierre .caja, .e-bento.l-seccion .caja { background: var(--suave); border-radius: 34px; padding: 50px 58px; }
 .e-bento .foto.marco img, .e-bento .foto.marco { border-radius: var(--radio); }
 
-/* Risografía: tinta desregistrada en los títulos y tramas */
+/* Risograph: misregistered ink in the titles, and halftones */
 .e-risografia { --t-peso: 400; --t-track: -0.01em; --t-alto: 1; --radio: 0px; }
 .e-risografia h1, .e-risografia h2, .e-risografia .num, .e-risografia .stat b {
   text-shadow: 3px 3px 0 color-mix(in srgb, var(--acento) 70%, transparent); text-transform: uppercase;
@@ -379,7 +379,7 @@
 .e-risografia .foto img { filter: contrast(1.08) saturate(1.15); }
 .e-risografia .kicker { color: var(--acento2); }
 
-/* Álbum: papel, cinta adhesiva, fotos tipo polaroid algo torcidas */
+/* Album: paper, sticky tape, slightly tilted polaroid photos */
 .e-album { --t-peso: 700; --t-track: 0; --t-alto: 1.05; --radio: 3px; }
 .e-album h1 { font-size: calc(96px * var(--fit, 1)); }
 .e-album h2 { font-size: calc(58px * var(--fit, 1)); }
@@ -393,7 +393,7 @@
 .e-album .tarjeta::before { content: ""; position: absolute; top: -12px; left: 50%; width: 90px; height: 26px; margin-left: -45px; background: color-mix(in srgb, var(--acento2) 45%, transparent); transform: rotate(-3deg); }
 .e-album .cuerpo, .e-album.l-cita .caja { background: var(--suave); padding: 30px 38px; box-shadow: 0 6px 18px -10px rgba(0,0,0,.3); transform: rotate(-.4deg); }
 
-/* Neobrutal: bordes negros gruesos, sombras duras, bloques de color plano */
+/* Neobrutal: thick black borders, hard shadows, blocks of flat colour */
 .e-neobrutal { --t-peso: 800; --t-track: -0.03em; --radio: 10px; }
 .e-neobrutal .cab h2 { display: inline-block; background: var(--suave); border: 3px solid var(--tinta); box-shadow: 6px 6px 0 var(--tinta); padding: 6px 18px 10px; }
 .e-neobrutal .cab h2::after { display: none; }
@@ -411,7 +411,7 @@
 .e-neobrutal.l-cita .caja { background: var(--suave); border: 3px solid var(--tinta); box-shadow: 10px 10px 0 var(--tinta); padding: 34px 46px; }
 .e-neobrutal ul > li::marker { content: "▶  "; font-size: .6em; }
 
-/* Academia: serif clásica, dorado, versalitas */
+/* Academy: classic serif, gold, small caps */
 .e-academia { --t-peso: 600; --t-track: 0; --t-alto: 1.05; --radio: 2px; font-size: calc(32px * var(--fit, 1)); }
 .e-academia h1 { font-size: calc(98px * var(--fit, 1)); font-weight: 500; }
 .e-academia h1 em, .e-academia h2 em { color: var(--acento); }
@@ -421,7 +421,7 @@
 .e-academia ul > li::marker { content: "❧  "; font-size: .8em; }
 .e-academia.l-portada .caja::after, .e-academia.l-cierre .caja::after { content: "✦"; display: block; color: var(--acento); font-size: 26px; margin-top: 26px; }
 
-/* Jardín: serif con cursiva, suave y floral */
+/* Garden: serif with italics, soft and floral */
 .e-jardin { --t-peso: 600; --t-track: -0.01em; --radio: 22px; }
 .e-jardin h1 em, .e-jardin h2 em { color: var(--acento); font-weight: 500; }
 .e-jardin .cab h2::after { width: 80px; height: 3px; background: linear-gradient(90deg, var(--acento), var(--acento2)); }
@@ -429,7 +429,7 @@
 .e-jardin .tarjeta { border-radius: 999px 999px var(--radio) var(--radio); padding-top: 46px; text-align: center; }
 .e-jardin ul > li::marker { content: "❀  "; font-size: .7em; }
 
-/* Y2K: pastillas, cromado suave, destellos */
+/* Y2K: pills, soft chrome, sparkles */
 .e-y2k { --t-peso: 700; --t-track: -0.03em; --t-alto: 1; --radio: 999px; }
 .e-y2k h1 { font-size: calc(86px * var(--fit, 1)); }
 .e-y2k h2 { font-size: calc(48px * var(--fit, 1)); }
@@ -439,14 +439,14 @@
 .e-y2k .tarjeta, .e-y2k .flujo .paso, .e-y2k .stat { border-radius: 34px; background: color-mix(in srgb, var(--suave) 75%, transparent); backdrop-filter: blur(6px); border: 1.5px solid color-mix(in srgb, var(--acento) 30%, transparent); }
 .e-y2k.l-imagen .foto.marco, .e-y2k .foto.marco img { border-radius: 40px; }
 .e-y2k ul > li::marker { content: "✦  "; font-size: .7em; }
-@media print {   /* el texto con degradado (background-clip) se imprime mal: color liso en el PDF */
+@media print {   /* gradient text (background-clip) prints badly: flat colour in the PDF */
   .e-y2k h1, .e-y2k .num, .e-y2k .stat b { background: none; color: var(--acento); }
 }
 
 /* =========================================================
-   Estilos inspirados en el tablero «diapo-inspo» (12 dic 2026)
+   Styles inspired by the Pinterest board (12 Dec 2026)
    ========================================================= */
-/* Cianotipia: serif ligera, azul de Prusia sobre papel grisáceo, filetes de un pelo, mucho aire */
+/* Cyanotype: light serif, Prussian blue on greyish paper, hairline rules, a lot of air */
 .e-cianotipia { --t-peso: 300; --t-track: -0.01em; --t-alto: 1.06; --radio: 2px; --pad-e: 120px; }
 .e-cianotipia h1 { font-size: calc(100px * var(--fit, 1)); }
 .e-cianotipia h2 { font-size: calc(58px * var(--fit, 1)); }
@@ -467,7 +467,7 @@
 .e-cianotipia.l-seccion .num { font-weight: 200; }
 .e-cianotipia.l-portada.v3 .caja::before, .e-cianotipia.l-cierre.v3 .caja::before { height: 1px; border-radius: 0; background: var(--acento2); }
 
-/* Gabinete: gabinete de curiosidades, serif de grabado, cenefa de azulejo y cartela ovalada */
+/* Cabinet: cabinet of curiosities, engraving serif, tile border and oval cartouche */
 .e-gabinete { --t-peso: 400; --t-track: 0; --t-alto: 1.06; --radio: 6px; --pad-e: 130px; }
 .e-gabinete h1 { font-size: calc(96px * var(--fit, 1)); }
 .e-gabinete h2 { font-size: calc(58px * var(--fit, 1)); }
@@ -480,12 +480,12 @@
 .e-gabinete.l-cita blockquote { font-style: italic; }
 .e-gabinete.l-imagen .foto.marco, .e-gabinete.l-imagen-texto .foto.marco img { box-shadow: 0 0 0 4px var(--fondo), 0 0 0 5.5px var(--acento2) !important; }
 .e-gabinete ul > li::marker { content: "✤  "; font-size: .66em; color: var(--acento2); }
-/* cartela ovalada detrás del título (pseudo-elementos: la caja sigue siendo rectangular y no recorta el texto) */
+/* oval cartouche behind the title (pseudo-elements: the box is still rectangular and does not clip the text) */
 .e-gabinete.l-portada.v1 .caja, .e-gabinete.l-cierre.v1 .caja { position: relative; isolation: isolate; padding: 60px 120px 66px; }
 .e-gabinete.l-portada.v1 .caja::before, .e-gabinete.l-cierre.v1 .caja::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--suave); }
 .e-gabinete.l-portada.v1 .caja::after, .e-gabinete.l-cierre.v1 .caja::after { content: ""; position: absolute; inset: 12px; z-index: -1; border-radius: 50%; border: 1.5px dashed var(--acento2); }
 
-/* Selva: verde bosque, titulares gordos y cursivos en lima, letra pequeña espaciada */
+/* Jungle: forest green, fat italic headlines in lime, small spaced letters */
 .e-selva { --t-peso: 400; --t-track: -0.005em; --t-alto: 1.02; --radio: 4px; }
 .e-selva h1 { font-size: calc(88px * var(--fit, 1)); color: var(--acento); }
 .e-selva h2 { font-size: calc(50px * var(--fit, 1)); color: var(--acento); }
@@ -502,9 +502,9 @@
 .e-selva.l-seccion .num { color: var(--acento2); }
 
 /* =========================================================
-   Estilos inspirados en el tablero «diapo-inspo» (22 dic 2026)
+   Styles inspired by the Pinterest board (22 Dec 2026)
    ========================================================= */
-/* Rotativa: rótulos condensados en mayúsculas, filetes de imprenta, etiquetas en píldora y cifras en círculo */
+/* Press: condensed capitals, printer's rules, pill labels and circled figures */
 .e-rotativa { --t-peso: 400; --t-track: 0; --t-alto: .94; --radio: 0px; }
 .e-rotativa h1, .e-rotativa h2, .e-rotativa h3, .e-rotativa .num, .e-rotativa .stat b, .e-rotativa .vs { text-transform: uppercase; }
 .e-rotativa h1 { font-size: calc(116px * var(--fit, 1)); }
@@ -537,7 +537,7 @@
 .e-rotativa.l-seccion .num { color: var(--acento2); }
 .e-rotativa.l-seccion.v3 .num { border-width: 1.5px; border-color: var(--tinta); color: var(--tinta); }
 
-/* Candela: luz de vela difuminada, serif fina y espaciada, destellos de cuatro puntas, fotos templadas */
+/* Candle: blurred candlelight, thin spaced serif, four-pointed sparkles, warm photos */
 .e-candela { --t-peso: 400; --t-track: .01em; --t-alto: 1.06; --radio: 4px; --pad-e: 120px; }
 .e-candela h1 { font-size: calc(100px * var(--fit, 1)); }
 .e-candela h2 { font-size: calc(60px * var(--fit, 1)); }
@@ -565,7 +565,7 @@
 .e-candela.l-portada.v3 .caja::before, .e-candela.l-cierre.v3 .caja::before { height: 1.5px; border-radius: 0; }
 .e-candela.l-seccion .num { font-weight: 400; }
 
-/* Velada: invitación nocturna; mayúsculas espaciadas de serif clásica, arcos, lunas y filetes rosa viejo */
+/* Evening: night invitation; spaced capitals in a classic serif, arches, moons and old-rose rules */
 .e-velada { --t-peso: 400; --t-track: .06em; --t-alto: 1.1; --radio: 3px; --pad-e: 120px; }
 .e-velada h1, .e-velada h2, .e-velada .num { text-transform: uppercase; }
 .e-velada h1 { font-size: calc(80px * var(--fit, 1)); }

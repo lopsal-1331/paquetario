@@ -1,12 +1,12 @@
-// Reportario — motor: texto sencillo → LaTeX (con mapa de líneas), datos del documento, paletas y letras.
-// No depende de la interfaz: también se puede probar con node (ver pruebas/motor.js).
+// Reportario — engine: simple text → LaTeX (with a map of lines), details of the document, palettes and fonts.
+// It does not depend on the interface: it can also be tested with node (see pruebas/motor.js).
 (function (raiz, crear) { if (typeof module === 'object' && module.exports) module.exports = crear(); else raiz.Motor = crear(); })(typeof self !== 'undefined' ? self : this, () => {
 const say = globalThis.say || ((k) => k.split('¦')[0]);   // interface language
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const slug = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 /* ---------------------------------------------------------
-   Datos del documento (frontmatter)
+   Details of the document (front matter)
    --------------------------------------------------------- */
 function leer(txt) {
   const meta = {};
@@ -25,13 +25,13 @@ function escribir(meta, cuerpo) {
     .map(([k, v]) => { v = String(v).replace(/\n/g, ' '); return `${k}: ${/^["#\[{&*!|>%@`]|: |^\s|\s$/.test(v) ? JSON.stringify(v) : v}`; });
   return `---\n${ls.join('\n')}\n---\n${cuerpo}`;
 }
-// autores: «Nombre | NIA; Otro Nombre | NIA»
+// authors: «Name | ID; Other Name | ID»
 const autores = (s) => String(s || '').split(';').map((x) => x.trim()).filter(Boolean).map((x) => { const [n, ...r] = x.split('|'); return { nombre: n.trim(), nia: r.join('|').trim() }; });
 
 /* ---------------------------------------------------------
-   Caracteres
+   Characters
    --------------------------------------------------------- */
-// símbolos Unicode que pdfLaTeX no conoce → orden matemática
+// Unicode symbols pdfLaTeX does not know → maths command
 const UNI = {
   '→': '\\rightarrow', '←': '\\leftarrow', '↑': '\\uparrow', '↓': '\\downarrow', '↔': '\\leftrightarrow', '⇒': '\\Rightarrow', '⇐': '\\Leftarrow', '⇔': '\\Leftrightarrow', '↦': '\\mapsto', '⟶': '\\longrightarrow', '⟹': '\\Longrightarrow', '➜': '\\rightarrow', '↗': '\\nearrow', '↘': '\\searrow',
   '≤': '\\leq', '≥': '\\geq', '≠': '\\neq', '≈': '\\approx', '≡': '\\equiv', '≪': '\\ll', '≫': '\\gg', '∝': '\\propto', '∞': '\\infty', '±': '\\pm', '∓': '\\mp', '×': '\\times', '÷': '\\div', '−': '-', '⋅': '\\cdot', '∼': '\\sim',
@@ -44,16 +44,16 @@ const UNI = {
   for (const [k, v] of Object.entries(g)) UNI[v] = '\\' + k;
   UNI['µ'] = '\\mu';
 }
-// lo que pdfLaTeX entiende tal cual con T1 (latín, comillas, rayas, €…)
+// what pdfLaTeX understands as it is with T1 (Latin, quotes, dashes, €…)
 const CONOCIDO = /[\u0000-\u00ff\u0100-\u017f\u0218-\u021b–—‘’“”„‚†‡•…‰‹›€™]/;
 const mateUni = (s) => [...s].map((c) => (UNI[c] ? (/[a-zA-Z]$/.test(UNI[c]) ? UNI[c] + ' ' : UNI[c]) : c)).join('');
 const TEXTO_MANDOS = /^(textbf|textit|emph|underline|textsc|textsf|texttt|textrm|textsl|footnote|caption|resaltar|mbox|centerline|uppercase|MakeUppercase|section|subsection|subsubsection|paragraph|chapter|item|title)$/;
 
 /* ---------------------------------------------------------
-   Una línea (o párrafo): negritas, fórmulas, citas…
-   Los saltos de línea se conservan uno a uno: el mapa de líneas depende de ello.
+   A line (or paragraph): bold, formulas, citations…
+   Line breaks are kept one by one: the map of lines depends on it.
    --------------------------------------------------------- */
-function grupo(s, i, a = '{', b = '}') {   // s[i] === a → índice tras su cierre (o -1)
+function grupo(s, i, a = '{', b = '}') {   // s[i] === a → index after its closing one (or -1)
   let d = 0;
   for (let k = i; k < s.length; k++) {
     if (s[k] === '\\') { k++; continue; }
@@ -62,7 +62,7 @@ function grupo(s, i, a = '{', b = '}') {   // s[i] === a → índice tras su cie
   }
   return -1;
 }
-function finMate(s, i) {   // s[i] === '$' (sencillo): índice del $ de cierre o -1
+function finMate(s, i) {   // s[i] === '$' (single): index of the closing $ or -1
   for (let k = i + 1; k < s.length; k++) {
     if (s[k] === '\\') { k++; continue; }
     if (s[k] === '$') return k;
@@ -75,7 +75,7 @@ const codigoTex = (s) => s.replace(/[\\{}$&#%_^~]/g, (c) => ({ '\\': '\\textback
 function linea(s, ctx) {
   let o = '', i = 0;
   const marca = (m, orden) => {
-    // cierre de **, *, ==, ~~: no dentro de código ni fórmulas
+    // closing of **, *, ==, ~~: not inside code or formulas
     for (let k = i + m.length; k < s.length; k++) {
       if (s[k] === '\\') { k++; continue; }
       if (s[k] === '`') { const f = s.indexOf('`', k + 1); if (f > 0) k = f; continue; }
@@ -84,7 +84,7 @@ function linea(s, ctx) {
       if (m === '*' && s.startsWith('**', k)) { const f = s.indexOf('**', k + 2); if (f > 0) { k = f + 1; continue; } }
       if (s.startsWith(m, k) && !/\s/.test(s[k - 1]) && k > i + m.length) {
         let x = linea(s.slice(i + m.length, k), ctx);
-        if (orden === 'resaltar') x = x.replace(/(\$[^$]*\$)/g, '{$1}').replace(/\n/g, ' ');   // se reparte por palabras
+        if (orden === 'resaltar') x = x.replace(/(\$[^$]*\$)/g, '{$1}').replace(/\n/g, ' ');   // shared out by words
         o += `\\${orden}{${x}}` + (orden === 'resaltar' ? '\n'.repeat(s.slice(i, k).split('\n').length - 1) : '');
         i = k + m.length;
         return true;
@@ -124,7 +124,7 @@ function linea(s, ctx) {
       if (s[i + 1] === '$') { const f = s.indexOf('$$', i + 2); if (f > 0) { o += `\\(\\displaystyle ${mateUni(s.slice(i + 2, f)).trim()}\\)`; i = f + 2; continue; } }
       const f = finMate(s, i);
       if (f > i + 1 && !(/\d/.test(s[f + 1] || '') && /\s/.test(s[f - 1]))) { o += mateUni(s.slice(i, f + 1)); i = f + 1; continue; }
-      if (f === i + 1) { i += 2; continue; }   // «$$» recién abierto: aún no hay nada
+      if (f === i + 1) { i += 2; continue; }   // «$$» just opened: there is nothing yet
       o += '\\$'; i++; continue;
     }
     if (r.startsWith('**') && marca('**', 'textbf')) continue;
@@ -132,7 +132,7 @@ function linea(s, ctx) {
     if (r.startsWith('==') && !/[=\s]/.test(s[i + 2] || ' ') && marca('==', ctx.externo ? 'textbf' : 'resaltar')) continue;
     if (r.startsWith('~~') && marca('~~', 'sout')) continue;
     if ((m = r.match(/^!\[([^\]]*)\]\(([^)]+)\)/))) { ctx.fotos.push(m[2]); o += `\\includegraphics[height=1.4em]{${rutaTex(m[2])}}`; i += m[0].length; continue; }
-    if ((m = r.match(/^\[((?:@[\w:.+\/-]+(?:\s*[;,]\s*)?)+)(?:,?\s*((?:p|pp|cap|sec|fig|§)[^\]]*))?\]/i))) {   // [@clave, p. 3]
+    if ((m = r.match(/^\[((?:@[\w:.+\/-]+(?:\s*[;,]\s*)?)+)(?:,?\s*((?:p|pp|cap|sec|fig|§)[^\]]*))?\]/i))) {   // [@key, p. 3]
       const ks = m[1].match(/@[\w:.+\/-]+/g).map((k) => k.slice(1).replace(/[.:]$/, ''));
       ks.forEach((k) => ctx.citas.add(k));
       o += `\\cite${m[2] ? `[${linea(m[2].trim(), ctx)}]` : ''}{${ks.join(',')}}`; i += m[0].length; continue;
@@ -162,10 +162,10 @@ function linea(s, ctx) {
   }
   return o;
 }
-const rutaTex = (p) => { try { p = decodeURI(p); } catch { /* tal cual */ } return p.replace(/^\.\//, ''); };
+const rutaTex = (p) => { try { p = decodeURI(p); } catch { /* as it is */ } return p.replace(/^\.\//, ''); };
 
 /* ---------------------------------------------------------
-   Tablas: | a | b |  ·  < une con la izquierda, ^ con la de arriba
+   Tables: | a | b |  ·  < joins the left one, ^ the one above
    --------------------------------------------------------- */
 const esFila = (t) => /^\s*\|.*\|\s*$/.test(t);
 const esSepar = (t) => /^\s*\|(\s*:?-+:?\s*\|)+\s*$/.test(t);
@@ -182,7 +182,7 @@ function celdas(t) {
   out.push(c.trim());
   return out;
 }
-// «Tabla: pie {#tab:id ancha}»  →  { pie, id, ops }
+// «Tabla: caption {#tab:id ancha}»  →  { pie, id, ops }
 function pieYops(t) {
   const m = t.match(/\s*\{([^{}]*)\}\s*$/);
   const r = { pie: t, id: '', ops: [] };
@@ -193,7 +193,7 @@ function pieYops(t) {
   r.pie = r.pie.trim();
   return r;
 }
-function leerTabla(ls) {   // líneas de texto → modelo
+function leerTabla(ls) {   // lines of text → model
   let al = null; const filas = []; let cab = 0;
   for (const t of ls) {
     if (esSepar(t) && !al) { al = celdas(t).map((c) => (/^:-+:$/.test(c) ? 'c' : /-:$/.test(c) ? 'r' : 'l')); cab = filas.length; continue; }
@@ -204,7 +204,7 @@ function leerTabla(ls) {   // líneas de texto → modelo
   al = al || []; while (al.length < n) al.push('l');
   return { filas, al, cab, n };
 }
-function escribirTabla(t) {   // modelo → líneas alineadas
+function escribirTabla(t) {   // model → aligned lines
   const lim = (c) => String(c ?? '').replace(/\n/g, ' ').replace(/(?<!\\)\|/g, '\\|').trim();
   const f = t.filas.map((r) => r.map(lim)), w = t.al.map((_, j) => Math.max(3, ...f.map((r) => [...(r[j] || '')].length)));
   const fila = (r) => '| ' + r.map((c, j) => c + ' '.repeat(Math.max(0, w[j] - [...c].length))).join(' | ') + ' |';
@@ -214,12 +214,12 @@ function escribirTabla(t) {   // modelo → líneas alineadas
   return out;
 }
 const TABLAS = { limpia: say('Clean (booktabs)'), color: say('Coloured header'), cebra: say('Alternate rows'), rejilla: say('Full grid') };
-function tablaTex(t, op, ctx) {   // → líneas [tex, índice de fila | -1]
+function tablaTex(t, op, ctx) {   // → lines [tex, row index | -1]
   const { filas, al, cab, n } = t;
   const est = TABLAS[op.estilo] ? op.estilo : 'limpia';
   const largas = al.map((_, j) => Math.max(0, ...filas.map((f) => (f[j + 1] === '<' ? 0 : f[j].replace(/\\\w+|[${}*`]/g, '').length))));
   const total = largas.reduce((a, b) => a + b, 0), cabe = (ctx.columnas === 2 && !op.ancha ? 44 : 88) * (op.letra === 'footnotesize' ? 1.2 : op.letra === 'small' ? 1.08 : 1);
-  const X = total > cabe && largas.some((l) => l > 22) && !op.larga;   // hay texto largo: columnas que parten línea
+  const X = total > cabe && largas.some((l) => l > 22) && !op.larga;   // there is long text: columns that break lines
   const xs = largas.map((l) => X && l > Math.max(16, cabe / n / 1.6));
   if (X && !xs.some(Boolean)) xs[largas.indexOf(Math.max(...largas))] = true;
   const letraX = { l: '>{\\raggedright\\arraybackslash}X', c: '>{\\centering\\arraybackslash}X', r: '>{\\raggedleft\\arraybackslash}X' };
@@ -234,7 +234,7 @@ function tablaTex(t, op, ctx) {   // → líneas [tex, índice de fila | -1]
       if (v === '<' && j > 0) continue;
       let sp = 1; while (f[j + sp] === '<') sp++;
       let rs = 1; while (v !== '^' && filas[i + rs] && filas[i + rs][j] === '^') rs++;
-      // con filas coloreadas, el texto de una unión va en su última fila: si no, la franja siguiente lo tapa
+      // with coloured rows, the text of a merged cell goes in its last row: otherwise, the next stripe covers it
       if (est === 'cebra' && i >= cab) { if (v === '^') { let a = i; while (a > 0 && filas[a][j] === '^') a--; rs = filas[i + 1]?.[j] === '^' || a < cab ? 1 : a - i - 1; if (rs < 0) v = filas[a][j]; } else if (rs > 1) { v = ''; rs = 1; } }
       let x = v === '^' ? '' : linea(v, ctx);
       if (i < cab && x) x = est === 'color' ? `\\textcolor{white}{\\textbf{${x}}}` : /^\\textbf/.test(x) ? x : `\\textbf{${x}}`;
@@ -244,7 +244,7 @@ function tablaTex(t, op, ctx) {   // → líneas [tex, índice de fila | -1]
     }
     return c.join(' & ') + ' \\\\';
   };
-  const raya = (i) => {   // línea bajo la fila i en rejilla, sin cortar celdas unidas
+  const raya = (i) => {   // line under row i in a grid, without cutting merged cells
     const sig = filas[i + 1];
     if (!sig || !sig.includes('^')) return '\\hline';
     let r = ''; for (let a = 0; a < n;) { if (sig[a] === '^') { a++; continue; } let b = a; while (b + 1 < n && sig[b + 1] !== '^') b++; r += `\\cline{${a + 1}-${b + 1}}`; a = b + 1; }
@@ -270,7 +270,7 @@ function tablaTex(t, op, ctx) {   // → líneas [tex, índice de fila | -1]
 }
 
 /* ---------------------------------------------------------
-   Bloques
+   Blocks
    --------------------------------------------------------- */
 const CAJAS = {
   definicion: say('Definition'), teorema: say('Theorem'), proposicion: say('Proposition'), lema: say('Lemma'), corolario: say('Corollary'), demostracion: say('Proof'),
@@ -284,7 +284,7 @@ const RE_LISTA = /^(\s*)([-*+•]|\d+[.)])\s+(.*)$/;
 const RE_ABRE = /^\s*:::\s*([\p{L}]+)\+?\s*(.*)$/u;
 const RE_CIERRA = /^\s*:::\s*$/;
 
-function leerFoto(t) {   // ![pie|50%|izq](ruta){#fig:id}
+function leerFoto(t) {   // ![caption|50%|izq](path){#fig:id}
   const m = t.match(RE_FOTO);
   if (!m) return null;
   const partes = m[1].split('|').map((x) => x.trim());
@@ -315,7 +315,7 @@ function traducir(texto, opts = {}) {
   };
   const tex = [], mapa = [];
   const out = (s, n) => { for (const l of String(s).split('\n')) { tex.push(l); mapa.push(n); } };
-  const parrafo = (ls) => {   // cada línea del texto es una línea del .tex
+  const parrafo = (ls) => {   // each line of the text is a line of the .tex
     const r = linea(ls.map((l) => l.t.replace(/\s+$/, (x) => (x.length >= 2 ? '\u0001' : ''))).join('\n'), ctx).replace(/\u0001/g, '\\\\').split('\n');
     r.forEach((x, i) => out(x, ls[Math.min(i, ls.length - 1)].n));
   };
@@ -329,13 +329,13 @@ function traducir(texto, opts = {}) {
   const NIV = ctx.capitulos ? ['chapter', 'section', 'subsection', 'subsubsection', 'paragraph'] : ['section', 'subsection', 'subsubsection', 'paragraph', 'subparagraph'];
   const flota = (f) => (ctx.fijas || ctx.dentro || f === 'aqui' ? '[H]' : f === 'arriba' ? '[t]' : '[!htbp]');
   const medida = (f, por = 1) => {
-    const r = ctx.ratio(f.ruta) || 0;   // ancho / alto
+    const r = ctx.ratio(f.ruta) || 0;   // width / height
     const w = f.ancho ? f.ancho / 100 : r && r < 0.9 ? 0.5 : r && r < 1.25 ? 0.65 : ctx.columnas === 2 && !f.ancha ? 1 : 0.85;
     return `width=${+(por * w).toFixed(3)}\\linewidth,height=${f.ancho ? '.9' : '.42'}\\textheight,keepaspectratio`;
   };
   const cap = (pie, ident) => (pie ? `\\caption{${linea(pie, ctx)}}` : '') + (ident && pie ? `\\label{${ident}}` : '');
 
-  function fotos(g) {   // una foto o varias seguidas (fila)
+  function fotos(g) {   // one photo or several consecutive ones (row)
     const fs = g.map((x) => ({ ...leerFoto(x.t), n: x.n }));
     fs.forEach((f) => ctx.fotos.push(f.ruta));
     if (fs.length === 1) {
@@ -476,7 +476,7 @@ function traducir(texto, opts = {}) {
       ctx.cajas.add(tipo);
       out(`\\begin{${tipo}}${tit ? `[{${linea(tit, ctx)}}]` : ''}${ident ? `\\label{${id('ej', ident)}}` : ''}`, n0); dentro(); out(`\\end{${tipo}}`, n1); return;
     }
-    ctx.cajas.add('caja');   // tipo libre: el nombre es el título
+    ctx.cajas.add('caja');   // free type: the name is the title
     out(`\\begin{caja}{${linea(tipo0[0].toUpperCase() + tipo0.slice(1), ctx)}${tit ? ': ' + linea(tit, ctx) : ''}}`, n0); dentro(); out('\\end{caja}', n1);
   }
 
@@ -487,7 +487,7 @@ function traducir(texto, opts = {}) {
       const l = L[i], t = l.t;
       let m;
       if (vacia(l)) { if (tex.length && tex[tex.length - 1] !== '') out('', l.n); i++; continue; }
-      // código ```
+      // code ```
       if ((m = t.match(/^\s*(```+|~~~+)\s*([\w+#-]*)\s*(.*)$/))) {
         let k = i + 1; while (k < L.length && !L[k].t.trim().startsWith(m[1])) k++;
         const sang = t.match(/^\s*/)[0].length, len = LENG[m[2].toLowerCase()], inf = pieYops(m[3]);
@@ -512,7 +512,7 @@ function traducir(texto, opts = {}) {
           i++; continue;
         }
       }
-      // LaTeX tal cual: \begin{…} … \end{…}  y  \[ … \]
+      // LaTeX as it is: \begin{…} … \end{…}  and  \[ … \]
       if ((m = t.match(/^\s*\\begin\{([^}]+)\}/)) || /^\s*\\\[/.test(t)) {
         const ab = m ? `\\begin{${m[1]}}` : '\\[', ci = m ? `\\end{${m[1]}}` : '\\]';
         let d = 0, k = i;
@@ -524,13 +524,13 @@ function traducir(texto, opts = {}) {
         if (d > 0) out(ci, L[L.length - 1].n);
         continue;
       }
-      // directivas y comentarios
+      // directives and comments
       if ((m = t.match(/^\s*%%\s*(.*?)\s*(?:%%)?\s*$/)) || (m = t.match(/^\s*%\s*(.*)$/))) {
         const d = m[1].toLowerCase();
         out(d === 'página' || d === 'pagina' ? '\\clearpage' : d === 'columna' ? '\\newpage' : d === 'apéndices' || d === 'apendices' ? '\\appendix' : d === 'índice' || d === 'indice' ? '\\tableofcontents' : d === 'referencias' || d === 'bibliografía' ? '@@BIBLIOGRAFIA@@' : '% ' + m[1], l.n);
         i++; continue;
       }
-      // títulos
+      // titles
       if ((m = t.match(/^\s*(#{1,5})(\*?)\s+(.+?)\s*$/))) {
         const { pie: tit, id: ident } = pieYops(m[3]);
         const niv = m[1].length - 1, x = linea(tit, ctx);
@@ -541,7 +541,7 @@ function traducir(texto, opts = {}) {
         i++; continue;
       }
       if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(t)) { out(ctx.externo ? '\\par\\noindent\\hrulefill\\par' : '\\separador', l.n); i++; continue; }
-      // ::: bloque
+      // ::: block
       if (!RE_CIERRA.test(t) && (m = t.match(RE_ABRE))) {
         let d = 1, k = i + 1, cod = false;
         for (; k < L.length; k++) { if (/^\s*```/.test(L[k].t)) cod = !cod; if (cod) continue; if (RE_CIERRA.test(L[k].t)) { if (--d === 0) break; } else if (RE_ABRE.test(L[k].t)) d++; }
@@ -550,9 +550,9 @@ function traducir(texto, opts = {}) {
         i = k + 1; continue;
       }
       if (RE_CIERRA.test(t)) { i++; continue; }
-      // fotos
+      // photos
       if (RE_FOTO.test(t)) { let k = i; while (k < L.length && RE_FOTO.test(L[k].t)) k++; fotos(L.slice(i, k)); i = k; continue; }
-      // tablas (pie «Tabla: …» justo encima o debajo)
+      // tables (caption «Tabla: …» right above or below)
       const esPie = (x) => /^\s*Tabla\s*:/i.test(x || '');
       if (esFila(t) || (esPie(t) && esFila(L[i + 1]?.t || ''))) {
         let info = { pie: '', id: '', ops: [] }, a = i;
@@ -563,7 +563,7 @@ function traducir(texto, opts = {}) {
         if (!info.pie && k < L.length && esPie(L[k].t) && !esFila(L[k + 1]?.t || '')) { info = { ...leePie(L[k]), n: undefined }; k++; }
         tabla(g, info); i = k; continue;
       }
-      // listas
+      // lists
       if (RE_LISTA.test(t)) {
         const base = t.match(/^\s*/)[0].length, num = /^\s*\d/.test(t); let k = i + 1;
         for (; k < L.length; k++) {
@@ -575,13 +575,13 @@ function traducir(texto, opts = {}) {
         }
         lista(L.slice(i, k)); i = k; continue;
       }
-      // citas y recuadros
+      // quotes and boxes
       if (/^\s*>/.test(t)) {
         let k = i; while (k < L.length && /^\s*>/.test(L[k].t)) k++;
         out('\\begin{quote}', l.n); ctx.dentro++; bloques(L.slice(i, k).map((x) => ({ t: x.t.replace(/^\s*>\s?/, ''), n: x.n }))); ctx.dentro--; out('\\end{quote}', L[k - 1].n); i = k; continue;
       }
       if ((m = t.match(/^\s*!!\s*(.+)$/))) { ctx.cajas.add('resultado'); out('\\begin{resultado}', l.n); ctx.dentro++; bloques([{ t: m[1], n: l.n }]); ctx.dentro--; out('\\end{resultado}', l.n); i++; continue; }
-      // párrafo
+      // paragraph
       let k = i + 1;
       while (k < L.length && !vacia(L[k]) && !/^\s*(#{1,5}\*?\s|:::|```|~~~|\$\$|>|%|!\[|!!\s|\\begin|\\\[|([-*_])(\s*\2){2,}\s*$)/.test(L[k].t) && !esFila(L[k].t) && !RE_LISTA.test(L[k].t) && !(esPie(L[k].t) && esFila(L[k + 1]?.t || ''))) k++;
       parrafo(L.slice(i, k)); i = k;
@@ -593,13 +593,13 @@ function traducir(texto, opts = {}) {
   for (const r of ctx.refs) if (/^(sec|fig|tab|eq|alg|ej):/.test(r) && !ctx.ids.has(r) && !txt.includes(`\\label{${r}}`)) ctx.avisos.push(`@${r} ${say('points to nothing: there is no element with that name')}`);
   return { tex: tex.join('\n'), mapa, citas: [...ctx.citas].filter(Boolean), fotos: ctx.fotos, avisos: [...new Set(ctx.avisos)], indice: ctx.indice, ids: [...ctx.ids], cajas: [...ctx.cajas] };
 }
-// símbolos que «listings» sabe pintar (literate en reportario.sty)
+// symbols that «listings» can paint (literate in reportario.sty)
 const ENLST = new Set('→←≤≥≠∈∞×−αβγδεθλμπσφω∀∃∧∨¬✓└├│─'.split(''));
 
 /* ---------------------------------------------------------
-   Letras (paquetes de TeX) y otras opciones
+   Fonts (TeX packages) and other options
    --------------------------------------------------------- */
-const MA = '\n\\usepackage[italic]{mathastext}';   // las fórmulas, con la letra del texto
+const MA = '\n\\usepackage[italic]{mathastext}';   // formulas, with the font of the text
 const LETRAS = {
   '': { nombre: say('That of the template¦2'), css: 'inherit' },
   palatino: { nombre: 'Palatino', css: '"TeX Gyre Pagella", "Palatino Linotype", serif', tex: '\\usepackage{mathpazo}' },
@@ -630,7 +630,7 @@ const MARGENES = { '': say('Those of the template'), estrechos: say('Narrow'), n
 const MARG_TEX = { estrechos: '\\geometry{top=1.9cm,bottom=1.8cm,left=1.6cm,right=1.6cm}', normales: '\\geometry{top=2.5cm,bottom=2.4cm,left=2.4cm,right=2.4cm}', amplios: '\\geometry{top=3cm,bottom=3cm,left=3.4cm,right=3.4cm}' };
 const CITAS = { ieee: 'IEEE [1]', numeric: say('Numeric [1]'), authoryear: say('Author and year'), alphabetic: say('Alphabetic [Ric10]') };
 
-/* ---------- Paletas: 5 papeles ---------- */
+/* ---------- Palettes: 5 roles ---------- */
 const PAPELES = ['principal', 'secundario', 'claro', 'gris', 'fondo'];
 const P = (nombre, principal, secundario, claro, gris, fondo) => ({ nombre, principal, secundario, claro, gris, fondo });
 const PALETAS = [
@@ -647,12 +647,12 @@ const PALETAS = [
 const hex = (c) => String(c || '').replace('#', '').toUpperCase();
 
 /* ---------------------------------------------------------
-   Documento completo: rellena los @@HUECOS@@ de la plantilla
+   Whole document: fills in the @@GAPS@@ of the template
    --------------------------------------------------------- */
 const si = (v) => /^(si|sí|true|1|yes)$/i.test(String(v ?? ''));
 function opcion(meta, pl, k, def) { return meta[k] ?? pl.defecto?.[k] ?? def; }
 function paletaDe(meta, pl) { const p = {}; for (const r of PAPELES) p[r] = meta['color-' + r] || pl.paleta?.[r] || PALETAS[0][r]; return p; }
-// pl: { …plantilla.json, tex: contenido de plantilla.tex }
+// pl: { …plantilla.json, tex: content of plantilla.tex }
 function documento(meta, cuerpo, pl, opts = {}) {
   const columnas = +opcion(meta, pl, 'columnas', 1) === 2 ? 2 : 1;
   const r = traducir(cuerpo, { columnas, capitulos: pl.capitulos, tablas: opcion(meta, pl, 'tablas', 'limpia'), fijas: opcion(meta, pl, 'flotantes', 'auto') === 'aqui', numerar: si(opcion(meta, pl, 'numerar-ecuaciones', 'no')), claves: opts.claves, ratio: opts.ratio });
@@ -691,12 +691,12 @@ function documento(meta, cuerpo, pl, opts = {}) {
   return { ...r, tex: lt.join('\n') + '\n', mapa, columnas };
 }
 const vacioCtx = () => ({ citas: new Set(), refs: new Set(), fotos: [], avisos: [], claves: new Set() });
-// línea del .tex → línea del texto (la más cercana por encima) y al revés
+// line of the .tex → line of the text (the closest one above) and the other way round
 function aTexto(mapa, l) { for (let i = Math.min(l, mapa.length - 1); i >= 0; i--) if (mapa[i] >= 0) return mapa[i]; return 0; }
 function aTex(mapa, n) { let m = -1, d = 1e9; mapa.forEach((x, i) => { if (x < 0) return; const k = x <= n ? (n - x) * 2 : (x - n) * 2 + 1; if (k < d) { d = k; m = i; } }); return m; }
 
 /* ---------------------------------------------------------
-   Archivos .tex: índice, figuras, colores, columnas, importar como plantilla
+   .tex files: contents, figures, colours, columns, import as a template
    --------------------------------------------------------- */
 function indiceTex(txt) {
   const out = [], N = { part: 1, chapter: 1, section: 1, subsection: 2, subsubsection: 3, paragraph: 4 };
@@ -722,7 +722,7 @@ function ponerColumnas(txt, n, tieneDos) {
     return `${a}\\documentclass${o.length ? `[${o.join(',')}]` : ''}{${cl}}`;
   });
 }
-function figurasTex(txt) {   // cada \includegraphics con su entorno
+function figurasTex(txt) {   // each \includegraphics with its environment
   const out = [];
   for (const m of txt.matchAll(/\\includegraphics\s*(?:\[([^\]]*)\])?\s*\{([^}]+)\}/g)) {
     const ls = txt.lastIndexOf('\n', m.index) + 1;
@@ -745,7 +745,7 @@ function ponerAnchoTex(txt, f, pct) {
   ops.unshift(val);
   return txt.slice(0, f.ig) + `\\includegraphics[${ops.join(',')}]{${f.ruta}}` + txt.slice(f.igFin);
 }
-// .tex cualquiera → plantilla con huecos @@…@@
+// any .tex → template with gaps @@…@@
 function comoPlantilla(tex) {
   tex = tex.replace(/\r/g, '');
   const d = tex.indexOf('\\begin{document}'), f = tex.lastIndexOf('\\end{document}');
@@ -753,13 +753,13 @@ function comoPlantilla(tex) {
   let pre = tex.slice(0, d), cu = tex.slice(d + 16, f < 0 ? undefined : f);
   const ejemplo = cu;
   let autorPropio = false;
-  const campo = (s, orden, hueco) => {   // sustituye el argumento de \orden{…} (la 1.ª sin comentar)
+  const campo = (s, orden, hueco) => {   // replaces the argument of \command{…} (the 1st one not commented out)
     const m = new RegExp(`^([^%\\n]*)\\\\${orden}\\s*(\\[[^\\]]*\\])?\\s*\\{`, 'm').exec(s); if (!m) return s;
     const a = m.index + m[0].length - 1, z = grupo(s, a); return z < 0 ? s : s.slice(0, a) + `{${hueco}}` + s.slice(z);
   };
   const campos = (s) => {
     for (const [o, h] of [['titulo', 'TITULO'], ['title', 'TITULO'], ['subtitulo', 'SUBTITULO'], ['subtitle', 'SUBTITULO'], ['asignatura', 'ASIGNATURA'], ['tipo', 'TIPO'], ['curso', 'CURSO'], ['fecha', 'FECHA'], ['date', 'FECHA'], ['programa', 'PROGRAMA'], ['universidad', 'UNIVERSIDAD'], ['escuela', 'ESCUELA'], ['author', 'AUTORESY'], ['keywords', 'PALABRAS'], ['course', 'ASIGNATURA']]) if (!new RegExp(`\\\\(?:re)?newcommand\\*?\\{?\\\\${o}\\b`).test(s)) s = campo(s, o, `@@${h}@@`);
-    // \autor{Nombre}{NIA} repetidos
+    // repeated \autor{Name}{ID}
     if (/^[^%\n]*\\autor\s*\{/m.test(s) && !/newcommand\*?\{?\\autor\b/.test(s)) { autorPropio = true; let puesto = false; s = s.split('\n').flatMap((l) => (/^\s*\\autor\s*\{/.test(l) ? (puesto ? [] : ((puesto = true), ['@@AUTORES@@'])) : [l])).join('\n'); }
     return s;
   };
@@ -769,7 +769,7 @@ function comoPlantilla(tex) {
     const o = ops.split(',').map((x) => x.trim()).filter(Boolean).filter((x) => !/^(twocolumn|doscolumnas|onecolumn|unacolumna)$/.test(x));
     return `${a}\\documentclass[${[...o, '@@COLUMNAS@@'].join(',')}]{${cl}}`;
   });
-  // cabeza del cuerpo: todo lo de antes de la primera sección que sea «de portada»
+  // head of the body: everything before the first section that belongs to the front page
   const sec = cu.search(/^[^%\n]*\\(section|chapter|part)\b/m);
   let cab = sec >= 0 ? cu.slice(0, sec) : '';
   const ab = cab.match(/\\begin\{abstract\}([\s\S]*?)\\end\{abstract\}/);
@@ -783,7 +783,7 @@ function comoPlantilla(tex) {
   const res = `${pre}\\usepackage{reportario} % cajas, tablas y código del Reportario (solo define lo que falte)\n@@COLORES@@\n@@LETRA@@\n@@AJUSTES@@\n@@PREAMBULO@@\n\\begin{document}\n${cab.replace(/^\s*\n/, '').replace(/\s+$/, '')}\n@@CUERPO@@\n\n${cola.join('\n')}${usaBib ? '' : '\n@@BIBLIOGRAFIA@@'}\n\\end{document}\n`;
   return { tex: res.replace(/\n{3,}/g, '\n\n'), ejemplo, autorPropio, usaBib };
 }
-// colores sueltos de una plantilla → papeles de la paleta (por nombre conocido o por luminosidad y viveza)
+// loose colours of a template → roles of the palette (by known name or by lightness and vividness)
 const CONOCIDOS = { principal: ['rprincipal', 'uc3mazul'], secundario: ['rsecundario', 'uc3mgranate'], claro: ['rclaro', 'uc3mcian'], gris: ['rgris', 'uc3mgris'], fondo: ['rfondo', 'uc3mfondo'] };
 function papeles(cs) {
   const r = {}, q = cs.map((c) => { const [x, y, z] = [1, 3, 5].map((k) => parseInt(c.hex.slice(k, k + 2), 16) / 255); return { ...c, L: 0.2126 * x + 0.7152 * y + 0.0722 * z, C: Math.max(x, y, z) - Math.min(x, y, z) }; });
@@ -793,7 +793,7 @@ function papeles(cs) {
   toma('fondo', (a, b) => b.L - a.L, (x) => x.L > 0.85); toma('principal', (a, b) => a.L - b.L, (x) => x.L < 0.55); toma('secundario', (a, b) => b.C - a.C, (x) => x.C > 0.15); toma('claro', (a, b) => b.C - a.C, (x) => x.C > 0.1); toma('gris', (a, b) => a.C - b.C, (x) => x.C < 0.2);
   return r;
 }
-// ---------- tabular de un .tex → modelo editable (conserva reglas, espacios y órdenes entre filas) ----------
+// ---------- tabular of a .tex → editable model (keeps rules, spaces and commands between rows) ----------
 function tabularEn(txt, pos) {
   let mejor = null;
   for (const m of txt.matchAll(/\\begin\{(tabularx|tabular\*?|longtable|tabulary)\}/g)) {
@@ -802,7 +802,7 @@ function tabularEn(txt, pos) {
   if (!mejor) return null; let { i } = mejor; const salta = () => { while (/\s/.test(txt[i])) i++; };
   if (/tabularx|tabular\*|tabulary/.test(mejor.env)) { salta(); i = grupo(txt, i); } salta(); if (txt[i] === '[') i = grupo(txt, i, '[', ']'); salta(); if (txt[i] !== '{' || i < 0) return null;
   const e = grupo(txt, i), spec = txt.slice(i + 1, e - 1), cu = txt.slice(e, mejor.f);
-  // columnas de la especificación: cada una con lo que lleva pegado delante (|, @{}, >{…})
+  // columns of the specification: each with what is attached before it (|, @{}, >{…})
   const cols = []; let pre = '', k = 0;
   while (k < spec.length) { const c = spec[k]; if ('>@!<'.includes(c)) { const z = grupo(spec, spec.indexOf('{', k)); if (z < 0) return null; if (c === '<' && cols.length && !pre) cols[cols.length - 1].post += spec.slice(k, z); else pre += spec.slice(k, z); k = z; } else if (c === '|' || /\s/.test(c)) { pre += c; k++; } else if (c === '*') return null; else if (/[a-zA-Z]/.test(c)) { let t = c; k++; if (spec[k] === '{') { const z = grupo(spec, k); t += spec.slice(k, z); k = z; } else if (spec[k] === '[') { const z = grupo(spec, k, '[', ']'); t += spec.slice(k, z); k = z; } cols.push({ pre, t, post: '' }); pre = ''; } else return null; }
   const cola = pre, filas = []; let ant = '', cel = [''], d = 0;
@@ -821,7 +821,7 @@ function tabularEn(txt, pos) {
   const sang = (txt.slice(txt.lastIndexOf('\n', mejor.ini) + 1, mejor.ini).match(/^\s*/) || [''])[0];
   return { ...mejor, specIni: i + 1, specFin: e - 1, cols, cola, filas: out, resto: fin, n, sang };
 }
-// t: lo que devolvió tabularEn; g: { filas:[[…]], al:[l|c|r], de:[índice de fila original | -1], deCol:[índice de columna original | -1] }
+// t: what tabularEn returned; g: { filas:[[…]], al:[l|c|r], de:[index of the original row | -1], deCol:[index of the original column | -1] }
 function tabularTex(txt, t, g) {
   const letra = (o, a) => (/^[lcr]$/.test(o.t) ? { ...o, t: a } : o), cols = g.al.map((a, j) => (g.deCol[j] >= 0 ? letra(t.cols[g.deCol[j]], a) : { pre: '', t: a, post: '' }));
   if (t.cols[0]?.pre && g.deCol[0] !== 0) { cols.forEach((c, j) => { if (g.deCol[j] === 0) c.pre = ''; }); cols[0] = { ...cols[0], pre: t.cols[0].pre }; }
@@ -832,7 +832,7 @@ function tabularTex(txt, t, g) {
   o += lim(t.resto) + t.sang; const e = t.specFin + 1;
   return txt.slice(0, t.specIni) + spec + txt.slice(t.specFin, e) + o + txt.slice(t.f);
 }
-// qué paquetes hacen falta para un trozo que se mete en un .tex ajeno
+// which packages are needed by a piece put in somebody else's .tex
 const PAQ = [[/\\includegraphics/, 'graphicx'], [/\\(toprule|midrule|specialrule)/, 'booktabs'], [/\\begin\{tabularx\}/, 'tabularx'], [/\\multirow/, 'multirow'], [/\\begin\{adjustbox\}/, 'adjustbox'], [/\\begin\{lstlisting\}/, 'listings'], [/\\begin\{wrapfigure\}/, 'wrapfig'], [/\[H\]/, 'float'], [/\\(rowcolor|cellcolor)/, 'colortbl'], [/\\begin\{(aligned|align|gather)|\\text\{/, 'amsmath'], [/\\(square|boxtimes|mathbb)/, 'amssymb'], [/\\begin\{multicols\}/, 'multicol'], [/\\(href|url|autoref)\b/, 'hyperref']];
 function paquetes(trozo, todo) {
   const hay = new Set([...todo.matchAll(/\\(?:usepackage|RequirePackage)\s*(?:\[[^\]]*\])?\s*\{([^}]+)\}/g)].flatMap((m) => m[1].split(',').map((x) => x.trim())));
