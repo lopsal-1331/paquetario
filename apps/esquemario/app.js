@@ -1304,7 +1304,7 @@ $('#combo-pop .combo-tabs').addEventListener('click', (e) => {
    lo justo (sin cambiar el tono) para que haya contraste. */
 const PIN_BOARD = '';
 const WEEK = 7 * 24 * 3600 * 1000;
-const pinState = () => (state.pinterest ||= { board: PIN_BOARD, lastSync: 0, items: [] });
+const pinState = () => (state.pinterest ||= { board: PIN_BOARD, lastSync: 0, items: SERIE.items() });
 
 const srgbLin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 function rgbToOklab(r, g, b) {
@@ -1490,7 +1490,7 @@ $('#pin-board').onclick = async () => {
   const url = await ask('Enlace del tablero público de Pinterest', ps.board);
   if (!url || url === ps.board) return;
   try { if (!/pinterest\./.test(new URL(url).hostname)) throw 0; } catch { setStatus('Ese enlace no es de Pinterest.'); return; }
-  ps.board = url; ps.items = []; ps.lastSync = 0; persist();
+  ps.board = url; ps.items = SERIE.items(); ps.lastSync = 0; persist();
   showComboTab('pin'); syncPinterest();
 };
 // Al cerrar el panel tras ver la pestaña Pinterest, los pines dejan de contar como nuevos
@@ -1829,5 +1829,5 @@ $('#lib-expand').onclick = () => toggleLib(false);
   if (state.lastFile && subjectOf(state.lastFile)) await openTopic(state.lastFile);
   else afterSwitch();
   pinBadge();
-  if (Date.now() - pinState().lastSync > WEEK) syncPinterest({ quiet: true });   // revisión semanal del tablero
+  SERIE.refresh(pinState()); if (Date.now() - pinState().lastSync > WEEK) syncPinterest({ quiet: true });   // revisión semanal del tablero
 })();

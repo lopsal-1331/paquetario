@@ -1510,7 +1510,7 @@ $('#pop-paletas').addEventListener('click', async (e) => {
     const url = await askText('Enlace del tablero público de Pinterest', ps.board, 'Usar');
     if (!url) return;
     try { if (!/pinterest\./.test(new URL(url).hostname)) throw 0; } catch { setStatus('Ese enlace no es de Pinterest.', true); return; }
-    ps.board = url; ps.items = []; ps.lastSync = 0; persist(); syncPinterest();
+    ps.board = url; ps.items = SERIE.items(); ps.lastSync = 0; persist(); syncPinterest();
     return;
   }
   const b = e.target.closest('.pal');
@@ -1525,7 +1525,7 @@ $('#pop-paletas').addEventListener('click', async (e) => {
 /* ---------- Pinterest: tu tablero de paletas → paletas de libro ---------- */
 const PIN_BOARD = '';
 const SEMANA = 7 * 24 * 3600 * 1000;
-const pinState = () => (state.pinterest ||= { board: PIN_BOARD, lastSync: 0, items: [] });
+const pinState = () => (state.pinterest ||= { board: PIN_BOARD, lastSync: 0, items: SERIE.items() });
 let pinBusy = false;
 function haceCuanto(t) {
   if (!t) return 'nunca';
@@ -2484,7 +2484,7 @@ async function createExample() {
   sysFonts = await api.systemFonts().catch(() => []);
   await ensureFont(M.DEFAULTS.letra);
   pinBadge();
-  if (Date.now() - pinState().lastSync > SEMANA) syncPinterest({ quiet: true });
+  SERIE.refresh(pinState()); if (Date.now() - pinState().lastSync > SEMANA) syncPinterest({ quiet: true });
   await loadLib();
   if (lib && !state.ejemplo && !lib.tree.novelas.length && !lib.tree.folders.length) {
     await createExample();

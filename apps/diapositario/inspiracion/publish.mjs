@@ -12,25 +12,25 @@ const run = (cwd) => (...args) => {
 };
 
 // Before the review: null when it can be published afterwards, or the reason why not
-export function blocked(app) {
+export function blocked(app, files = FILES) {
   try {
     const git = run(app);
     if (git('branch', '--show-current') !== 'main') return 'the repository is not on main';
-    if (git('status', '--porcelain', '--', ...FILES)) return 'the style files already had changes';
+    if (git('status', '--porcelain', '--', ...files)) return 'the files already had changes';
     git('fetch', '-q', 'origin', 'main');
     if (git('rev-parse', 'HEAD') !== git('rev-parse', 'origin/main')) return 'main and origin/main are not the same';
     return null;
   } catch (e) { return e.message; }
 }
 
-export function publish(app, day) {
+export function publish(app, day, files = FILES, title = 'Diapositario: add slide styles from Pinterest') {
   const git = run(app);
   if (git('branch', '--show-current') !== 'main') throw new Error('the repository is not on main');
-  const added = git('diff', '-U0', '--', ...FILES).split('\n').filter((l) => /^\+(?!\+\+)/.test(l));
+  const added = git('diff', '-U0', '--', ...files).split('\n').filter((l) => /^\+(?!\+\+)/.test(l));
   if (!added.length) return false;
-  if (added.some((l) => PRIVATE.test(l))) throw new Error('the new styles mention something private; look at them before publishing');
+  if (added.some((l) => PRIVATE.test(l))) throw new Error('the new lines mention something private; look at them before publishing');
   // the paths after -- keep anything else that was staged out of this commit
-  git('commit', '-q', '-m', `Diapositario: add slide styles from Pinterest (${day})`, '--', ...FILES);
+  git('commit', '-q', '-m', `${title} (${day})`, '--', ...files);
   git('push', '-q', 'origin', 'main');
   return true;
 }
