@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; worker-src 'self' blob:">
+  <title>Referenciario</title>
+  <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header id="topbar"><span class="brand"><span class="logo">❡</span> Referenciario</span><input type="search" id="find"><span id="crumb"></span><div id="tools"></div></header>
+  <main><nav id="side"></nav><section id="list"></section><aside id="card"></aside>
+    <section id="reader" hidden><div id="rbar"></div><div id="viewer"><div id="pages"></div></div><div id="rail"></div></section></main>
+  <footer id="status"><span id="status-msg" role="status"></span></footer>
+  <dialog id="dlg"></dialog><div id="pop" hidden></div>
+  <script src="i18n.js"></script><script src="theme.js"></script><script src="app.js"></script><script type="module" src="reader.mjs"></script>
+</body>
+</html>

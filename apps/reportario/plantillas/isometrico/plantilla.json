@@ -1,0 +1,17 @@
+{
+  "nombre": "Puntos isométricos",
+  "grupo": "Cálidas",
+  "descripcion": "Apuntes sobre papel isométrico, con cubitos en los títulos: ideal para esquemas y dibujos en 3D",
+  "paleta": {
+    "principal": "#14453D",
+    "secundario": "#E0915F",
+    "claro": "#A5CFC2",
+    "gris": "#5C6E69",
+    "fondo": "#F1F8F5"
+  },
+  "defecto": {
+    "columnas": 1,
+    "portada": "cabecera",
+    "tipo": "Apuntes"
+  }
+}

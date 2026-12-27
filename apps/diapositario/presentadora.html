@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' file: data:; img-src 'self' data: file: https: blob:">
+  <title>Diapositario · presentadora</title>
+  <link rel="stylesheet" href="node_modules/katex/dist/katex.min.css">
+  <link rel="stylesheet" href="slides.css">
+  <style>
+    html, body { margin: 0; height: 100%; background: #121116; color: #ebe8f2; font: 15px/1.45 "Fredoka", system-ui, sans-serif; overflow: hidden; }
+    #wrap { display: grid; grid-template-columns: 1.65fr 1fr; grid-template-rows: 1fr auto; gap: 16px; height: 100%; padding: 16px; box-sizing: border-box; }
+    .box { position: relative; overflow: hidden; }
+    .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: #9a96a8; margin-bottom: 6px; }
+    #cur, #next { position: relative; }
+    .holder { position: absolute; left: 0; top: 0; transform-origin: 0 0; width: 1280px; height: 720px; }
+    .holder .slide { border-radius: 3px; }
+    #left { display: flex; flex-direction: column; min-height: 0; }
+    #cur { flex: 1; min-height: 0; }
+    #right { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+    #next { aspect-ratio: 16 / 9; width: 100%; opacity: .9; }
+    #times { display: flex; gap: 22px; align-items: baseline; }
+    #timer { font-size: 46px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+    #clock { font-size: 20px; color: #9a96a8; font-variant-numeric: tabular-nums; }
+    #notes { flex: 1; overflow: auto; background: #1c1b22; border-radius: 12px; padding: 16px 20px; font-size: 22px; line-height: 1.45; }
+    #notes:empty::before { content: "Sin notas en esta diapositiva (escríbelas tras «???»)."; color: #77738a; font-size: 15px; }
+    #notes p { margin: 0 0 .6em; }
+    #notes strong { color: #c9b8ff; }
+    #bar { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
+    button { font: inherit; color: #ebe8f2; background: #2a2832; border: 1px solid #3a3744; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+    button:hover { background: #34313d; }
+    button.primary { background: #8e7cf0; border-color: #8e7cf0; color: #fff; font-weight: 600; }
+    #pos { margin-left: auto; color: #9a96a8; font-size: 16px; }
+    .fin { position: absolute; inset: 0; display: grid; place-items: center; color: #77738a; border: 1px dashed #3a3744; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <div id="left"><div class="lbl" id="title">Ahora</div><div id="cur" class="box"></div></div>
+    <div id="right">
+      <div><div class="lbl">Siguiente</div><div id="next" class="box"></div></div>
+      <div id="times"><span id="timer">00:00</span><span id="clock"></span></div>
+      <div class="lbl" style="margin:0">Notas</div>
+      <div id="notes"></div>
+    </div>
+    <div id="bar">
+      <button id="b-prev">◀</button><button id="b-next">▶</button>
+      <button id="b-start" class="primary">▶ Empezar a presentar</button>
+      <button id="b-reset">⟲ Cronómetro</button>
+      <span id="pos"></span>
+    </div>
+  </div>
+  <script src="node_modules/katex/dist/katex.min.js"></script>
+  <script src="node_modules/katex/dist/contrib/mhchem.min.js"></script>
+  <script src="motor.js"></script>
+  <script src="presentadora.js"></script>
+</body>
+</html>

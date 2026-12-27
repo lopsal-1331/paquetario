@@ -1,0 +1,18 @@
+{
+  "nombre": "Práctica de laboratorio",
+  "grupo": "Cortas",
+  "descripcion": "Ficha con los datos de la práctica; pensada para código, medidas y resultados",
+  "paleta": {
+    "principal": "#0A3D62",
+    "secundario": "#1B9AAA",
+    "claro": "#9ADBE0",
+    "gris": "#5B6B78",
+    "fondo": "#EFF8F9"
+  },
+  "defecto": {
+    "columnas": 1,
+    "portada": "cabecera",
+    "tablas": "cebra",
+    "tipo": "Práctica de laboratorio"
+  }
+}

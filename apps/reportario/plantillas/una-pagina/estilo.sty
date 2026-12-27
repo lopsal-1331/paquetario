@@ -1,0 +1,17 @@
+%% estilo.sty -- Reportario: Resumen de una página
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{estilo}[2026/12/25 Resumen de una pagina]
+\RequirePackage[sfdefault]{plex-sans}
+\RequirePackage[italic]{mathastext}
+\RequirePackage[top=1.3cm,bottom=1.3cm,left=1.4cm,right=1.4cm,footskip=.6cm]{geometry}
+\RequirePackage{titlesec,fancyhdr}
+\rusalistas\setlist{leftmargin=1.2em,itemsep=1pt}\RequirePackage{caption}\captionsetup{font=scriptsize,labelfont={bf,color=rprincipal},labelsep=period,skip=3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{3pt plus 1pt}\rdoscolumnasflexibles\if@twocolumn\setlength{\columnsep}{.6cm}\fi
+\AtBeginDocument{\fontsize{9}{11.3}\selectfont}
+\titleformat{\section}{\color{rprincipal}\normalsize\bfseries}{}{0pt}{}[{\color{rsecundario}\titlerule[1pt]}]
+\titleformat{\subsection}{\color{rsecundario}\small\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1.2ex plus .3ex}{.6ex}\titlespacing*{\subsection}{0pt}{.9ex plus .2ex}{.2ex}
+\pagestyle{empty}\def\ps@rprimera{\ps@empty}
+\renewcommand{\rcabecera}{\begin{tcolorbox}[enhanced,arc=4pt,boxrule=0pt,colback=rprincipal,coltext=white,left=10pt,right=10pt,top=6pt,bottom=6pt,width=\textwidth,before skip=0pt,after skip=0pt]{\fontsize{16}{19}\selectfont\bfseries\raggedright\rtitulo\par}\rsi{\rsubtitulo}{\vspace{1pt}{\small\color{rclaro}\rsubtitulo\par}}\vspace{3pt}{\footnotesize\color{rclaro}\rautoreslinea\hfill\rasignatura\rsi{\rfecha}{\ \textperiodcentered\ \rfecha}}\end{tcolorbox}\vspace{7pt}}
+\tcbset{rcaja/.style={enhanced,breakable,colback=rfondo,colframe=rtono,boxrule=0pt,leftrule=2pt,arc=0pt,left=5pt,right=5pt,top=2pt,bottom=2pt,fonttitle=\bfseries\footnotesize,coltitle=rtono,colbacktitle=rfondo,toptitle=2pt,bottomtitle=-2pt,titlerule=0pt,before skip=4pt,after skip=4pt}}
+\endinput

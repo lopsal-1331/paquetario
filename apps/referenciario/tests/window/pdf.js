@@ -1,0 +1,34 @@
+await ready;
+const adding = addText('arXiv:1706.03762');
+await accept();
+await adding;
+ok('found on arXiv', ref()?.arxiv === '1706.03762');
+await api.pdfDownload({ key: sel, url: ref().pdf });
+await Reader.open(ref());
+ok('pages: ' + Reader.pages, Reader.pages === 15);
+ok('text layer', await until(() => $$('.page:first-child .textLayer span').length > 20));
+
+const spans = $$('.page:first-child .textLayer span').filter((x) => x.textContent.length > 40);
+const range = document.createRange();
+range.setStart(spans[2].firstChild, 0);
+range.setEnd(spans[4].firstChild, 20);
+getSelection().addRange(range);
+const made = Reader.highlight('#ffd84d');
+ok('highlight', made.length === 1 && made[0].rects.length >= 3 && made[0].text.length > 40);
+ok('highlight is drawn', $$('.hi').length === made[0]?.rects.length);
+
+$('#r-mark').click();
+$('#pop .txt').value = 'Key';
+$('#pop .txt').dispatchEvent(new Event('input'));
+ok('marker', $('.marker').textContent === 'Key' && !!$('#rail button'));
+const m = $('.marker'), box = m.closest('.page').getBoundingClientRect();
+m.setPointerCapture = () => {};
+const move = (type, x, y) => m.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1 }));
+move('pointerdown', box.right, box.top + 90);
+move('pointermove', box.left + 200, box.top + 4);
+move('pointerup', box.left + 200, box.top + 4);
+ok('marker moves to the top edge', $('.marker').classList.contains('top'));
+await sleep(800);
+ok('saved on disk', (await api.load()).library.refs[0].marks.length === 2);
+$('#pop').hidden = true;
+return report();

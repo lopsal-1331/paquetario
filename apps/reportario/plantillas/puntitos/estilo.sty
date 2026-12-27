@@ -1,0 +1,21 @@
+%% estilo.sty -- Reportario: Hoja de puntitos
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{estilo}[2026/12/25 Hoja de puntitos]
+\RequirePackage{lmodern}
+\RequirePackage[left=9mm,right=9mm,top=16mm,bottom=16mm,headsep=10pt,footskip=24pt,headheight=14pt]{geometry}
+\RequirePackage{titlesec,fancyhdr}
+\usetikzlibrary{patterns}
+\pgfdeclarepatternformonly{rpuntos}{\pgfpointorigin}{\pgfpoint{5mm}{5mm}}{\pgfpoint{5mm}{5mm}}{\pgfpathcircle{\pgfpoint{2.5mm}{2.5mm}}{.42pt}\pgfusepath{fill}}
+\AddToHook{shipout/background}{\put(0,-\paperheight){\begin{tikzpicture}\useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);\fill[pattern=rpuntos,pattern color=rclaro!80!rgris] (0,0) rectangle (\paperwidth,\paperheight);\end{tikzpicture}}}
+\rusalistas\rusapies\rparrafos\rdoscolumnasflexibles
+\titleformat{\section}{\color{rprincipal}\Large\bfseries}{\textcolor{rsecundario}{\thesection}}{.6em}{}
+\titleformat{\subsection}{\color{rprincipal}\large\bfseries}{\textcolor{rsecundario}{\thesubsection}}{.6em}{}
+\titleformat{\subsubsection}{\color{rprincipal}\normalsize\bfseries}{\thesubsubsection}{.6em}{}
+\titlespacing*{\section}{0pt}{1.6ex plus .4ex}{.6ex}\titlespacing*{\subsection}{0pt}{1.2ex plus .3ex}{.3ex}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{.4pt}\renewcommand{\footrulewidth}{.4pt}
+\renewcommand{\headrule}{\color{rgris!60}\hrule width\headwidth height\headrulewidth}\renewcommand{\footrule}{\color{rgris!60}\hrule width\headwidth height\footrulewidth\vspace{3pt}}
+\fancyhead[L]{\color{rgris}\rautoresnombres}\fancyhead[R]{\color{rgris}\rfecha}\fancyfoot[L]{\color{rgris}\rasignatura\rsi{\runiversidad}{, \runiversidad}}\fancyfoot[R]{\color{rgris}\thepage}
+\def\ps@rprimera{\ps@fancy}
+\renewcommand{\rcabecera}{{\centering{\LARGE\bfseries\color{rprincipal}\rtitulo\par}\rsi{\rsubtitulo}{\vspace{3pt}{\large\color{rgris}\rsubtitulo\par}}}\vspace{12pt}}
+\tcbset{rcaja/.style={enhanced,breakable,colback=white,colframe=rtono,boxrule=.7pt,arc=2pt,left=7pt,right=7pt,top=5pt,bottom=5pt,fonttitle=\bfseries\small,coltitle=rtono,colbacktitle=white,titlerule=0pt,toptitle=3pt,bottomtitle=-2pt,before skip=8pt,after skip=8pt}}
+\endinput

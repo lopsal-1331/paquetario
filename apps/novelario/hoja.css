@@ -1,0 +1,392 @@
+/* =========================================================
+   Novelario — la página del libro, los capítulos y las tapas
+   ========================================================= */
+.hoja {
+  --fuerte: color-mix(in oklab, var(--acento) 45%, var(--tinta));
+  position: relative; flex: none; overflow: hidden;
+  background-color: var(--papel); color: var(--tinta);
+  font-family: var(--letra), "EB Garamond", Georgia, serif;
+  font-size: var(--fs); line-height: var(--g);
+  -webkit-font-smoothing: antialiased; font-kerning: normal; font-variant-ligatures: common-ligatures;
+  font-variant-emoji: text;
+}
+/* el pliegue del lomo: sombra suave en el lado de la encuadernación */
+.hoja::before { content: ""; position: absolute; top: 0; bottom: 0; width: 38px; pointer-events: none; z-index: 3; }
+.hoja.lado-der::before { left: 0;  background: linear-gradient(to right, rgba(0,0,0,.13), rgba(0,0,0,.03) 45%, transparent); }
+.hoja.lado-izq::before { right: 0; background: linear-gradient(to left,  rgba(0,0,0,.13), rgba(0,0,0,.03) 45%, transparent); }
+.hoja.oscuro::before { opacity: .6; }
+
+/* ---------- Texto corrido en columnas: cada columna es una página ---------- */
+.hoja .area { position: absolute; overflow: hidden; }
+.corrido { position: relative; overflow-wrap: break-word; }
+.corrido.cols { position: absolute; column-fill: auto; orphans: 2; widows: 2; }
+.hoja.justificado .corrido p { text-align: justify; text-align-last: auto; hyphens: manual; }
+.corrido p { margin: 0; text-indent: var(--sangria); }
+.corrido p.primero { text-indent: 0; }
+/* un poco de aire entre párrafos; una tanda de diálogos seguidos va junta, como un solo párrafo */
+.corrido p + p { margin-top: var(--esp-par, 0); }
+.corrido p.dialogo + p.dialogo { margin-top: 0; }
+/* diálogo con sangría francesa: todo tabulado y solo la raya más a la izquierda (como las listas de guiones de Word) */
+.corrido p.dialogo { padding-left: calc(var(--sangria) + 1em); text-indent: -1em; }
+.raya-dl { display: inline-block; width: 1em; text-indent: 0; }
+/* letra capital: dos renglones, en el color de los títulos */
+.corrido p.capitular::first-letter { initial-letter: 2; -webkit-initial-letter: 2; color: var(--titulos); font-weight: 500; margin-right: .09em; font-style: normal; }
+/* la capital ocupa dos líneas: si el párrafo tiene una sola, el siguiente no se mete debajo */
+.corrido p.capitular { display: flow-root; min-height: calc(var(--g) * 2); }
+
+/* título del capítulo: «Capítulo 1» en versalitas y el título en cursiva grande, bajados como en tu plantilla */
+.cap-cab { text-align: center; padding-top: calc(var(--g) * 3); break-inside: avoid; break-after: avoid; }
+.cap-cab .cap-num { font-family: var(--letra-tit), var(--letra), serif; font-variant: small-caps; letter-spacing: .14em; font-size: 1.08em; color: color-mix(in srgb, var(--titulos) 80%, var(--papel)); line-height: var(--g); }
+.cap-cab h1 { margin: calc(var(--g) * .5) 0 0; font-family: var(--letra-tit), var(--letra), serif; font-style: italic; font-weight: 400; font-size: 2.05em; line-height: 1.2; color: var(--titulos); text-wrap: balance; hyphens: manual; }
+.cap-cab .cap-sub { margin-top: calc(var(--g) * .4); font-style: italic; font-size: .95em; line-height: 1.35; color: color-mix(in srgb, var(--tinta) 75%, var(--papel)); text-wrap: balance; }
+.cap-cab .cap-orn { width: 2.6em; height: 1px; margin: calc(var(--g) * .9) auto calc(var(--g) * 1.6); background: var(--acento); box-shadow: 0 0 0 .5px var(--acento); }
+.corrido h2, .corrido h3 { margin: 0; font-family: var(--letra-tit), var(--letra), serif; font-weight: 600; color: var(--titulos); text-align: center; line-height: var(--g); break-after: avoid; }
+.corrido h2 { font-size: 1.12em; padding: calc(var(--g) * .5) 0; }
+.corrido h3 { font-size: 1em; font-style: italic; font-weight: 400; padding-top: calc(var(--g) * .5); }
+
+/* cambio de escena */
+.escena { text-align: center; height: calc(var(--g) * 2); line-height: calc(var(--g) * 2); color: var(--fuerte); letter-spacing: .3em; text-indent: .3em; break-after: avoid; }
+.salto { break-before: column; height: 0; }
+.ancla { height: 0; }
+
+/* carta o nota insertada (> …), epígrafe, centrado y poema */
+.carta { margin: calc(var(--g) * .5) 0; padding: 0 1.6em; font-style: italic; font-size: .95em; }
+.carta p { text-indent: 0 !important; margin: 0; }
+.carta p + p { text-indent: var(--sangria) !important; }
+.carta i { font-style: normal; }
+.epigrafe { margin: 0 0 calc(var(--g) * 1) 28%; text-align: right; font-size: .92em; }
+.epigrafe .ep-txt { font-style: italic; text-indent: 0 !important; text-align: right !important; }
+.epigrafe .ep-autor { font-variant: small-caps; letter-spacing: .06em; }
+.epigrafe .ep-autor::before { content: "— "; }
+.centro, .poema { margin: calc(var(--g) * .5) 0; text-align: center; }
+.centro p, .poema p { text-indent: 0 !important; text-align: center !important; }
+.poema { text-align: left; padding-left: 18%; font-style: italic; }
+.poema p { text-align: left !important; }
+.ct-tit { font-variant: small-caps; letter-spacing: .08em; text-align: center; }
+
+/* cabecera (autor a la izquierda, capítulo a la derecha) y número de página */
+.cabecera, .folio { position: absolute; text-align: center; font-size: .8em; line-height: 1; color: color-mix(in srgb, var(--tinta) 65%, var(--papel)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cabecera { font-variant: small-caps; letter-spacing: .12em; }
+.folio { font-variant-numeric: oldstyle-nums; }
+
+/* páginas de antes del texto */
+.portadilla { position: absolute; display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--titulos); }
+.pt-titulo { margin-top: 22%; font-family: var(--letra-tit), var(--letra), serif; font-size: 2.3em; line-height: 1.15; font-variant: small-caps; letter-spacing: .04em; text-wrap: balance; }
+.pt-sub { margin-top: .9em; font-style: italic; font-size: 1.1em; color: var(--tinta); }
+.pt-orn { width: 3em; height: 1px; background: var(--acento); margin: 1.6em 0; }
+.pt-autor { margin-top: auto; margin-bottom: 8%; font-size: 1.25em; color: var(--tinta); font-variant: small-caps; letter-spacing: .08em; }
+.creditos { position: absolute; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; font-size: .8em; line-height: 1.6; color: color-mix(in srgb, var(--tinta) 80%, var(--papel)); }
+.creditos p { margin: 0; }
+.dedicatoria { position: absolute; text-align: right; font-style: italic; font-size: 1.02em; line-height: 1.5; }
+.exlibris { position: absolute; left: 16%; right: 16%; top: 18%; padding: 14px 12px; background: #fbf8f1; color: #2b2a30; border-radius: 4px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.3); font-family: var(--letra-tit), var(--letra), serif; }
+.exlibris small { display: block; font-variant: small-caps; letter-spacing: .12em; opacity: .6; }
+.exlibris b { display: block; font-weight: 400; font-style: italic; font-size: 1.5em; line-height: 1.2; margin-top: 4px; }
+
+/* texto de apuntes que también se puede usar */
+.corrido mark, .hoja mark { color: inherit; padding: 0 .12em; background: var(--img-marca) 0 0 / 100% 100% no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.hoja.oscuro mark { color: #26252b; }
+.hoja b { font-weight: 700; }
+.hoja s { opacity: .6; }
+.hoja code { font-family: var(--fc-linea), "Victor Mono", monospace; font-weight: 500; font-size: calc(.8em * var(--xc-linea, 1)); padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, var(--acento) 22%, transparent); }
+.hoja .flecha { color: var(--fuerte); font-weight: 700; }
+.vineta { display: flex; align-items: baseline; text-indent: 0; }
+.vineta .bola { flex: none; width: 1.4em; color: var(--fuerte); line-height: 0; }
+.vineta.numerada .bola, .vineta.flechita .bola { width: 1.8em; }
+.vineta > span:last-child { min-width: 0; }
+.tarea { display: flex; align-items: flex-start; cursor: pointer; }
+.tarea .caja { flex: none; width: .78em; height: .78em; margin: calc((var(--g) - .78em) / 2) .5em 0 0; border: 1.5px solid var(--tinta); border-radius: 2px; position: relative; }
+.tarea.hecha .caja::after { content: "✓"; position: absolute; left: .05em; top: -.35em; font-weight: 700; color: var(--fuerte); line-height: 1; }
+.tarea.hecha > span:last-child { text-decoration: line-through; opacity: .55; }
+.importante { padding: calc(var(--g) * .5); margin: calc(var(--g) * .5) 0; outline: 1.5px dashed var(--fuerte); outline-offset: -5px; border-radius: 6px; }
+.importante p { text-indent: 0 !important; }
+/* fotos e ilustraciones: enteras, centradas, sin partirse entre páginas */
+.foto { margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; break-inside: avoid; cursor: pointer; }
+.foto img { display: block; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.foto figcaption { font-size: .82em; line-height: var(--g); font-style: italic; text-align: center; }
+.bloque { break-inside: avoid; }
+.bloque p, .b-cuerpo p { text-indent: 0; }
+
+/* ---------- Tapas (estantería, portada y PDF) ---------- */
+.tapa {
+  --t: var(--tapa, #7a2e2e);
+  position: relative; border-radius: 2px 6px 6px 2px; overflow: hidden; flex: none;
+  background-color: var(--t); background-size: cover; background-position: center;
+  box-shadow: inset 7px 0 6px -5px rgba(0,0,0,.45), inset 9px 0 0 -7px rgba(255,255,255,.12), 0 8px 16px rgba(0,0,0,.32), 0 1px 2px rgba(0,0,0,.3);
+  color: #f5efe2;
+}
+.tapa.clara { color: #2a2622; }
+.tapa.d-marco::after { content: ""; position: absolute; inset: 7%; border: 1.5px solid color-mix(in srgb, var(--acento) 85%, transparent); box-shadow: inset 0 0 0 3px var(--t), inset 0 0 0 4px color-mix(in srgb, var(--acento) 60%, transparent); pointer-events: none; }
+.tapa.d-bandas { background-image: linear-gradient(transparent 12%, color-mix(in srgb, var(--acento) 70%, transparent) 12% 14%, transparent 14% 86%, color-mix(in srgb, var(--acento) 70%, transparent) 86% 88%, transparent 88%); }
+.tapa.d-lunares { background-image: radial-gradient(circle, rgba(255,255,255,.22) 0 2.5px, transparent 3px); background-size: 18px 18px; }
+.tapa.d-rayas { background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.13) 0 6px, transparent 6px 16px); }
+.tapa.d-ondas { background-image: radial-gradient(circle at 50% 120%, transparent 9px, rgba(255,255,255,.16) 9px 11px, transparent 11px); background-size: 24px 14px; }
+.tapa .tapa-txt { position: absolute; inset: 12% 13% 10%; display: flex; flex-direction: column; align-items: center; text-align: center; font-family: var(--letra-tit), "EB Garamond", serif; z-index: 1; }
+.tapa .tapa-titulo { display: block; width: 100%; margin-top: 14%; font-weight: 500; line-height: 1.08; overflow-wrap: normal; text-wrap: balance; font-variant: small-caps; letter-spacing: .02em; }
+.tapa .tapa-titulo.partir { overflow-wrap: anywhere; }
+.tapa .tapa-sub { display: block; margin-top: .6em; font-size: .85em; opacity: .85; }
+.tapa .tapa-autor { margin-top: auto; font-size: .95em; letter-spacing: .1em; font-variant: small-caps; opacity: .92; }
+.tapa.d-bandas .tapa-txt { inset: 17% 13% 16%; }
+.tapa.con-foto .tapa-txt { inset: 0; padding: 10% 9%; background: linear-gradient(rgba(0,0,0,.45), transparent 38%, transparent 70%, rgba(0,0,0,.5)); color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+
+/* ---------- Fórmulas, tablas, código ---------- */
+.hoja .mate .katex { font-size: calc(1em * var(--fx, 1)); }
+.formula { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.formula .katex-display { margin: 0; }
+.formula .katex { font-size: calc(var(--fs) * .95 * var(--fx, 1)); }
+.tabla { overflow: hidden; display: flex; align-items: center; }
+.tabla table { border-collapse: collapse; font-size: calc(.92em * var(--xt, 1) * var(--xt-auto, 1)); line-height: max(calc(var(--g) - 2px), 1.15em); margin: 1px 0; }
+.tabla th, .tabla td { padding: 0 8px; border: 1.5px solid color-mix(in srgb, var(--tinta) 40%, transparent); vertical-align: middle; }
+.tabla th { background: color-mix(in srgb, var(--acento) 55%, transparent); color: var(--titulos, var(--tinta)); }
+.hoja.oscuro .tabla th { color: #26252b; }
+.codigo {
+  margin: 0; padding: 0 10px; border-radius: 6px; white-space: pre-wrap; overflow: hidden; text-align: left;
+  font-family: var(--fc-bloque), "Victor Mono", monospace; font-weight: 500; font-size: calc(var(--fs) * .64 * var(--xc-bloque, 1));
+  line-height: max(var(--g), 1.3em); color: var(--c-fg, var(--tinta));
+}
+/* estilos de bloque de código, todos con los colores de la libreta */
+.cod-libreta .codigo { background: color-mix(in srgb, var(--acento) 16%, transparent); box-shadow: inset 3px 0 0 var(--acento); border-radius: 2px 6px 6px 2px; }
+.cod-sin-fondo .codigo { background: none; box-shadow: inset 2px 0 0 color-mix(in srgb, var(--tinta) 35%, transparent); border-radius: 0; }
+.cod-recuadro .codigo { background: none; outline: 1.5px dashed color-mix(in srgb, var(--tinta) 45%, transparent); outline-offset: -1.5px; }
+.cod-invertido .codigo { background: var(--c-bg); }
+.codigo .c-kw { color: var(--c-kw); font-weight: 700; }
+.codigo .c-str { color: var(--c-str); }
+.codigo .c-num { color: var(--c-num); }
+.codigo .c-com { color: var(--c-com); font-style: italic; }
+.codigo .c-fn { color: var(--c-fn); }
+.codigo .c-dec { color: var(--c-dec); }
+
+/* ---------- Bloques: ejercicio, ejemplo, solución, definición, teorema ---------- */
+/* el título de un bloque ocupa justo un renglón y el cuerpo empieza en el siguiente: así todo cae en las líneas */
+.bloque { border-radius: 8px; padding: 0 calc(var(--g) * .5) 0; overflow: hidden; }   /* sin relleno abajo: el bloque acaba en su último renglón */
+.bloque .b-tit { display: flex; align-items: baseline; gap: 8px; height: var(--g); line-height: var(--g); margin: 0; white-space: nowrap; overflow: hidden; }
+.bloque .b-etq { font-weight: 700; color: var(--titulos, var(--tinta)); padding: 0 8px; border-radius: 20px; line-height: var(--g); }
+.bloque .b-tit > * { line-height: var(--g); }
+.bloque .b-nombre { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.bloque .b-cuerpo > * { margin: 0; min-height: var(--g); }
+.b-ejercicio { box-shadow: inset 0 0 0 1.7px var(--fuerte); }
+.b-ejercicio .b-etq { background: var(--acento); color: #26252b; }
+.b-ejemplo { background: color-mix(in srgb, var(--acento) 16%, transparent); box-shadow: inset 4px 0 0 var(--acento); border-radius: 2px 8px 8px 2px; }
+.b-ejemplo .b-etq { color: var(--fuerte); font-style: italic; padding-left: 4px; }
+.b-solucion { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--fuerte) 70%, transparent); outline: 1.5px dashed var(--fuerte); outline-offset: -1.5px; }
+.b-solucion .b-etq { color: var(--fuerte); padding-left: 2px; }
+.b-definicion { background: color-mix(in srgb, var(--titulos, var(--tinta)) 7%, transparent); box-shadow: inset 0 2.5px 0 var(--titulos, var(--tinta)); border-radius: 0 0 8px 8px; }
+.b-definicion .b-etq { padding-left: 0; }
+.b-teorema { background: color-mix(in srgb, var(--acento) 22%, transparent); box-shadow: inset 0 0 0 1.7px color-mix(in srgb, var(--acento) 85%, var(--tinta)); }
+.b-teorema .b-etq { padding-left: 0; }
+.hoja.oscuro .b-ejercicio .b-etq { color: #26252b; }
+
+/* ---------- Texto justificado (por defecto; se quita en ⚙ Libreta) ---------- */
+.hoja.justificado .tabla th, .hoja.justificado .tabla td { text-align: left; }
+.hoja.justificado .codigo, .hoja.justificado .b-tit { text-align: left; }
+/* las celdas no cortan palabras por la mitad («Esta|do»): las columnas se reparten según el texto */
+.tabla { flex-direction: column; align-items: stretch; justify-content: center; }
+.tabla table { width: 100%; }
+.tabla th, .tabla td { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+
+/* ---------- Mini mapas mentales y árboles ---------- */
+.mm { --linea: color-mix(in srgb, var(--rama, var(--tinta)) 70%, transparent); overflow: hidden; text-align: left; }
+.mm ul { list-style: none; margin: 0; padding: 0; }
+.mm .nodo { display: inline-block; border-radius: 10px; padding: 0 .45em; line-height: 1.25; }
+.mm .n0 { background: var(--acento); color: var(--titulos, var(--tinta)); font-weight: 700; box-shadow: 0 1px 0 rgba(0,0,0,.08); }
+.mm .n1 { box-shadow: inset 0 0 0 1.6px var(--rama); color: var(--rama); font-weight: 700; }
+.mm .n2 { background: color-mix(in srgb, var(--rama) 14%, transparent); }
+.mm .n3 { padding: 0 .2em; }
+.hoja.oscuro .mm .n0 { color: #26252b; }
+/* árbol vertical (como ├─ └─, pero dibujado) */
+.arbol { font-size: calc(.92em * var(--xm, 1)); padding: calc(var(--g) * .2) 0; }
+.arbol ul ul { padding-left: 1.15em; }
+.arbol li { position: relative; padding: 2px 0 2px 1.05em; }
+.arbol > ul > li { padding-left: 0; }
+.arbol ul ul > li::before { content: ""; position: absolute; left: 0; top: 0; width: .85em; height: calc(2px + .65em); border-left: 1.6px solid var(--linea); border-bottom: 1.6px solid var(--linea); border-bottom-left-radius: 9px; }
+.arbol ul ul > li:not(:last-child)::after { content: ""; position: absolute; left: 0; top: calc(2px + .65em); bottom: 0; border-left: 1.6px solid var(--linea); }
+/* mapa mental horizontal: raíz a la izquierda, ramas a la derecha */
+.mapa { font-size: calc(.8em * var(--xm, 1)); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(var(--g) * .25) 0; }
+.mapa .mm-raiz { display: flex; align-items: center; }
+.mapa .nodo { max-width: 9.5em; text-align: center; }
+.mapa ul { display: flex; flex-direction: column; justify-content: center; position: relative; padding-left: 16px; }
+.mapa ul::before { content: ""; position: absolute; left: 0; top: 50%; width: 16px; border-top: 1.6px solid var(--linea); }
+.mapa li { display: flex; align-items: center; position: relative; padding: 3px 0 3px 16px; }
+.mapa li::before { content: ""; position: absolute; left: 0; top: 50%; width: 16px; border-top: 1.6px solid var(--linea); }
+.mapa li::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1.6px solid var(--linea); }
+.mapa li:first-child::after { top: 50%; border-top-left-radius: 8px; }
+.mapa li:last-child::after { bottom: 50%; }
+.mapa li:only-child::after { display: none; }
+.mapa .mm-raiz > ul::before { border-color: color-mix(in srgb, var(--tinta) 55%, transparent); }
+
+/* ---------- Pros, contras, limitaciones (verde, rojo y ámbar suavizados con la tinta de la libreta) ---------- */
+.b-pros { --bc: color-mix(in oklab, #2f9e5b 78%, var(--tinta)); }
+.b-contras { --bc: color-mix(in oklab, #d1453b 78%, var(--tinta)); }
+.b-limitaciones { --bc: color-mix(in oklab, #d68a12 80%, var(--tinta)); }
+.b-pros, .b-contras, .b-limitaciones { background: color-mix(in srgb, var(--bc) 10%, transparent); box-shadow: inset 4px 0 0 var(--bc); border-radius: 2px 8px 8px 2px; }
+.b-pros .b-etq, .b-contras .b-etq, .b-limitaciones .b-etq { color: var(--bc); padding-left: 2px; }
+.b-limitaciones { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--bc) 10%, transparent) 0 10px, color-mix(in srgb, var(--bc) 5%, transparent) 10px 20px); }
+/* viñetas: + en pros, − en contras, ! en limitaciones */
+.b-pros .vineta:not(.numerada):not(.flechita) .bola, .b-contras .vineta:not(.numerada):not(.flechita) .bola, .b-limitaciones .vineta:not(.numerada):not(.flechita) .bola { font-size: 0; }
+.b-pros .vineta:not(.numerada):not(.flechita) .bola::before { content: "+"; font-size: var(--fs); color: var(--bc); }
+.b-contras .vineta:not(.numerada):not(.flechita) .bola::before { content: "−"; font-size: var(--fs); color: var(--bc); }
+.b-limitaciones .vineta:not(.numerada):not(.flechita) .bola::before { content: "!"; font-size: var(--fs); color: var(--bc); }
+
+/* ---------- Diagramas de flujo: cajas iguales, centradas, con flechas ---------- */
+.flujo { --fl: color-mix(in srgb, var(--tinta) 65%, transparent); --fh: 14px; font-size: calc(.82em * var(--xm, 1)); display: flex; flex-direction: column; align-items: center; padding: calc(var(--g) * .25) 0; overflow: hidden; }
+.fl-tit { font-weight: 700; color: var(--titulos, var(--tinta)); margin-bottom: 4px; text-align: center; }
+.fl-seq, .fl-paso, .fl-rama { display: flex; align-items: center; }
+.fl-caja {
+  width: 8.5em; min-width: 4em; min-height: 2.4em; flex: none; display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 3px 6px; line-height: 1.2; border-radius: 8px; box-sizing: border-box;
+  background: color-mix(in srgb, var(--acento) 22%, var(--papel)); box-shadow: inset 0 0 0 1.6px var(--fuerte);
+}
+/* circular: cajas en un anillo, flechas curvas en sentido horario (anilloFlujo las coloca) */
+.fc-anillo { position: relative; flex: none; }
+.flujoc .fl-caja { position: absolute; }
+.fc-flechas { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.fc-arco { fill: none; stroke: var(--fl); stroke-width: 1.6; }
+.fc-punta { fill: var(--fl); }
+.fc-centro { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; text-align: center; font-weight: 700; color: var(--titulos, var(--tinta)); line-height: 1.2; }
+/* vertical: de arriba abajo */
+.flujov .fl-seq, .flujov .fl-paso, .flujov .fl-rama { flex-direction: column; }
+.flujov .fl-flecha { position: relative; width: 0; height: 18px; border-left: 1.6px solid var(--fl); flex: none; }
+.flujov .fl-flecha::after { content: ""; position: absolute; left: -5px; bottom: -1px; border: 4.5px solid transparent; border-top: 6px solid var(--fl); border-bottom: 0; }
+.flujov .fl-linea { width: 0; height: 9px; border-left: 1.6px solid var(--fl); flex: none; }
+.flujov .fl-ramas { display: flex; align-items: flex-start; }
+.flujov .fl-rama { position: relative; padding: var(--fh) 5px 0; }
+.flujov .fl-rama::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: 1.6px solid var(--fl); }
+.flujov .fl-rama:first-child::before { left: 50%; }
+.flujov .fl-rama:last-child::before { right: 50%; }
+.flujov .fl-rama::after { content: ""; position: absolute; top: 0; left: 50%; height: calc(var(--fh) - 1px); border-left: 1.6px solid var(--fl); }
+/* horizontal: de izquierda a derecha */
+.flujoh .fl-seq, .flujoh .fl-paso, .flujoh .fl-rama { flex-direction: row; }
+.flujoh .fl-flecha { position: relative; height: 0; width: 18px; border-top: 1.6px solid var(--fl); flex: none; }
+.flujoh .fl-flecha::after { content: ""; position: absolute; right: -1px; top: -5.5px; border: 4.5px solid transparent; border-left: 6px solid var(--fl); border-right: 0; }
+.flujoh .fl-linea { height: 0; width: 9px; border-top: 1.6px solid var(--fl); flex: none; }
+.flujoh .fl-ramas { display: flex; flex-direction: column; align-items: flex-start; }
+.flujoh .fl-rama { position: relative; padding: 4px 0 4px var(--fh); }
+.flujoh .fl-rama::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1.6px solid var(--fl); }
+.flujoh .fl-rama:first-child::before { top: 50%; }
+.flujoh .fl-rama:last-child::before { bottom: 50%; }
+.flujoh .fl-rama::after { content: ""; position: absolute; left: 0; top: 50%; width: calc(var(--fh) - 1px); border-top: 1.6px solid var(--fl); }
+.flujo .fl-rama:only-child::before { display: none; }
+
+/* las ramas se juntan antes del paso siguiente */
+.flujov .fl-ramas.une { align-items: stretch; }
+.flujov .fl-ramas.une > .fl-rama { padding-bottom: var(--fh); }
+.flujov .fl-baja { flex: 1; width: 0; min-height: 0; border-left: 1.6px solid var(--fl); }
+.flujov .fl-cierre { position: absolute; left: 0; right: 0; bottom: 0; height: var(--fh); border-bottom: 1.6px solid var(--fl); }
+.flujov .fl-cierre::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1.6px solid var(--fl); }
+.flujov .fl-rama:first-child > .fl-cierre { left: 50%; }
+.flujov .fl-rama:first-child > .fl-cierre::before { left: 0; }
+.flujov .fl-rama:last-child > .fl-cierre { right: 50%; }
+.flujov .fl-rama:last-child > .fl-cierre::before { left: auto; right: -1.6px; }
+.flujoh .fl-ramas.une { align-items: stretch; }
+.flujoh .fl-ramas.une > .fl-rama { padding-right: var(--fh); }
+.flujoh .fl-baja { flex: 1; height: 0; min-width: 0; border-top: 1.6px solid var(--fl); }
+.flujoh .fl-cierre { position: absolute; top: 0; bottom: 0; right: 0; width: var(--fh); border-right: 1.6px solid var(--fl); }
+.flujoh .fl-cierre::before { content: ""; position: absolute; top: 50%; left: 0; right: 0; border-top: 1.6px solid var(--fl); }
+.flujoh .fl-rama:first-child > .fl-cierre { top: 50%; }
+.flujoh .fl-rama:first-child > .fl-cierre::before { top: 0; }
+.flujoh .fl-rama:last-child > .fl-cierre { bottom: 50%; }
+.flujoh .fl-rama:last-child > .fl-cierre::before { top: auto; bottom: -1.6px; }
+
+/* $$…$$ en mitad de una frase: fórmula grande en su propia línea, centrada */
+.hoja .mate.grande { display: block; text-align: center; margin: 2px 0; }
+.hoja .mate.grande .katex-display { margin: 0; }
+
+/* :::concepto — ficha con pestaña de color (títulos de la libreta) y fondo del subrayador */
+.b-concepto { background: color-mix(in srgb, var(--acento) 14%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--titulos, var(--tinta)) 45%, transparent); border-radius: 10px; }
+.b-concepto .b-etq { display: inline-block; padding: 0 .5em; margin-left: -2px; border-radius: 6px; background: var(--titulos, var(--tinta)); color: var(--papel); line-height: var(--g); }
+/* más aire dentro del concepto: a los lados, medio renglón abajo, y la etiqueta sin tocar el borde de arriba */
+.hoja .b-concepto { padding: 0 calc(var(--g) * .9) calc(var(--g) * .5); }
+.hoja .b-concepto .b-tit { padding-left: 0; margin-left: calc(var(--g) * -.4); }
+.hoja .b-concepto .b-etq { line-height: calc(var(--g) * .8); margin-top: calc(var(--g) * .1); }
+
+/* :::quote Autor — cita con comillas grandes */
+.b-quote { position: relative; padding-left: calc(var(--g) * 1.6) !important; padding-right: calc(var(--g) * .6) !important; background: color-mix(in srgb, var(--acento) 10%, transparent); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--titulos, var(--tinta)) 55%, transparent); border-radius: 2px 10px 10px 2px; }
+.b-quote .b-cuerpo { font-style: italic; color: color-mix(in srgb, var(--tinta) 88%, var(--titulos, var(--tinta))); }
+.b-quote .q-comillas { position: absolute; left: calc(var(--g) * .25); top: calc(var(--g) * -.15); font: 700 calc(var(--fs) * 2.6)/1 Georgia, "DejaVu Serif", serif; color: color-mix(in srgb, var(--titulos, var(--tinta)) 70%, transparent); pointer-events: none; }
+.b-quote .q-autor { text-align: right; font-size: .9em; color: var(--titulos, var(--tinta)); line-height: var(--g); }
+
+/* símbolos ★ ■ ▲ ✓ … siempre como texto negro (con la tinta), nunca como emoji de colores */
+.hoja { font-variant-emoji: text; }
+
+/* :::resumen — recuadro de doble línea, con la etiqueta centrada en el borde de arriba */
+.b-resumen { position: relative; background: color-mix(in srgb, var(--titulos, var(--tinta)) 5%, transparent); border-radius: 8px;
+  /* doble línea dibujada por dentro (sin borde, que desplazaría los renglones) */
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--titulos, var(--tinta)) 70%, transparent), inset 0 0 0 3.5px var(--papel), inset 0 0 0 5px color-mix(in srgb, var(--titulos, var(--tinta)) 70%, transparent); }
+.b-resumen .b-tit { justify-content: center; text-align: center; }
+.b-resumen .b-etq { color: var(--titulos, var(--tinta)); letter-spacing: .06em; text-transform: uppercase; font-size: .85em; }
+.b-resumen .b-cuerpo { padding-top: 0; }
+/* aire dentro de la doble línea: a los lados y medio renglón abajo (snap redondea a renglones enteros);
+   el título, algo más pequeño y bajado, para que no roce la línea de arriba */
+.hoja .b-resumen { padding: 0 calc(var(--g) * .9) calc(var(--g) * .5); }
+.hoja .b-resumen .b-tit { font-size: .85em; padding-top: calc(var(--g) * .12); box-sizing: border-box; overflow: visible; }
+.hoja .b-resumen .b-nombre { overflow: visible; }   /* sin recortar las letras altas (la l de «esencial») */
+.hoja .b-resumen .b-etq { font-size: 1em; padding: 0; }
+
+/* :::hip (hipótesis) y :::sup (supuesto): etiqueta con letra en un círculo; hip con raya continua, sup con raya discontinua */
+.b-hip, .b-sup { --bc: var(--titulos, var(--tinta)); border-radius: 2px 8px 8px 2px; }
+.b-hip { background: color-mix(in srgb, var(--acento) 12%, transparent); box-shadow: inset 3px 0 0 var(--bc); }
+.b-sup { background: repeating-linear-gradient(to bottom, var(--bc) 0 6px, transparent 6px 10px) left / 2.5px 100% no-repeat, color-mix(in srgb, var(--bc) 5%, transparent); }
+.b-hip .b-etq, .b-sup .b-etq { color: var(--bc); }
+.b-sup .b-cuerpo { font-style: italic; }
+
+/* foto al lado: flota y el texto la rodea (y sigue por debajo cuando la foto termina) */
+.lado-flot { display: flow-root; }
+.lado-flot > .col-fotos { width: var(--cw); display: flex; flex-direction: column; }
+.lado-flot.derecha > .col-fotos { float: right; margin: 0 0 0 var(--g); }
+.lado-flot.izquierda > .col-fotos { float: left; margin: 0 var(--g) 0 0; }
+/* lo que no es texto corrido (tablas, bloques, código, mapas…) se pone al lado de la foto sin meterse debajo */
+.lado-flot > .tabla, .lado-flot > .bloque, .lado-flot > .codigo, .lado-flot > .formula, .lado-flot > .mm, .lado-flot > .importante { display: flow-root; }
+.tras-texto { margin-top: var(--g); }
+
+/* foto en su sitio del texto: centrada, con medio renglón de aire arriba y abajo (en total, un renglón) */
+.foto-linea { display: flex; justify-content: center; padding: calc(var(--g) * .5) 0; }
+
+/* :::conclusion — cierre: raya gruesa abajo, fondo que se intensifica hacia el final y etiqueta ∴ */
+.b-conclusion { --bc: var(--titulos, var(--tinta)); border-radius: 8px 8px 2px 2px;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--acento) 26%, transparent));
+  box-shadow: inset 0 -3px 0 var(--bc), inset 0 0 0 1px color-mix(in srgb, var(--bc) 18%, transparent); }
+.b-conclusion .b-etq { color: var(--bc); padding-left: 0; }
+.b-conclusion .b-cuerpo { font-weight: 600; }
+
+/* :::q Pregunta — pregunta numerada (P1) y su respuesta (R) debajo */
+.b-q { padding: 0 calc(var(--g) * .5) 0 calc(var(--g) * .3); background: color-mix(in srgb, var(--acento) 8%, transparent); }
+.b-q .q-preg { display: flex; align-items: flex-start; gap: 8px; font-weight: 700; color: var(--titulos, var(--tinta)); line-height: var(--g); }
+.b-q .q-resp { display: flex; align-items: flex-start; gap: 8px; }
+.b-q .q-resp .b-cuerpo { flex: 1; min-width: 0; }
+.b-q .q-n { flex: none; min-width: calc(var(--g) * 1.5); text-align: center; font-weight: 700; line-height: var(--g); border-radius: 6px; font-size: .85em;
+  background: var(--titulos, var(--tinta)); color: var(--papel); }
+.b-q .q-n.r { background: none; color: var(--fuerte); box-shadow: inset 0 0 0 1.5px var(--fuerte); }
+
+
+/* ---------- PDF del libro ---------- */
+.hoja.imp::before { display: none; }
+.tapa-imp { display: flex; }
+.tapa-imp > .tapa { border-radius: 0; box-shadow: none; }
+
+/* ---------- Manuscrito (A4, Times 12, doble espacio): lo que piden concursos y editoriales ---------- */
+.manuscrito { font: 12pt/2 "Times New Roman", "Liberation Serif", "Tinos", serif; color: #000; background: #fff; }
+.manuscrito section { break-before: page; }
+.manuscrito section:first-child { break-before: auto; }
+.manuscrito .ms-portada { height: 240mm; display: flex; flex-direction: column; }
+.manuscrito .ms-dato { line-height: 1.5; }
+.manuscrito .ms-titulo { margin-top: 70mm; text-align: center; font-size: 16pt; font-weight: bold; text-transform: uppercase; }
+.manuscrito .ms-sub { text-align: center; font-style: italic; }
+.manuscrito .ms-autor { text-align: center; margin-top: 12pt; }
+.manuscrito p { margin: 0; text-indent: 1.25cm; text-align: left; orphans: 2; widows: 2; }
+.manuscrito p.primero { text-indent: 0; }
+.manuscrito p.dialogo { padding-left: 1.9cm; text-indent: -0.65cm; }
+.manuscrito .raya-dl { width: 0.65cm; }
+.manuscrito .cap-cab { text-align: center; padding-top: 50mm; margin-bottom: 24pt; }
+.manuscrito .cap-cab .cap-num { font-variant: normal; letter-spacing: 0; text-transform: uppercase; color: #000; font-size: 12pt; }
+.manuscrito .cap-cab h1 { font: bold 12pt/2 inherit; margin: 0; color: #000; font-family: inherit; }
+.manuscrito .cap-cab .cap-sub { font-style: italic; color: #000; font-size: 12pt; }
+.manuscrito .cap-orn { display: none; }
+.manuscrito .escena { text-align: center; }
+.manuscrito .escena::before { content: "#"; }
+.manuscrito .escena { font-size: 0; height: auto; }
+.manuscrito .escena::before { font-size: 12pt; }
+.manuscrito .carta, .manuscrito .epigrafe, .manuscrito .centro, .manuscrito .poema { margin: 0 1.25cm; font-style: italic; }
+.manuscrito .epigrafe { text-align: right; margin-left: 40%; }
+.manuscrito .salto { break-before: page; }
+.manuscrito h2, .manuscrito h3 { font: bold 12pt/2 inherit; text-align: center; margin: 0; }
+.manuscrito .foto img { max-width: 100%; height: auto !important; width: auto !important; max-height: 120mm; }
+.manuscrito mark { background: none; }

@@ -1,0 +1,14 @@
+{
+  "name": "diapositario",
+  "productName": "Diapositario",
+  "version": "1.0.0",
+  "description": "Diapositivas escritas en texto, con diseño automático, estilos, paletas y modo presentación",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron43 ."
+  },
+  "license": "MIT",
+  "dependencies": {
+    "katex": "^0.16.47"
+  }
+}

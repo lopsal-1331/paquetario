@@ -1,0 +1,13 @@
+{
+  "name": "reportario",
+  "productName": "Reportario",
+  "version": "1.0.0",
+  "description": "Reportes del máster en texto sencillo, compilados con LaTeX de verdad",
+  "main": "main.js",
+  "scripts": { "start": "electron43 ." },
+  "license": "MIT",
+  "dependencies": {
+    "katex": "^0.16.47",
+    "pdfjs-dist": "^5.4.0"
+  }
+}

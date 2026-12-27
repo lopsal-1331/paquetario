@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' file: data:; img-src 'self' data: file: https: blob:">
+  <title>Diapositario</title>
+  <link rel="stylesheet" href="node_modules/katex/dist/katex.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="slides.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand"><span class="logo">◧</span> Diapositario</div>
+    <div class="filename" id="filename">sin abrir</div>
+    <div class="group">
+      <button id="theme-btn" class="ghost" title="Modo claro / oscuro (Ctrl+Shift+L)">☾</button>
+      <button id="btn-pdf" title="Exportar la presentación a PDF (Ctrl+E)">PDF</button>
+      <button id="btn-show" class="primary" title="Presentar desde esta diapositiva (F5 desde el principio, Mayús+F5 desde esta)">▶ Presentar</button>
+    </div>
+  </header>
+
+  <div id="settings">
+    <div class="setting">
+      <span class="label">Estilo</span>
+      <button id="btn-estilo" class="estilo-btn" title="Galería de estilos"><b></b><small>▾</small></button>
+    </div>
+    <div class="setting colors">
+      <span class="label">Colores</span>
+      <span id="swatches">
+        <button class="sw" data-slot="fondo" title="Fondo"><i></i></button>
+        <button class="sw" data-slot="tinta" title="Texto"><i></i></button>
+        <button class="sw" data-slot="acento" title="Acento"><i></i></button>
+        <button class="sw" data-slot="acento2" title="Acento 2"><i></i></button>
+        <button class="sw" data-slot="suave" title="Fondo suave (tarjetas, cajas)"><i></i></button>
+      </span>
+      <button id="btn-paletas" class="ghost" title="Paletas: generar, Pinterest, guardadas (Ctrl+Shift+G aplica una al azar)">🎨 Paletas <b id="pin-badge" class="badge hidden"></b></button>
+    </div>
+    <div class="setting fonts">
+      <span class="label">Letra</span>
+      <button class="font-btn" data-slot="fuente-titulos"><small>Títulos</small><span></span></button>
+      <button class="font-btn" data-slot="fuente-texto"><small>Texto</small><span></span></button>
+    </div>
+    <div class="setting">
+      <span class="label">Decoración</span>
+      <select id="decoracion"></select>
+      <button id="btn-remix" class="ghost" title="Otra decoración y otras variantes automáticas (misma idea, otra tirada)">🎲</button>
+    </div>
+    <div class="setting">
+      <select id="margen" title="Margen obligatorio en los bordes de todas las diapositivas"></select>
+      <label class="check"><input type="checkbox" id="numeros"> Números</label>
+      <select id="transicion" title="Transición al presentar">
+        <option value="suave">Fundido</option><option value="deslizar">Deslizar</option>
+        <option value="zoom">Zoom</option><option value="ninguna">Sin transición</option>
+      </select>
+    </div>
+  </div>
+
+  <main>
+    <button id="lib-expand" class="ghost" title="Mostrar la biblioteca (Ctrl+Shift+B)">»</button>
+    <aside id="lib">
+      <div class="lib-head">
+        <span class="label">Presentaciones</span>
+        <span class="lib-btns">
+          <button id="btn-new-folder" class="ghost" title="Nueva carpeta">＋</button>
+          <button id="btn-collapse" class="ghost" title="Plegar la biblioteca (Ctrl+Shift+B)">«</button>
+        </span>
+      </div>
+      <div id="tree"></div>
+      <button id="btn-root" class="ghost lib-root" title="Cambiar la carpeta de la biblioteca"></button>
+    </aside>
+    <div class="resizer" id="rz-lib"></div>
+    <section id="editor-pane">
+      <div id="insert-bar">
+        <button data-ins="slide" title="Diapositiva nueva">＋ Diapositiva</button>
+        <button data-ins="seccion" title="Sección">§ Sección</button>
+        <button data-ins="lista" title="Lista">☰ Lista</button>
+        <button data-ins="cita" title="Cita">❝ Cita</button>
+        <button data-ins="datos" title="Cifras grandes">!! Cifras</button>
+        <button data-ins="tarjetas" title="Tarjetas">▦ Tarjetas</button>
+        <button data-ins="linea" title="Línea de tiempo">⟜ Línea</button>
+        <button data-ins="proceso" title="Proceso con flechas">➜ Proceso</button>
+        <button data-ins="columnas" title="Columnas">▥ Columnas</button>
+        <button data-ins="imagen" title="Imagen (también puedes arrastrarla o pegarla)">▣ Imagen</button>
+        <button data-ins="ecuacion" title="Ecuación">∑ Ecuación</button>
+        <button data-ins="notas" title="Notas para la presentadora">✎ Notas</button>
+        <span class="spacer"></span>
+        <button id="btn-help" class="ghost">? Sintaxis</button>
+      </div>
+      <textarea id="src" spellcheck="true" lang="es"></textarea>
+    </section>
+    <div class="resizer" id="rz-editor"></div>
+    <section id="preview-pane">
+      <div id="slide-bar">
+        <span class="label">Diapositiva <b id="slide-n">–</b></span>
+        <select id="sel-layout" title="Diseño de esta diapositiva"></select>
+        <button id="btn-variant" title="Otra variante de este diseño (Ctrl+.)">🎲 Variante</button>
+        <select id="sel-tono" title="Tono de esta diapositiva">
+          <option value="">Tono normal</option><option value="invertida">Invertida</option>
+          <option value="color">Fondo de color</option><option value="suave">Fondo suave</option>
+        </select>
+        <label class="check" title="Sin decoración en esta diapositiva"><input type="checkbox" id="chk-limpia"> Limpia</label>
+        <span id="img-ctrls" class="hidden">
+          <select id="sel-imgn" class="hidden" title="Qué imagen de la diapositiva ajustar"></select>
+          <select id="sel-imgfit" title="Cómo se ve la imagen de esta diapositiva">
+            <option value="entera">▣ Imagen entera</option><option value="rellenar">⛶ Rellenar (recorta)</option>
+          </select>
+          <label class="check" title="Tamaño de la imagen (a la izquierda del todo = automático)">Tamaño
+            <input type="range" id="img-size" min="0" max="100" step="5"><b id="img-size-val" class="mini"></b></label>
+          <button id="img-reset" class="ghost" title="Volver a imagen entera y tamaño automático">Auto</button>
+          <span id="img-hint" class="mini"></span>
+        </span>
+      </div>
+      <div id="stage"><div id="stage-inner"></div></div>
+      <div id="strip"></div>
+    </section>
+  </main>
+
+  <footer id="status"><span id="status-msg">Listo</span><span id="status-n"></span></footer>
+
+  <!-- Medidor oculto (diapositivas a tamaño real para ajustar el texto) e impresión -->
+  <div id="measure" aria-hidden="true"></div>
+  <div id="print"></div>
+
+  <!-- Modo presentación -->
+  <div id="show" class="hidden">
+    <div id="show-stage"></div>
+    <div id="show-bar"></div>
+    <div id="show-help">← → avanzar · B pantalla negra · P vista de presentadora · Esc salir</div>
+  </div>
+
+  <!-- Galería de estilos -->
+  <div id="estilo-pop" class="pop hidden">
+    <div class="pop-title">Estilos <span class="mini">· así quedaría tu diapositiva</span></div>
+    <div id="estilo-grid"></div>
+    <div class="mini">Cambia tipografía, colores y decoración a la vez; luego puedes retocar cada cosa.</div>
+  </div>
+
+  <!-- Color de un hueco -->
+  <div id="color-pop" class="pop hidden">
+    <div class="pop-title"></div>
+    <div class="wheel-wrap">
+      <canvas id="wheel" width="220" height="220"></canvas>
+      <div id="wheel-dot"></div>
+    </div>
+    <div class="row"><span class="mini">Brillo</span><input type="range" id="val" min="0" max="100"></div>
+    <div class="row"><div id="color-preview"></div><input id="hex" maxlength="7" spellcheck="false"></div>
+    <div id="contrast-note" class="mini"></div>
+    <div class="mini">Recientes</div>
+    <div id="recent" class="swatches"></div>
+  </div>
+
+  <!-- Paletas -->
+  <div id="pal-pop" class="pop hidden">
+    <div class="tabs pal-tabs">
+      <button data-ptab="gen" class="on">🎲 Generar</button>
+      <button data-ptab="pin">📌 Pinterest <b id="pin-badge2" class="badge hidden"></b></button>
+      <button data-ptab="fav">★ Guardadas</button>
+    </div>
+    <div class="ptab" data-ptab="gen">
+      <div class="gen-modes" id="gen-modes"></div>
+      <div id="gen-list" class="pal-grid"></div>
+      <div class="row">
+        <button id="gen-btn" class="primary" style="flex:1">🎲 Otras (Espacio)</button>
+        <button id="pal-undo" class="ghost" title="Volver a la paleta anterior">↶</button>
+      </div>
+    </div>
+    <div class="ptab hidden" data-ptab="pin">
+      <div class="pin-head">
+        <span id="pin-info" class="mini"></span>
+        <button id="pin-sync" class="ghost" title="Buscar pines nuevos ahora">↻</button>
+        <button id="pin-board" class="ghost" title="Cambiar el tablero">✎</button>
+      </div>
+      <div id="pin-list"></div>
+    </div>
+    <div class="ptab hidden" data-ptab="fav">
+      <div id="fav-list" class="pal-grid"></div>
+      <button id="fav-save">★ Guardar la paleta actual</button>
+    </div>
+  </div>
+
+  <!-- Fuentes -->
+  <div id="font-pop" class="pop hidden">
+    <div class="pop-title"></div>
+    <input id="font-search" placeholder="Buscar fuente…" spellcheck="false">
+    <div class="tabs">
+      <button data-tab="local" class="on">En el equipo</button>
+      <button data-tab="google">Google Fonts</button>
+      <button id="font-file" class="ghost">Desde archivo…</button>
+    </div>
+    <div id="font-list"></div>
+    <div id="font-note" class="mini"></div>
+  </div>
+
+  <div id="ctx" class="pop hidden"></div>
+
+  <div id="ask" class="modal hidden">
+    <form class="modal-box small" id="ask-form">
+      <h3 id="ask-title"></h3>
+      <input id="ask-input" spellcheck="false" autocomplete="off">
+      <div class="ask-btns">
+        <button type="button" id="ask-cancel" class="ghost">Cancelar</button>
+        <button type="submit" class="primary">Aceptar</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="help" class="modal hidden">
+    <div class="modal-box">
+      <button class="close" id="help-close">✕</button>
+      <h2>Cómo se escribe una presentación</h2>
+      <p>Escribe; el diseño de cada diapositiva se elige solo según lo que pongas.
+        Con <b>🎲 Variante</b> (Ctrl+.) pruebas otras versiones; con el desplegable eliges otro diseño.</p>
+      <pre>
+---                              ← ajustes (los rellena la barra de arriba)
+estilo: editorial
+pie: Asignatura · Universidad
+---
+
+# Título de la presentación      ← 1.ª diapositiva con # = PORTADA
+### Etiqueta pequeña encima
+Subtítulo
+Nombre · diciembre 2026          ← más líneas = datos al pie
+
+---                              ← diapositiva nueva
+
+# Bloque 1: Introducción         ← # sin lista = SECCIÓN (numerada sola)
+
+---
+
+## Título                        ← ## + lista = LISTA (más de 6 → 2 columnas)
+- Punto con **negrita** y ==resaltado==
+  - Subpunto
+???                              ← a partir de aquí: NOTAS (solo las ves tú)
+Recordar contar la anécdota.
+
+---
+> La naturaleza no hace nada en vano.   ← CITA
+— Aristóteles
+---
+## En cifras
+!! 87% | de los alumnos …        ← CIFRAS (1 a 4)
+!! 3× | más rápido
+---
+## Tres ideas
+- **Idea uno**: explicación      ← lista de **Negrita**: texto = TARJETAS
+- **Idea dos**: explicación
+---
+## Historia
+- 1950: Turing                   ← lista de fechas = LÍNEA DE TIEMPO
+- 1997: Deep Blue
+---
+## Método
+=> Datos -> Modelo -> Evaluación ← PROCESO con flechas
+---
+![Pie de foto](imagenes/foto.jpg) ← IMAGEN (sola = a sangre; con texto = imagen + texto)
+---
+## Antes
+- …
+|||                              ← COLUMNAS (2 a 4)
+## Después
+- …
+---
+## Fórmula
+$$ E = mc^2 $$                   ← ECUACIÓN · también $x^2$ en línea
+---
+# ¡Gracias!                      ← CIERRE
+
+{cita 2}  o  ## Título {tarjetas 3}   ← forzar diseño / variante
+{invertida} {color} {suave} {limpia}   ← tono de la diapositiva / sin decoración
+</pre>
+      <p>Imágenes: arrástralas o pégalas (Ctrl+V) en el editor; se copian a <code>imagenes/</code> junto a la presentación. Por defecto se ven <b>enteras</b> y el diseño se adapta a su forma; en la barra de la diapositiva puedes elegir <b>Rellenar</b> (recorta) y arrastrar la foto para encuadrarla, y cambiar su tamaño. Se guarda tras la imagen: <code>![](foto.jpg){rellenar 50% 20% tamaño 45%}</code>.
+        Si una diapositiva tiene demasiado texto, la letra se reduce sola.</p>
+      <p>Atajos: F5 presentar · Ctrl+E PDF · Ctrl+. otra variante · Ctrl+Shift+G paleta al azar · Ctrl+Shift+L modo claro/oscuro ·
+        Ctrl+B negrita · Ctrl+I cursiva · Ctrl+H resaltar · Ctrl+Shift+B plegar biblioteca · Alt+↑/↓ diapositiva anterior/siguiente.</p>
+      <p>Al presentar: → / espacio / clic avanzan · ← retrocede · B pantalla negra · número + Intro salta · P abre la vista de presentadora (notas, siguiente, cronómetro) · Esc sale.</p>
+    </div>
+  </div>
+
+  <script src="node_modules/katex/dist/katex.min.js"></script>
+  <script src="node_modules/katex/dist/contrib/mhchem.min.js"></script>
+  <script src="motor.js"></script>
+  <script src="ejemplo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

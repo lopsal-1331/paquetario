@@ -1,0 +1,17 @@
+{
+  "nombre": "Revista",
+  "grupo": "Modernas",
+  "descripcion": "Titular grande, dos columnas con filete y citas destacadas",
+  "paleta": {
+    "principal": "#2B2D42",
+    "secundario": "#C1121F",
+    "claro": "#F2A7A7",
+    "gris": "#666A7A",
+    "fondo": "#FBF1F1"
+  },
+  "defecto": {
+    "columnas": 2,
+    "portada": "cabecera",
+    "tipo": "Reportaje"
+  }
+}

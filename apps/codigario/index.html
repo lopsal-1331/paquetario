@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'">
+  <title>Codigario</title>
+  <link rel="stylesheet" href="node_modules/katex/dist/katex.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="topbar">
+    <button id="home" class="ghost brand"><span class="logo">⌗</span> Codigario</button>
+    <div id="crumb"></div>
+    <div id="tools"></div>
+  </header>
+  <main id="view"></main>
+  <footer id="status"><span id="status-msg" role="status"></span><span id="status-env"></span></footer>
+  <dialog id="dlg"></dialog>
+  <div id="tip" hidden></div>
+  <script src="node_modules/katex/dist/katex.min.js"></script>
+  <script src="i18n.js"></script>
+  <script src="render.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

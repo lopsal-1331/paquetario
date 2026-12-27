@@ -1,0 +1,14 @@
+{
+  "name": "esquemario",
+  "productName": "Esquemario",
+  "version": "1.0.0",
+  "description": "Esquemas de estudio a tres columnas, escritos a mano y exportados a PDF",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron43 ."
+  },
+  "license": "MIT",
+  "dependencies": {
+    "katex": "^0.16.47"
+  }
+}

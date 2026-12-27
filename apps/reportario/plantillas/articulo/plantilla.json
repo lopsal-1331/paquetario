@@ -1,0 +1,17 @@
+{
+  "nombre": "Artículo",
+  "grupo": "Académicas",
+  "descripcion": "Tipo revista científica (IEEE): dos columnas, Times y secciones en versalitas",
+  "paleta": {
+    "principal": "#1A1A1A",
+    "secundario": "#1F3A5F",
+    "claro": "#BDBDBD",
+    "gris": "#5F5F5F",
+    "fondo": "#F4F4F4"
+  },
+  "defecto": {
+    "columnas": 2,
+    "portada": "cabecera",
+    "tipo": ""
+  }
+}

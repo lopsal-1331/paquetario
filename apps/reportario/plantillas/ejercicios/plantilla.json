@@ -1,0 +1,17 @@
+{
+  "nombre": "Ejercicios resueltos",
+  "grupo": "Cálidas",
+  "descripcion": "Hoja de problemas: enunciados numerados, soluciones y sitio para el nombre",
+  "paleta": {
+    "principal": "#1F3D2B",
+    "secundario": "#A4632A",
+    "claro": "#A9C5A0",
+    "gris": "#5E6A60",
+    "fondo": "#F2F7F0"
+  },
+  "defecto": {
+    "columnas": 1,
+    "portada": "cabecera",
+    "tipo": "Ejercicios"
+  }
+}

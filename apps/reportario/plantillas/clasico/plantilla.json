@@ -1,0 +1,18 @@
+{
+  "nombre": "Clásico",
+  "grupo": "Académicas",
+  "descripcion": "El LaTeX de toda la vida en blanco y negro: sobrio y sin adornos",
+  "paleta": {
+    "principal": "#1A1A1A",
+    "secundario": "#444444",
+    "claro": "#BDBDBD",
+    "gris": "#6B6B6B",
+    "fondo": "#F5F5F5"
+  },
+  "defecto": {
+    "columnas": 1,
+    "portada": "cabecera",
+    "tamano": "11pt",
+    "tipo": ""
+  }
+}

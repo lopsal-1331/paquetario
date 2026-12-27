@@ -1,0 +1,18 @@
+{
+  "nombre": "Cuaderno de colores",
+  "grupo": "Cálidas",
+  "descripcion": "Apuntes alegres: títulos subrayados con rotulador y cajas redondeadas",
+  "paleta": {
+    "principal": "#3B2E5A",
+    "secundario": "#D9622B",
+    "claro": "#F6C98B",
+    "gris": "#6A6578",
+    "fondo": "#FDF6EC"
+  },
+  "defecto": {
+    "columnas": 1,
+    "portada": "cabecera",
+    "tablas": "color",
+    "tipo": "Apuntes"
+  }
+}

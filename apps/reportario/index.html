@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file: 'wasm-unsafe-eval'; worker-src 'self' file: blob:; style-src 'self' file: 'unsafe-inline'; font-src 'self' file: data: blob:; img-src 'self' data: file: blob:; connect-src 'self' file: data: blob:">
+  <title>Reportario</title>
+  <link rel="stylesheet" href="node_modules/katex/dist/katex.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand"><span class="logo">▤</span> Reportario</div>
+    <div class="crumb" id="crumb"></div>
+    <div class="group">
+      <button id="btn-ayuda" class="ghost" title="Atajos y sintaxis (F1)">?</button>
+      <button id="theme-btn" class="ghost" title="Modo claro / oscuro (Ctrl+Shift+L)">☾</button>
+    </div>
+  </header>
+
+  <!-- ============ Estantería ============ -->
+  <section id="estanteria">
+    <div class="shelf-bar">
+      <button id="btn-nuevo" class="primary">＋ Nuevo reporte</button>
+      <button id="btn-abrir" title="Edita un .tex que ya tengas, en su sitio (también puedes arrastrarlo aquí)">Abrir .tex…</button>
+      <button id="btn-asignatura" title="Una asignatura es una carpeta para agrupar reportes">＋ Asignatura</button>
+      <button id="btn-plantillas">▦ Plantillas</button>
+      <input id="buscar" type="search" placeholder="Buscar en todos los reportes…" spellcheck="false">
+      <span class="spacer"></span>
+      <button id="btn-root" class="ghost mini" title="Cambiar la carpeta de los reportes"></button>
+    </div>
+    <div id="resultados" class="hidden"></div>
+    <div id="estantes"></div>
+  </section>
+
+  <!-- ============ Plantillas ============ -->
+  <section id="galeria" class="hidden">
+    <div class="shelf-bar">
+      <button id="gal-volver" class="ghost">‹ Estantería</button>
+      <button id="gal-importar" class="primary" title="El .zip de Overleaf, el .tex principal o su .cls">⇩ Importar plantilla de LaTeX…</button>
+      <span class="mini">También puedes arrastrar aquí un .zip, una carpeta, un .tex o un .cls. Las tuyas se editan; las de serie se duplican primero.</span>
+    </div>
+    <div id="gal-lista"></div>
+  </section>
+
+  <!-- ============ Documento abierto ============ -->
+  <section id="documento" class="hidden">
+    <div class="nb-bar" id="barra">
+      <button id="btn-volver" class="ghost" title="Volver">‹ Estantería</button>
+      <span class="sep"></span>
+      <button id="btn-insertar" title="Insertar un elemento">＋ Insertar ▾</button>
+      <button id="btn-imagenes" title="Añadir, ajustar y quitar imágenes">🖼 Imágenes</button>
+      <button id="btn-tabla" title="Tabla nueva, o editar la tabla donde está el cursor (Ctrl+T)">▦ Tabla</button>
+      <button id="btn-simbolos" title="Símbolos y piezas de fórmulas">∑ Símbolos</button>
+      <button id="btn-refs" title="Referencias: citar, añadir por DOI o pegar BibTeX">❝ Referencias</button>
+      <span class="sep"></span>
+      <span class="chips" id="columnas" title="Columnas del documento"><button data-c="1">1 columna</button><button data-c="2">2 columnas</button></span>
+      <button id="btn-paletas" title="Paleta de colores">🎨 Paleta <span id="muestras"></span><span id="pin-badge" class="badge hidden"></span></button>
+      <button id="btn-plantilla" title="Cambiar de plantilla o modificar esta">▤ <span id="pl-nombre">Plantilla</span> ▾</button>
+      <button id="btn-datos" title="Título, autores, portada, letra, márgenes…">⚙ Documento</button>
+      <button id="btn-indice" title="Índice">☰</button>
+      <span class="spacer"></span>
+      <button id="btn-problemas" title="Estado de la compilación (Ctrl+Enter para compilar)">–</button>
+      <button id="btn-exportar" class="primary">Exportar ▾</button>
+    </div>
+    <div class="cuerpo" id="cuerpo">
+      <div id="visor-w">
+        <div id="visor"><div id="hojas"></div></div>
+        <div id="sin-pdf" class="hidden"></div>
+        <div class="visor-pie">
+          <span id="v-pag" class="mini"></span>
+          <span class="spacer"></span>
+          <label class="check mini" title="El PDF se mueve solo hasta lo que estás escribiendo"><input type="checkbox" id="v-seguir"> Seguir el cursor</label>
+          <span class="zoom-ctrl"><button id="z-menos">−</button><button id="z-v" title="Ajustar al ancho (Ctrl+0)">Ancho</button><button id="z-mas">＋</button></span>
+        </div>
+      </div>
+      <div id="tirador" title="Arrastra para cambiar el ancho · doble clic: mitad y mitad"></div>
+      <div id="panel">
+        <div class="pestanas"><div id="tabs"></div><span class="spacer"></span><button id="btn-archivos" class="ghost mini" title="Otros archivos de la carpeta">Archivos ▾</button><button id="btn-lado" class="ghost mini" title="Cambiar de lado el editor">⇄</button></div>
+        <div id="buscador" class="hidden">
+          <input id="b-que" type="text" placeholder="Buscar" spellcheck="false"><input id="b-por" type="text" placeholder="Reemplazar por" spellcheck="false">
+          <button id="b-ant" title="Anterior (Shift+Enter)">↑</button><button id="b-sig" title="Siguiente (Enter)">↓</button><button id="b-uno">Reemplazar</button><button id="b-todo">Todos</button><span id="b-n" class="mini"></span><button id="b-x" class="ghost">×</button>
+        </div>
+        <div id="aviso-tab" class="hidden"></div>
+        <div id="editores"></div>
+        <div class="panel-pie"><span id="p-info" class="mini"></span><span class="spacer"></span><span class="zoom-ctrl"><button id="f-menos" title="Letra más pequeña">A−</button><button id="f-mas" title="Letra más grande">A＋</button></span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer id="status"><span id="status-msg"></span><span id="status-der"></span></footer>
+
+  <div id="scrim" class="hidden"></div>
+  <div id="soltar" class="hidden"><span></span></div>
+  <div id="vista-mate" class="hidden"></div>
+  <div id="completar" class="hidden"></div>
+  <input id="color-oculto" type="color" tabindex="-1">
+
+  <div class="pop menu hidden" id="pop-menu"></div>
+  <div class="pop hidden" id="pop-insertar"></div>
+  <div class="pop hidden" id="pop-imagenes"></div>
+  <div class="pop hidden" id="pop-simbolos"></div>
+  <div class="pop hidden" id="pop-refs"></div>
+  <div class="pop hidden" id="pop-paletas"></div>
+  <div class="pop hidden" id="pop-plantilla"></div>
+  <div class="pop hidden" id="pop-datos"></div>
+  <div class="pop hidden" id="pop-indice"></div>
+  <div class="pop hidden" id="pop-problemas"></div>
+  <div class="pop hidden" id="pop-ayuda"></div>
+
+  <script src="node_modules/katex/dist/katex.min.js"></script>
+  <script src="motor.js"></script>
+  <script src="editor.js"></script>
+  <script src="color.js"></script>
+  <script type="module" src="visor.mjs"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' file: data:; img-src 'self' data: file: blob:">
+  <title>Novelario</title>
+  <link rel="stylesheet" href="node_modules/katex/dist/katex.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="hoja.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand"><span class="logo">❦</span> Novelario</div>
+    <div class="crumb" id="crumb"></div>
+    <div class="group">
+      <button id="theme-btn" class="ghost" title="Modo claro / oscuro (Ctrl+Shift+L)">☾</button>
+      <button id="btn-pdf" class="hidden" title="Exportar: libro en PDF, manuscrito para concursos o Word (Ctrl+E)">Exportar ▾</button>
+    </div>
+  </header>
+
+  <!-- ============ Estantería ============ -->
+  <section id="estanteria">
+    <div class="shelf-bar">
+      <button id="btn-nueva" class="primary">＋ Nueva novela</button>
+      <button id="btn-importar" title="Traer una novela de Word (.docx, .doc, .odt, .rtf), LaTeX (.tex), PDF o texto">⤓ Importar…</button>
+      <button id="btn-estante" title="Una estantería es una carpeta para agrupar novelas">＋ Estantería</button>
+      <input id="buscar" type="search" placeholder="Buscar en todas las novelas…" spellcheck="false">
+      <span class="spacer"></span>
+      <button id="btn-vista-estante" class="ghost" title="Ver los libros de lomo o de portada"></button>
+      <button id="btn-root" class="ghost mini" title="Cambiar la carpeta de la estantería"></button>
+    </div>
+    <div id="resultados" class="hidden"></div>
+    <div id="estantes"></div>
+  </section>
+
+  <!-- ============ Novela abierta ============ -->
+  <section id="cuaderno" class="hidden">
+    <div class="nb-bar">
+      <button id="btn-volver" class="ghost" title="Volver a la estantería (Esc)">‹ Estantería</button>
+      <span class="sep"></span>
+      <span class="label" id="pag-info">–</span>
+      <button id="btn-capitulo" title="Capítulo nuevo: se escribe donde estás, o al final (Ctrl+Enter)">＋ Capítulo</button>
+      <button id="btn-insertar" title="Cambio de escena, epígrafe, carta, salto de página… y todo lo de los apuntes">＋ Insertar ▾</button>
+      <button id="btn-simbolos" class="ghost" title="Símbolos: « » — … ★ ❦ ✦ (clic: se escribe donde estás; clic derecho: copiar)">★ Símbolos</button>
+      <button id="btn-marca" title="Poner un marcador de color en esta página (luego arrástralo por el borde)">⚑ Marcador</button>
+      <button id="btn-foto" title="Poner una foto o ilustración donde estás escribiendo (también puedes arrastrarla o pegarla con Ctrl+V)">▣ Foto</button>
+      <span class="spacer"></span>
+      <button id="btn-indice" class="ghost" title="Índice: capítulos, apartados, páginas y palabras">☰ Índice</button>
+      <button id="btn-ajustes" class="ghost" title="Título, autor, tamaño, portada, cabeceras, capitulares…">⚙ Libro</button>
+      <button id="btn-vista" class="ghost" title="Ver dos páginas o una (V)">◫ Doble</button>
+      <button id="btn-estilo" class="ghost" title="Mostrar / ocultar la barra de paletas, colores y letra (Ctrl+.)">🎨 ▴</button>
+      <button id="btn-mas" class="ghost" title="Más acciones del capítulo">⋯</button>
+      <button id="btn-ayuda" class="ghost">? Cómo se escribe</button>
+    </div>
+    <div class="nb-estilo" id="nb-estilo">
+      <div class="setting">
+        <button id="btn-paletas" title="Paletas de colores para todo el libro (también las de tu tablero de Pinterest)">🎨 Paletas ▾ <b id="pin-badge" class="badge hidden"></b></button>
+        <button id="btn-azar" class="ghost" title="Una paleta al azar, con buen contraste (Ctrl+Shift+G)">🎲</button>
+      </div>
+      <div class="setting colores">
+        <span class="label">Colores</span>
+        <label class="sw" title="Color del papel"><input type="color" data-k="color-papel"><small>Papel</small></label>
+        <label class="sw" title="Color de la tinta (el texto)"><input type="color" data-k="tinta"><small>Tinta</small></label>
+        <label class="sw" title="Color de los títulos de capítulo y las capitulares"><input type="color" data-k="titulos"><small>Títulos</small></label>
+        <label class="sw" title="Color de los adornos: separadores de escena, rayita del capítulo, resaltados"><input type="color" data-k="acento"><small>Adornos</small></label>
+        <label class="sw" title="Color de la tapa (y del lomo en la estantería)"><input type="color" data-k="tapa"><small>Tapa</small></label>
+      </div>
+      <div class="setting">
+        <span class="label">Letra</span>
+        <button id="e-letra" class="font-btn" title="Letra del texto (buscador)"></button>
+        <button id="e-letra-tit" class="font-btn mini-font" title="Letra de los títulos de capítulo y de la tapa"></button>
+        <label class="rng" title="Tamaño de la letra"><small>Tamaño</small><input type="range" id="e-escala" min="0.75" max="1.4" step="0.01"><b id="e-escala-v"></b></label>
+        <label class="rng" title="Espacio entre renglones"><small>Interlineado</small><input type="range" id="e-inter" min="1" max="2" step="0.05"><b id="e-inter-v"></b></label>
+        <label class="rng" title="Sangría de la primera línea de cada párrafo"><small>Sangría</small><input type="range" id="e-sangria" min="0" max="3" step="0.1"><b id="e-sangria-v"></b></label>
+        <label class="rng" title="Espacio entre párrafos (los diálogos seguidos van juntos, como un solo párrafo)"><small>Párrafos</small><input type="range" id="e-parrafos" min="0" max="1.5" step="0.1"><b id="e-parrafos-v"></b></label>
+        <button id="btn-codigo" class="ghost" title="Tablas, fórmulas y código (por si los usas): tamaños, fuentes y colores">∑ Otros ▾</button>
+      </div>
+    </div>
+    <div class="nb-cuerpo">
+      <div id="mesa-w">
+        <div id="mesa"><div id="libro"></div></div>
+        <button class="pasar" id="prev" title="Página anterior (←)">‹</button>
+        <button class="pasar" id="next" title="Página siguiente (→)">›</button>
+      </div>
+      <aside id="panel" class="hidden"><div id="panel-tirador" title="Arrastra para cambiar el ancho del editor (doble clic: ancho normal)"></div>
+        <div class="panel-head">
+          <b id="panel-tit">Novela</b><span class="mini" id="panel-sub"></span>
+          <span class="spacer"></span>
+          <button id="panel-cerrar" class="primary" title="Terminar de escribir (Esc)">✓ Listo</button>
+        </div>
+        <textarea id="panel-ta" spellcheck="true" lang="es" placeholder="Escribe aquí… (# Capítulo, - diálogo, *cursiva*, *** cambio de escena)"></textarea>
+        <div class="panel-pie mini">Pulsa en la página para llevar el cursor allí · «-» al empezar = raya de diálogo; « -» abre un inciso y el siguiente lo cierra · Ctrl+I cursiva · Ctrl+B negrita · Ctrl+Enter capítulo nuevo · Esc terminar</div>
+      </aside>
+    </div>
+    <div class="nb-foot">
+      <input type="range" id="salto" min="0" max="0" step="1" title="Ir a una página">
+      <span id="contador" class="contador" title="Palabras: total, del capítulo donde estás y las de hoy (el objetivo diario se pone en ⚙ Libro)"></span>
+      <span class="zoom-ctrl">
+        <button id="zoom-menos" class="ghost" title="Alejar (Ctrl −)">−</button>
+        <button id="zoom-v" class="ghost" title="Ajustar a la ventana (Ctrl 0)">Ajustada</button>
+        <button id="zoom-mas" class="ghost" title="Acercar (Ctrl +, o Ctrl + rueda del ratón)">+</button>
+      </span>
+    </div>
+  </section>
+
+  <footer id="status"><span id="status-msg">Listo</span><span id="status-n"></span></footer>
+
+  <!-- ============ Ventanas ============ -->
+  <div id="scrim" class="hidden"></div>
+
+  <div id="dlg-nueva" class="dlg hidden">
+    <h3 id="n-tit">Nueva novela</h3>
+    <div class="dlg-grid">
+      <div class="dlg-prev"><div id="nueva-tapa" class="tapa"></div></div>
+      <div class="dlg-fields">
+        <label>Título <input id="n-nombre" type="text" placeholder="El título de tu novela" spellcheck="false"></label>
+        <div class="f-dos">
+          <label>Autora o autor <input id="n-autor" type="text" placeholder="Tu nombre" spellcheck="false"></label>
+          <label>Subtítulo <input id="n-subtitulo" type="text" placeholder="(opcional)" spellcheck="false"></label>
+        </div>
+        <label>Estantería <select id="n-estante"></select></label>
+        <div class="f-row"><span>Tapa</span><span class="swatches" id="n-tapas"></span></div>
+        <div class="f-row"><span>Dibujo</span><span class="chips" id="n-dibujo"></span></div>
+        <div class="f-row"><span>Lomo</span><span class="chips" id="n-lomo"></span></div>
+        <div class="f-row"><span>Tamaño</span><span class="chips" id="n-tamano"></span></div>
+        <div class="f-row"><span>Paleta</span><span class="paletas-mini" id="n-paleta"></span></div>
+        <div class="f-row"><span>Letra</span><button id="n-letra" class="font-btn"></button></div>
+        <div class="f-row"><span>Portada</span><button id="n-foto">🖼 Foto de mi ordenador…</button><button id="n-foto-quitar" class="ghost hidden">Quitar</button></div>
+        <p class="mini hidden" id="n-import"></p>
+      </div>
+    </div>
+    <div class="dlg-btns"><button class="ghost" data-close>Cancelar</button><button class="primary" id="n-crear">Crear novela</button></div>
+  </div>
+
+  <div id="pop-indice" class="pop hidden"></div>
+  <div id="pop-marca" class="pop hidden"></div>
+  <div id="pop-exportar" class="pop menu hidden">
+    <button data-exp="libro">📖 Libro en PDF <small>tal cual se ve, una hoja por página</small></button>
+    <button data-exp="manuscrito">📄 Manuscrito en PDF <small>A4, Times 12, doble espacio, para concursos y editoriales</small></button>
+    <button data-exp="docx">📝 Word (.docx) <small>el manuscrito, para editarlo o enviarlo</small></button>
+    <button data-exp="epub">📱 ePub <small>libro electrónico para el Kindle, Kobo, Apple Books…</small></button>
+  </div>
+  <div id="pop-mas" class="pop menu hidden">
+    <button data-acc="arriba">↑ Mover este capítulo antes</button>
+    <button data-acc="abajo">↓ Mover este capítulo después</button>
+    <button data-acc="salto">⤓ Salto de página donde estás</button>
+    <hr>
+    <button data-acc="borrar" class="peligro">🗑 Borrar este capítulo</button>
+  </div>
+  <div id="pop-ajustes" class="pop hidden">
+    <div class="aj-sec aj-grid">
+      <label>Título <input id="a-titulo" type="text" spellcheck="false"></label>
+      <label>Autora o autor <input id="a-autor" type="text" spellcheck="false"></label>
+      <label>Subtítulo <input id="a-subtitulo" type="text" spellcheck="false"></label>
+      <label>Dedicatoria <input id="a-dedicatoria" type="text" placeholder="Para quien… (página propia tras la portadilla)" spellcheck="false"></label>
+    </div>
+    <div class="aj-sec"><label title="Al escribirlos en minúscula se ponen con mayúscula. Los que siempre escribes con mayúscula en mitad de frase se detectan solos; aquí añade los que también son palabras normales (Rosa, Luz…).">Nombres de personajes <input id="a-personajes" type="text" placeholder="Rosa, Luz, Esperanza… (separados por comas)" spellcheck="false" style="width:100%"></label>
+      <div class="mini" id="a-personajes-det"></div></div>
+    <div class="aj-sec"><span class="label">Tamaño del libro</span><span class="chips" id="a-tamano"></span></div>
+    <div class="aj-sec"><span class="label">Número de los capítulos</span><span class="chips" id="a-numcap"></span></div>
+    <div class="aj-sec"><span class="label">Cambio de escena (<code>***</code>)</span><span class="chips" id="a-escena"></span></div>
+    <div class="aj-sec"><span class="label">Foto de portada</span><span class="aj-row"><button id="a-foto">🖼 Elegir foto de mi ordenador…</button><button id="a-foto-quitar" class="ghost">Quitar</button></span>
+      <label class="check"><input type="checkbox" id="a-etiqueta"> Título y autor sobre la foto</label></div>
+    <div class="aj-sec"><span class="label">Dibujo de la tapa (sin foto)</span><span class="chips" id="a-dibujo"></span></div>
+    <div class="aj-sec"><span class="label">Lomo en la estantería</span><span class="chips" id="a-lomo"></span></div>
+    <div class="aj-sec checks">
+      <label class="check"><input type="checkbox" id="a-portadilla"> Portadilla, página de créditos y dedicatoria</label>
+      <label class="check"><input type="checkbox" id="a-cabeceras"> Cabeceras (autor a la izquierda, capítulo a la derecha)</label>
+      <label class="check"><input type="checkbox" id="a-numeros"> Números de página</label>
+      <label class="check"><input type="checkbox" id="a-capitular"> Letra capital al empezar cada capítulo</label>
+      <label class="check"><input type="checkbox" id="a-derecha"> Los capítulos empiezan en página derecha (impar)</label>
+      <label class="check"><input type="checkbox" id="a-justificar"> Texto justificado</label>
+      <label class="check"><input type="checkbox" id="a-silabear"> Partir palabras al final de la línea (guiones)</label>
+      <label class="check" title="Al empezar una línea o tras un punto. Ctrl+Z justo después la deshace. Vale para todas las novelas."><input type="checkbox" id="a-mayus"> Mayúscula automática al empezar frase</label>
+      <label class="check" title="Solo lo que está claramente mal: una tilde que falta (cancion → canción), dos letras cambiadas de orden (qeu → que) una letra repetida de más (mañanna → mañana) o una que falta (aunqe → aunque). Retroceso justo después lo deshace. Las palabras con mayúscula solo se tocan para ponerles la tilde."><input type="checkbox" id="a-autocorr"> Autocorregir errores claros al escribir</label>
+      <label class="check" title="Los nombres de tus personajes escritos en minúscula se ponen con mayúscula al acabar la palabra (rosa → Rosa). Retroceso justo después lo deshace."><input type="checkbox" id="a-nombres"> Mayúscula en los nombres de personajes</label>
+      <label class="check" title="«-» al empezar la línea pone la raya de diálogo; « -» abre un inciso y el siguiente «-» lo cierra pegado a la palabra. Retroceso justo después lo deja en guion."><input type="checkbox" id="a-rayas"> Rayas de diálogo al escribir «-»</label>
+      <label class="check" title="Al escribir comillas dobles salen « » (comillas españolas)"><input type="checkbox" id="a-comillas"> Comillas españolas « » al escribir "</label>
+    </div>
+    <div class="aj-sec"><span class="label">Objetivo de palabras al día</span><span class="aj-row"><input id="a-objetivo" type="number" min="0" step="50" placeholder="p. ej. 500"><span class="mini">se ve abajo, junto al contador</span></span></div>
+    <div class="aj-sec acciones"><button id="a-carpeta" class="ghost">Abrir carpeta</button></div>
+  </div>
+
+  <div id="pop-paletas" class="pop hidden"></div>
+  <div id="pop-simbolos" class="pop hidden"></div>
+  <div id="pop-foto" class="pop hidden">
+    <div class="titulo"><b>Tamaño de la foto</b><span class="mini" id="foto-v"></span></div>
+    <input type="range" id="foto-tam" min="10" max="100" step="5">
+    <div class="aj-row"><button id="foto-auto" class="ghost">Automático</button><span class="mini">o escribe <code>![pie|50%](…)</code></span></div>
+  </div>
+  <div id="pop-codigo" class="pop hidden">
+    <div class="aj-sec"><span class="label">Tablas y fórmulas</span>
+      <span class="aj-row"><label class="rng mini">Tablas <input type="range" id="e-tablas" min="0.5" max="1.5" step="0.05"><b id="e-tablas-v"></b></label>
+      <label class="rng mini">Fórmulas <input type="range" id="e-formulas" min="0.5" max="2" step="0.05"><b id="e-formulas-v"></b></label></span>
+      <label class="check"><input type="checkbox" id="a-ajtablas"> Reducir sola la letra de las tablas que no caben</label></div>
+    <div class="aj-sec"><span class="label">Código en línea <code class="mini">`así`</code></span>
+      <span class="aj-row"><button id="c-linea-f" class="font-btn"></button>
+      <label class="rng mini">Tamaño <input type="range" id="c-linea-x" min="0.6" max="1.8" step="0.05"><b id="c-linea-v"></b></label></span></div>
+    <div class="aj-sec"><span class="label">Bloques de código <code class="mini">```python</code></span>
+      <span class="aj-row"><button id="c-bloque-f" class="font-btn"></button>
+      <label class="rng mini">Tamaño <input type="range" id="c-bloque-x" min="0.6" max="1.8" step="0.05"><b id="c-bloque-v"></b></label></span></div>
+    <div class="aj-sec"><span class="label">Estilo de los bloques</span><span class="chips" id="c-estilo"></span></div>
+    <label class="check"><input type="checkbox" id="c-colorear"> Colorear la sintaxis</label>
+  </div>
+  <div id="pop-letras" class="pop hidden">
+    <input id="letras-buscar" type="search" placeholder="Buscar fuente…" spellcheck="false">
+    <div class="letras-tabs"><button data-t="libro" class="on">Libro</button><button data-t="mano">A mano</button><button data-t="mono">Monoespaciadas</button><button data-t="todas">Todas</button></div>
+    <div id="letras-lista"></div>
+  </div>
+  <div id="pop-tabla" class="pop hidden">
+    <div class="tabla-tit"><b>Tabla</b> <span id="tabla-dim" class="mini">3 × 3</span></div>
+    <div id="tabla-rejilla"></div>
+    <div class="tabla-campos">
+      <label>Filas <input type="number" id="tabla-filas" min="1" max="40" value="3"></label>
+      <label>Columnas <input type="number" id="tabla-cols" min="1" max="12" value="3"></label>
+    </div>
+    <label class="check mini"><input type="checkbox" id="tabla-cab" checked> Primera fila como cabecera</label>
+    <button id="tabla-ok" class="primary">Insertar tabla</button>
+  </div>
+  <div id="pop-insertar" class="pop menu hidden">
+    <button data-ins="escena">⁂ Cambio de escena</button>
+    <button data-ins="dialogo">— Diálogo</button>
+    <button data-ins="epigrafe">❝ Epígrafe (cita con autor)</button>
+    <button data-ins="carta">✉ Carta o nota</button>
+    <button data-ins="centro">≡ Texto centrado</button>
+    <button data-ins="poema">♪ Poema o canción</button>
+    <button data-ins="salto">⤓ Salto de página</button>
+    <button data-ins="nota-oculta">✎ Nota para ti (no se imprime)</button>
+    <hr>
+    <button data-ins="lista">• Lista</button>
+    <button data-ins="numerada">1. Lista numerada</button>
+    <button data-ins="casillas">☑ Casillas</button>
+    <button data-ins="recuadro">⬚ Recuadro importante</button>
+    <button data-ins="tabla">▦ Tabla…</button>
+    <button data-ins="formula">∑ Fórmula (en su línea)</button>
+    <button data-ins="formula-linea">𝑥 Fórmula dentro del texto</button>
+    <button data-ins="codigo">{ } Código</button>
+    <hr>
+    <button data-ins="mapa">✺ Mapa mental</button>
+    <button data-ins="arbol">⋔ Árbol (p. ej. genealógico)</button>
+    <button data-ins="flujov">⇣ Flujo vertical</button>
+    <button data-ins="flujoh">⇢ Flujo horizontal</button>
+    <button data-ins="flujoc">↻ Flujo circular</button>
+    <hr>
+    <button data-ins="quote">❝ Cita en recuadro</button>
+    <button data-ins="concepto">✦ Concepto</button>
+    <button data-ins="definicion">❖ Definición</button>
+    <button data-ins="resumen">≡ Resumen</button>
+    <button data-ins="pros">✔ Pros</button>
+    <button data-ins="contras">✘ Contras</button>
+  </div>
+
+  <div id="pop-ayuda" class="pop hidden">
+    <h4>Cómo se escribe una novela aquí</h4>
+    <table>
+      <tr><td><code># El comienzo</code></td><td>capítulo nuevo (empieza en página nueva y se numera solo: «Capítulo 1»). Si ya escribes <code># Capítulo 1. El comienzo</code>, se respeta tal cual</td></tr>
+      <tr><td><code>## Subtítulo</code></td><td>justo debajo del <code>#</code>: subtítulo del capítulo; más abajo, un apartado</td></tr>
+      <tr><td><code># Prólogo</code> · <code># Lo que sea {-}</code></td><td>sin número (Prólogo, Epílogo, Agradecimientos… se reconocen solos; <code>{-}</code> para cualquier otro)</td></tr>
+      <tr><td><code>- Hola - dijo ella - . ¿Vienes?</code></td><td>se escribe «—Hola —dijo ella—. ¿Vienes?»: el guion al empezar es la raya de diálogo; con un espacio delante abre un inciso y el siguiente lo cierra pegado a la palabra. Los guiones entre letras (franco-alemán) se quedan. Retroceso justo después de una raya la vuelve guion</td></tr>
+      <tr><td>Una línea = un párrafo</td><td>con sangría, como en los libros (el primero tras un título o un cambio de escena, sin sangría). Las líneas en blanco no ocupan sitio</td></tr>
+      <tr><td><code>***</code> · <code>---</code> · <code>* * *</code></td><td>cambio de escena (se ve ⁂, o lo que elijas en ⚙ Libro)</td></tr>
+      <tr><td><code>*cursiva*</code> · <code>**negrita**</code> · <code>~~tachado~~</code></td><td>Ctrl+I · Ctrl+B (pensamientos, palabras extranjeras…)</td></tr>
+      <tr><td><code>&gt; Querido Samuel: …</code></td><td>carta, nota o texto insertado (en cursiva y con sangría)</td></tr>
+      <tr><td><code>:::epigrafe Autor</code><br><code>«La cita»</code><br><code>:::</code></td><td>epígrafe a la derecha, con el autor en versalitas. También <code>:::centro</code> (centrado), <code>:::poema</code> (versos) y <code>:::carta</code></td></tr>
+      <tr><td><code>%% salto %%</code></td><td>salto de página (lo que sigue empieza en la página siguiente)</td></tr>
+      <tr><td><code>%% lo que quieras %%</code></td><td>nota para ti: se ve en el editor, nunca en el libro</td></tr>
+      <tr><td><code>![pie|50%](foto)</code></td><td>foto o ilustración en su sitio del texto (arrástrala o pégala). Púlsala en la página para cambiar su tamaño</td></tr>
+      <tr><td><code>==resaltado==</code></td><td>rotulador (Ctrl+H), para marcar lo que hay que revisar</td></tr>
+      <tr><td><code>%% marcador canto 30 rosa T2 %%</code></td><td>marcador que sobresale de la página (lo pone «⚑ Marcador»; se arrastra por el borde y un clic lo cambia). Va en la página donde cae su línea</td></tr>
+      <tr><td><code>* idea</code> · <code>1. paso</code> · <code>[ ] tarea</code></td><td>listas (con asterisco: el guion es para los diálogos), numeradas y casillas</td></tr>
+      <tr><td>Tablas, fórmulas, código, mapas…</td><td>igual que en el Libretario: <code>| a | b |</code>, <code>$x^2$</code>, <code>```</code>, <code>:::mapa</code>, <code>:::arbol</code>, <code>:::flujo</code>…</td></tr>
+      <tr><td>Páginas</td><td>se hacen solas: el texto pasa a la siguiente cuando no cabe, cada capítulo empieza en página nueva, sin viudas ni huérfanas</td></tr>
+    </table>
+    <p class="mini">Atajos: ← → pasar página · Inicio / Fin · Enter escribir · Esc terminar / volver · Ctrl+Enter capítulo nuevo · V una/doble página · Ctrl+E exportar · Ctrl+. barra de estilo</p>
+  </div>
+
+  <div id="ctx" class="pop menu hidden"></div>
+  <div id="medir" aria-hidden="true"></div>
+  <div id="print"></div>
+
+  <script src="node_modules/katex/dist/katex.min.js"></script>
+  <script src="motor.js"></script>
+  <script src="ejemplo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

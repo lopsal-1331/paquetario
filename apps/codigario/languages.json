@@ -1,0 +1,30 @@
+[
+  { "id": "c", "name": "C / C++", "ext": ["c", "h", "cpp", "cc", "cxx", "hpp", "cu"], "line": "//", "block": ["/*", "*/"], "body": "braces",
+    "blocks": [
+      { "kind": "class", "re": "^\\s*(?:template\\s*<[^>]*>\\s*)?(?:typedef\\s+)?(?:class|struct|enum(?:\\s+class)?|union|namespace)\\s+(\\w+)[^;()]*$" },
+      { "kind": "function", "re": "^(?!\\s*(?:if|for|while|switch|return|else|do|case|using|typedef)\\b)[\\w:<>,*&\\s~\\[\\]]*?\\b([\\w:~]+)\\s*\\([^;]*$" }],
+    "import": "^\\s*#\\s*include\\s*[<\"]([^>\"]+)" },
+  { "id": "js", "name": "JavaScript / TypeScript", "ext": ["js", "mjs", "cjs", "ts", "jsx", "tsx"], "line": "//", "block": ["/*", "*/"], "body": "braces",
+    "blocks": [
+      { "kind": "class", "re": "^(?:export\\s+)?(?:default\\s+)?(?:abstract\\s+)?(?:class|interface|enum)\\s+(\\w+)" },
+      { "kind": "function", "re": "^(?:export\\s+)?(?:default\\s+)?(?:async\\s+)?function\\s*\\*?\\s*(\\w+)" },
+      { "kind": "function", "re": "^(?:export\\s+)?(?:const|let|var)\\s+(\\w+)\\s*=\\s*(?:async\\s*)?(?:\\([^)]*\\)|\\w+)\\s*=>" }],
+    "import": "(?:from\\s+|require\\(\\s*|import\\s+)['\"]([^'\"]+)['\"]" },
+  { "id": "java", "name": "Java", "ext": ["java"], "line": "//", "block": ["/*", "*/"], "body": "braces",
+    "blocks": [
+      { "kind": "class", "re": "^\\s*(?:(?:public|private|protected|abstract|final|static)\\s+)*(?:class|interface|enum|record)\\s+(\\w+)" }],
+    "import": "^\\s*import\\s+(?:static\\s+)?([\\w.*]+)" },
+  { "id": "pddl", "name": "PDDL", "ext": ["pddl"], "line": ";", "body": "parens",
+    "blocks": [{ "kind": "function", "re": "^\\s*\\(:(?:durative-)?action\\s+([\\w-]+)" }, { "kind": "code", "re": "^\\s*\\(:([\\w-]+)" }] },
+  { "id": "m", "name": "MATLAB / Octave", "ext": ["m"], "line": "%", "body": "next",
+    "blocks": [{ "kind": "function", "re": "^\\s*function\\s+(?:[^=]*=\\s*)?(\\w+)" }, { "kind": "code", "re": "^%%\\s+(.+)" }] },
+  { "id": "r", "name": "R", "ext": ["r"], "line": "#", "body": "braces",
+    "blocks": [{ "kind": "function", "re": "^([\\w.]+)\\s*(?:<-|=)\\s*function\\b" }], "import": "^\\s*(?:library|require)\\((\\w+)" },
+  { "id": "sh", "name": "Bash", "ext": ["sh", "bash", "zsh", "slurm"], "line": "#", "body": "braces",
+    "blocks": [{ "kind": "function", "re": "^\\s*(?:function\\s+)?([\\w-]+)\\s*\\(\\)" }] },
+  { "id": "sql", "name": "SQL", "ext": ["sql"], "line": "--", "block": ["/*", "*/"], "body": "next", "flags": "i",
+    "blocks": [{ "kind": "code", "re": "^\\s*(?:create\\s+(?:or\\s+replace\\s+)?(?:table|view|function|procedure|trigger|index)\\s+(?:if\\s+not\\s+exists\\s+)?)([\\w.\"]+)" },
+               { "kind": "code", "re": "^\\s*(select|insert|update|delete|with|alter|drop)\\b" }] },
+  { "id": "f90", "name": "Fortran", "ext": ["f90", "f95", "f03"], "line": "!", "body": "next", "flags": "i",
+    "blocks": [{ "kind": "function", "re": "^\\s*(?!end\\b)(?:[\\w()=*]+\\s+)*?(?:subroutine|function|program|module)\\s+(\\w+)" }], "import": "^\\s*use\\s+(\\w+)" }
+]

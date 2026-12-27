@@ -1,0 +1,18 @@
+{
+  "nombre": "Informe técnico",
+  "grupo": "Modernas",
+  "descripcion": "Franja de color, letra sin remates y números de sección en bloque",
+  "paleta": {
+    "principal": "#0F3D4C",
+    "secundario": "#E07A5F",
+    "claro": "#81B8C4",
+    "gris": "#58696F",
+    "fondo": "#EDF6F7"
+  },
+  "defecto": {
+    "columnas": 1,
+    "portada": "cabecera",
+    "tablas": "color",
+    "tipo": "Informe técnico"
+  }
+}

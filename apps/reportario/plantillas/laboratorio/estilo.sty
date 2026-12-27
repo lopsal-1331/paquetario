@@ -1,0 +1,19 @@
+%% estilo.sty -- Reportario: Práctica de laboratorio
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{estilo}[2026/12/25 Practica de laboratorio]
+\RequirePackage[sfdefault,lining]{FiraSans}
+\RequirePackage[italic]{mathastext}
+\RequirePackage[scaled=.86]{FiraMono}
+\RequirePackage[top=2.3cm,bottom=2.2cm,left=2.2cm,right=2.2cm,headheight=15pt]{geometry}
+\RequirePackage{titlesec,fancyhdr}
+\rusalistas\rusapies\rparrafos\rdoscolumnasflexibles
+\titleformat{\section}{\color{rprincipal}\Large\bfseries}{\textcolor{rsecundario}{\ttfamily\thesection}}{.6em}{}
+\titleformat{\subsection}{\color{rprincipal}\large\bfseries}{\textcolor{rsecundario}{\ttfamily\thesubsection}}{.6em}{}
+\titleformat{\subsubsection}{\color{rsecundario}\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{2ex plus .5ex}{.8ex}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{.8pt}\renewcommand{\headrule}{\color{rsecundario}\hrule width\headwidth height\headrulewidth}
+\fancyhead[L]{\small\color{rgris}\rasignatura}\fancyhead[R]{\small\color{rgris}\rtitulo}\fancyfoot[R]{\small\ttfamily\color{rprincipal}\rpagina}
+\fancypagestyle{rprimera}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[R]{\small\ttfamily\color{rprincipal}\rpagina}}
+\newcommand{\r@ficha}[2]{\rsi{#2}{\begin{minipage}[t]{.31\linewidth}{\scriptsize\color{rsecundario}\bfseries\MakeUppercase{#1}\par}\vspace{1pt}{\small\color{rprincipal}\raggedright#2\par}\end{minipage}\hfill}}
+\renewcommand{\rcabecera}{{\color{rprincipal}\fontsize{21}{25}\selectfont\bfseries\raggedright\rtitulo\par}\rsi{\rsubtitulo}{\vspace{3pt}{\large\color{rgris}\rsubtitulo\par}}\vspace{8pt}\begin{tcolorbox}[enhanced,sharp corners,boxrule=0pt,toprule=2pt,colframe=rsecundario,colback=rfondo,left=10pt,right=10pt,top=8pt,bottom=8pt,width=\textwidth,before skip=0pt,after skip=0pt]\r@ficha{Asignatura}{\rasignatura}\r@ficha{Entrega}{\rtipo}\r@ficha{Fecha}{\rfecha}\par\vspace{7pt}{\scriptsize\color{rsecundario}\bfseries AUTORÍA\par}\vspace{1pt}{\small\color{rprincipal}\rautoreslinea\par}\end{tcolorbox}\vspace{12pt}}
+\endinput

@@ -1,0 +1,17 @@
+{
+  "nombre": "Hoja de puntitos",
+  "grupo": "Cálidas",
+  "descripcion": "Como tu tarea de Ciberseguridad: papel de puntos, márgenes finos y dos columnas",
+  "paleta": {
+    "principal": "#23272E",
+    "secundario": "#3F6CB4",
+    "claro": "#C3CAD6",
+    "gris": "#7C838E",
+    "fondo": "#F6F8FB"
+  },
+  "defecto": {
+    "columnas": 2,
+    "portada": "cabecera",
+    "tipo": "Tarea"
+  }
+}

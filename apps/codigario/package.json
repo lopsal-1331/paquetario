@@ -1,0 +1,13 @@
+{
+  "name": "codigario",
+  "productName": "Codigario",
+  "version": "0.1.0",
+  "description": "Understand code and notebooks through an interactive map",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron43 .",
+    "test": "python -B tests/test_analyze.py && python -B tests/test_runner.py && node --test tests/*.test.js"
+  },
+  "license": "MIT",
+  "dependencies": { "katex": "^0.16.47" }
+}

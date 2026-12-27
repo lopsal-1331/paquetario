@@ -1,0 +1,30 @@
+%% estilo.sty -- Reportario: Informe técnico
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{estilo}[2026/12/25 Informe tecnico]
+\RequirePackage[default]{sourcesanspro}
+\RequirePackage[italic]{mathastext}
+\RequirePackage[scaled=.85]{beramono}
+\RequirePackage[top=2.5cm,bottom=2.3cm,left=2.5cm,right=2.1cm,headheight=15pt]{geometry}
+\RequirePackage{titlesec,fancyhdr}
+\rusalistas\rusapies\rparrafos\rdoscolumnasflexibles
+\newcommand{\r@num}[1]{\colorbox{rprincipal}{\color{white}\bfseries\rule[-.25em]{0pt}{1.05em}\,#1\,}}
+\titleformat{\section}{\color{rprincipal}\Large\bfseries}{\r@num{\thesection}}{.55em}{}
+\titleformat{\subsection}{\color{rsecundario}\large\bfseries}{\thesubsection}{.6em}{}
+\titleformat{\subsubsection}{\color{rprincipal}\normalsize\bfseries}{\thesubsubsection}{.6em}{}
+\titlespacing*{\section}{0pt}{2ex plus .5ex}{1ex}\titlespacing*{\subsection}{0pt}{1.4ex plus .3ex}{.5ex}
+% franja lateral en todas las páginas
+\AddToHook{shipout/background}{\put(0,-\paperheight){\begin{tikzpicture}\useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);\fill[rprincipal] (0,0) rectangle (.55cm,\paperheight);\fill[rsecundario] (.55cm,0) rectangle (.68cm,\paperheight);\end{tikzpicture}}}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\small\color{rgris}\rasignatura}\fancyhead[R]{\small\color{rgris}\rtitulo}\fancyfoot[R]{\small\color{rprincipal}\bfseries\rpagina}
+\fancypagestyle{rprimera}{\fancyhf{}\fancyfoot[R]{\small\color{rprincipal}\bfseries\rpagina}}
+\renewcommand{\rcabecera}{\begin{tcolorbox}[enhanced,sharp corners,boxrule=0pt,colback=rprincipal,coltext=white,left=14pt,right=14pt,top=14pt,bottom=12pt,width=\textwidth,before skip=0pt,after skip=0pt,overlay={\fill[rsecundario] (frame.south west) rectangle ([yshift=4pt]frame.south east);}]
+  {\small\color{rclaro}\bfseries\MakeUppercase{\rtipo}\rsi{\rasignatura}{\ \,/\ \,\rasignatura}\hfill\mdseries\rcurso}\par\vspace{9pt}{\fontsize{22}{26}\selectfont\bfseries\raggedright\rtitulo\par}\rsi{\rsubtitulo}{\vspace{4pt}{\large\color{rclaro}\rsubtitulo\par}}\vspace{11pt}{\small\rautoreslinea\hfill\rfecha}\end{tcolorbox}\vspace{16pt}}
+\renewcommand{\rportada}{\begin{tikzpicture}[remember picture,overlay]
+  \fill[rprincipal] (current page.north west) rectangle (current page.south east);
+  \fill[rsecundario] ([yshift=-14.2cm]current page.north west) -- ([yshift=-10.4cm]current page.north east) -- ([yshift=-10.9cm]current page.north east) -- ([yshift=-14.7cm]current page.north west) -- cycle;
+  \fill[rfondo] ([yshift=-14.9cm]current page.north west) -- ([yshift=-11.1cm]current page.north east) -- (current page.south east) -- (current page.south west) -- cycle;
+  \node[anchor=north west,text width=15cm,align=left,text=white] at ([xshift=2.5cm,yshift=-2.6cm]current page.north west) {{\color{rclaro}\bfseries\MakeUppercase{\rtipo}\par}\vspace{12pt}{\fontsize{32}{37}\selectfont\bfseries\raggedright\rtitulo\par}\rsi{\rsubtitulo}{\vspace{10pt}{\Large\color{rclaro}\rsubtitulo\par}}};
+  \node[anchor=south west,text width=15cm,align=left,text=rprincipal] at ([xshift=2.5cm,yshift=2.4cm]current page.south west) {{\large\rautores}\vspace{12pt}{\color{rgris}\rasignatura\par\rprograma\par\runiversidad\par\rcurso\rsi{\rfecha}{ -- \rfecha}}};
+\end{tikzpicture}}
+\renewcommand{\rcontraportada}{\begin{tikzpicture}[remember picture,overlay]\fill[rprincipal] (current page.north west) rectangle (current page.south east);\fill[rsecundario] ([yshift=-14.2cm]current page.north west) -- ([yshift=-10.4cm]current page.north east) -- ([yshift=-10.9cm]current page.north east) -- ([yshift=-14.7cm]current page.north west) -- cycle;\node[text=white,align=center] at ([yshift=4cm]current page.south) {\Large\bfseries\rtitulo\\[6pt]\normalsize\rautoresnombres};\end{tikzpicture}}
+\endinput

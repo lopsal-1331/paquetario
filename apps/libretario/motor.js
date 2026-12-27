@@ -1,0 +1,976 @@
+// Libretario — motor: lee la libreta, maqueta cada página sobre la cuadrícula de puntos
+// y coloca las fotos según el esquema de página (automático o elegido).
+(() => {
+  const BASE = 20;                    // unidad para el tamaño de la hoja (px)
+  let G = 20;                         // separación de los puntos: cambia con cada libreta (cuadricula:)
+
+  // Tamaños en celdas de la cuadrícula (ancho × alto)
+  const TAMANOS = {
+    a6:       { w: 21, h: 30, nombre: 'Bolsillo (A6)' },
+    viajera:  { w: 22, h: 40, nombre: 'Viajera (11×21)' },
+    cuadrada: { w: 25, h: 25, nombre: 'Cuadrada' },
+    a5:       { w: 29, h: 41, nombre: 'Cuaderno (A5)' },
+  };
+  const PAPELES = { puntos: 'Puntitos', cuadricula: 'Cuadrícula', rayas: 'Rayas', liso: 'Liso' };
+  // Nombres antiguos de color de papel (ahora el papel es cualquier color #hex)
+  const COLORES_PAPEL = {
+    blanco: { fondo: '#fdfcf9', nombre: 'Blanco' }, crema: { fondo: '#f7f1e3', nombre: 'Crema' },
+    kraft: { fondo: '#e6d5b8', nombre: 'Kraft' }, gris: { fondo: '#ebeae6', nombre: 'Gris perla' },
+    rosa: { fondo: '#f8ebe8', nombre: 'Rosa palo' }, negro: { fondo: '#232228', nombre: 'Negro' },
+  };
+  // Paletas completas de libreta: papel, puntos, tinta, títulos, subrayador y tapa
+  const PALETAS = [
+    { nombre: 'Crema clásica', papel: '#f7f1e3', puntos: '#b9ad97', tinta: '#2b2d42', titulos: '#2b2d42', acento: '#ffe066', tapa: '#c96f53' },
+    { nombre: 'Kraft', papel: '#e6d5b8', puntos: '#a48a63', tinta: '#3d2b1f', titulos: '#7a3b1d', acento: '#f6b26b', tapa: '#6b4f36' },
+    { nombre: 'Blanco minimal', papel: '#fdfcf9', puntos: '#c9c9cf', tinta: '#1f2024', titulos: '#1f2024', acento: '#d9e3f0', tapa: '#1f1f24' },
+    { nombre: 'Rosa', papel: '#fbeeee', puntos: '#d9b3b3', tinta: '#4a2b33', titulos: '#b4436c', acento: '#ffc2d1', tapa: '#d98ba4' },
+    { nombre: 'Menta', papel: '#eef6f0', puntos: '#a9c4b2', tinta: '#22392d', titulos: '#2f7a57', acento: '#b8f2c8', tapa: '#6d9a7c' },
+    { nombre: 'Lavanda', papel: '#f3f0fa', puntos: '#bbb2d4', tinta: '#2e2645', titulos: '#6a4fb3', acento: '#d8c8ff', tapa: '#8a6fb0' },
+    { nombre: 'Océano', papel: '#eef4f8', puntos: '#a6bccb', tinta: '#15304a', titulos: '#1d5f8c', acento: '#a5d8ff', tapa: '#2f5d8a' },
+    { nombre: 'Otoño', papel: '#f8efe2', puntos: '#c9b08d', tinta: '#3b2618', titulos: '#b5473a', acento: '#ffc078', tapa: '#a3542f' },
+    { nombre: 'Matcha', papel: '#f1f2e4', puntos: '#b5b896', tinta: '#2d3320', titulos: '#5f7a2e', acento: '#d8ec9a', tapa: '#7c8f4e' },
+    { nombre: 'Limón', papel: '#fffbea', puntos: '#d6cc9e', tinta: '#2f2c1c', titulos: '#c27c0e', acento: '#fff066', tapa: '#e3a64f' },
+    { nombre: 'Cereza', papel: '#fdf3f0', puntos: '#d8b4ab', tinta: '#3a1d1d', titulos: '#b0263e', acento: '#ffb3b3', tapa: '#8c1c2e' },
+    { nombre: 'Sepia', papel: '#efe4d0', puntos: '#b8a27f', tinta: '#4a3523', titulos: '#4a3523', acento: '#e8c99a', tapa: '#5a4330' },
+    { nombre: 'Pizarra', papel: '#2b3a36', puntos: '#5b6f69', tinta: '#eef1e8', titulos: '#ffe9a8', acento: '#7a9d6b', tapa: '#1d2a27' },
+    { nombre: 'Noche', papel: '#232228', puntos: '#55535e', tinta: '#f1eee8', titulos: '#ffd166', acento: '#6a5acd', tapa: '#16151a' },
+    { nombre: 'Azul medianoche', papel: '#1d2433', puntos: '#45506a', tinta: '#e8edf7', titulos: '#9ecbff', acento: '#3f6fb5', tapa: '#121826' },
+    { nombre: 'Gris perla', papel: '#ebeae6', puntos: '#b3b1ab', tinta: '#2a2a2a', titulos: '#555b6e', acento: '#ffd6a5', tapa: '#555b6e' },
+  ];
+  const ENCUADERNACIONES = { espiral: 'Espiral', cosida: 'Cosida', anillas: 'Anillas' };
+
+  // Esquemas de página. «auto» elige según cuántas fotos haya y su forma.
+  const ESQUEMAS = {
+    libre:          { nombre: 'Libre',            fotos: false, desc: 'Texto a lo largo de la página' },
+    'dos-columnas': { nombre: 'Dos columnas',     fotos: false, desc: 'El texto en dos columnas' },
+    cornell:        { nombre: 'Cornell',          fotos: false, desc: 'Preguntas (## o ?) a la izquierda, ideas a la derecha y «Resumen:» abajo' },
+    enlinea:        { nombre: 'En su sitio',      fotos: true,  desc: 'Cada foto donde la pusiste en el texto, entre lo de arriba y lo de abajo' },
+    arriba:         { nombre: 'Fotos arriba',     fotos: true,  desc: 'Fotos en una franja arriba y el texto debajo' },
+    abajo:          { nombre: 'Fotos abajo',      fotos: true,  desc: 'El texto primero y las fotos al pie' },
+    lado:           { nombre: 'Foto al lado',     fotos: true,  desc: 'Fotos en una columna al borde y el texto al lado (va bien con fotos verticales)' },
+    destacada:      { nombre: 'Una destacada',    fotos: true,  desc: 'La primera foto grande y las demás en fila' },
+    mosaico:        { nombre: 'Mosaico',          fotos: true,  desc: 'Todas las fotos en filas que ocupan casi toda la página' },
+    collage:        { nombre: 'Collage',          fotos: true,  desc: 'Fotos tipo polaroid con cinta, un poco torcidas' },
+  };
+
+  // Tamaño de letra relativo a la cuadrícula para que cada fuente «quepa» entre puntos
+  const ESCALA_FUENTE = {
+    'Caveat': 1.18, 'Indie Flower': 0.9, 'Gaegu': 1.05, 'Kalam': 0.86, 'Gochi Hand': 0.95,
+    'Shadows Into Light Two': 0.95, 'Klee One': 0.78, 'Comic Neue': 0.84, 'Fredoka': 0.8,
+    'Fuzzy Bubbles': 0.82, 'Grape Nuts': 0.95, 'Love Ya Like A Sister': 0.85, 'Over the Rainbow': 0.9,
+    'Waiting for the Sunrise': 0.95, 'The Girl Next Door': 0.82, 'Swanky and Moo Moo': 0.95,
+    'Annie Use Your Telescope': 0.95, 'Crafty Girls': 0.82, 'Give You Glory': 0.82, 'Nerko One': 0.95,
+    'Sticky Notes': 0.95, 'Teacher Notes': 0.95, 'OhMyNotes': 0.95, 'Evoley Notes': 0.95, 'Balsamiq Sans': 0.8,
+    'Boli Redondo': 0.9, 'Patrick Hand': 0.95,
+  };
+  const LETRAS_A_MANO = [
+    // del sistema
+    'Caveat', 'Gaegu', 'Kalam', 'Kalam Light', 'Indie Flower', 'Gochi Hand', 'Shadows Into Light Two', 'Klee One', 'Fuzzy Bubbles',
+    'Grape Nuts', 'Love Ya Like A Sister', 'Over the Rainbow', 'Waiting for the Sunrise', 'The Girl Next Door', 'Swanky and Moo Moo',
+    'Annie Use Your Telescope', 'Crafty Girls', 'Give You Glory', 'Nerko One', 'Sticky Notes', 'Teacher Notes', 'OhMyNotes',
+    'Evoley Notes', 'Atmosphier Notes', 'Boho Notes', 'Book Notes', 'Childish Notes', 'Clean Notes', 'Cute Notes', 'Lovely Notes',
+    'Notes Agatha', 'Keiko Script', 'Cherry', 'Coco', 'Matcha', 'Mochi', 'Peach', 'Yuyu', 'Milky Biscuit', 'Gaitera Ball', 'Hashtag',
+    'Mouly', 'Lemon', 'Wonderful Butterfly', 'Garamond a Mano', 'Nova a Mano', 'Azeret a Mano', 'Boli Redondo', 'Comic Neue',
+    'Balsamiq Sans', 'Fredoka',
+    // descargadas de Google Fonts para el Libretario
+    'Patrick Hand', 'Architects Daughter', 'Gloria Hallelujah', 'Nanum Pen Script', 'Reenie Beanie', 'Covered By Your Grace',
+    'Just Another Hand', 'Coming Soon', 'Schoolbell', 'Short Stack', 'Delius', 'Mali', 'Itim', 'Handlee', 'Neucha', 'Amatic SC',
+    'Permanent Marker', 'Sue Ellen Francisco', 'Pangolin', 'Playpen Sans', 'Edu SA Beginner', 'Delicious Handrawn', 'Shantell Sans',
+    'Caveat Brush', 'Gamja Flower', 'Yomogi', 'Sriracha', 'Dekko', 'Mynerve', 'Kite One', 'Nothing You Could Do', 'Loved by the King',
+    'Walter Turncoat', 'Cedarville Cursive', 'Hi Melody', 'Poor Story',
+  ];
+
+  const DEFAULTS = {
+    tapa: '#c96f53', 'tapa-dibujo': 'liso', papel: 'puntos', 'color-papel': '#f7f1e3', 'color-puntos': '', tamano: 'a6',
+    encuadernacion: 'espiral', letra: 'Caveat', 'escala-letra': '1', cuadricula: '20', 'tamano-punto': '1',
+    tinta: '#2b2d42', titulos: '', acento: '#ffe066', cinta: 'si', numeros: 'si', justificar: 'si', 'escala-formulas': '1',
+    'codigo-linea': 'Victor Mono', 'codigo-bloque': 'Victor Mono', 'escala-codigo-linea': '1', 'escala-codigo-bloque': '1',
+    'estilo-codigo': 'libreta', 'colorear-codigo': 'si', 'escala-tablas': '1', 'ajustar-tablas': 'si',
+  };
+  const ORDEN_META = Object.keys(DEFAULTS).concat(['creada']);
+
+  /* ---------- Archivo ---------- */
+  const SEP_RE = /\n[ \t]*%% página %%[ \t]*(?:\n|$)/;
+  function parse(txt) {
+    txt = String(txt || '').replace(/\r\n?/g, '\n');
+    const meta = {};
+    let body = txt;
+    const fm = txt.match(/^---\n([\s\S]*?)\n---\n?/);
+    if (fm) {
+      for (const l of fm[1].split('\n')) {
+        const m = l.match(/^([\w\-ñ]+):\s*(.*)$/);
+        if (m) meta[m[1] === 'tamaño' ? 'tamano' : m[1]] = m[2].replace(/^["']|["']$/g, '').trim();
+      }
+      body = txt.slice(fm[0].length);
+    }
+    const pages = body.split(SEP_RE);
+    return { meta, pages: pages.length ? pages : [''] };
+  }
+  function serialize(meta, pages) {
+    const keys = ORDEN_META.filter((k) => meta[k] != null && meta[k] !== '').concat(Object.keys(meta).filter((k) => !ORDEN_META.includes(k)));
+    const fm = keys.map((k) => `${k}: ${/^#|:/.test(meta[k]) ? `"${meta[k]}"` : meta[k]}`).join('\n');
+    return `---\n${fm}\n---\n` + pages.join('\n%% página %%\n');
+  }
+  function config(meta) {
+    const c = { ...DEFAULTS, ...meta };
+    c.size = TAMANOS[c.tamano] || TAMANOS.a6;
+    const fondo = COLORES_PAPEL[c['color-papel']]?.fondo || (isHex(c['color-papel']) ? c['color-papel'] : '#f7f1e3');
+    const oscuro = luma(fondo) < 0.45;
+    // En papel oscuro, si la tinta es oscura, se escribe en blanco
+    if (oscuro && luma(c.tinta) < 0.45) c.tinta = '#f1eee8';
+    if (!oscuro && luma(c.tinta) > 0.7) c.tinta = '#2b2d42';
+    c.paper = { fondo, oscuro, punto: isHex(c['color-puntos']) ? c['color-puntos'] : mix(fondo, c.tinta, oscuro ? 0.28 : 0.3) };
+    if (!isHex(c.titulos)) c.titulos = c.tinta;
+    c.g = Math.max(12, Math.min(32, parseFloat(c.cuadricula) || 20));
+    c.pt = Math.max(0.3, Math.min(3, parseFloat(c['tamano-punto']) || 1));
+    c.esc = (ESCALA_FUENTE[c.letra] || AUTO_ESCALA[c.letra] || 1) * (parseFloat(c['escala-letra']) || 1);
+    // línea base real del texto dentro de cada renglón (de alto G): ahí van los puntos, las rayas y la cuadrícula
+    c.ad = LINEA_BASE[c.letra] ?? 0.28;
+    c.base = c.g / 2 + c.ad * c.g * c.esc;
+    c.cod = coloresCodigo(c);
+    return c;
+  }
+  const isHex = (h) => /^#[0-9a-f]{6}$/i.test(String(h || ''));
+  function mix(a, b, t) {
+    const p = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+    const A = p(a), B = p(b);
+    return '#' + A.map((v, k) => Math.round(v + (B[k] - v) * t).toString(16).padStart(2, '0')).join('');
+  }
+  function luma(hex) {
+    const m = String(hex).match(/^#?([0-9a-f]{6})$/i);
+    if (!m) return 0;
+    const n = parseInt(m[1], 16);
+    return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  }
+
+  /* ---------- Página: directiva, fotos y líneas de texto ---------- */
+  const IMG_RE = /^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/;
+  const DIR_RE = /^\s*\{([^}]*)\}\s*$/;
+  // Marcadores (post-its alargados que sobresalen de la página): una línea por marcador, al final de su página
+  //   %% marcador <canto|arriba|abajo> <posición 0-100> <color> [texto o símbolo] %%
+  // canto = el borde de fuera (vertical), posición desde arriba; arriba/abajo: posición desde el lomo
+  const MARCADOR_RE = /^\s*%%\s*marcador\s+(canto|arriba|abajo)\s+(\d{1,3}(?:\.\d+)?)%?\s+(#[0-9a-f]{6}|[a-zñ]+)(?:\s+(.*?))?\s*%%\s*$/i;
+  const COLORES_MARCA = { amarillo: '#ffd84d', naranja: '#ff9f4a', rosa: '#ff7eb0', lila: '#b08cff', azul: '#5fb4ff', verde: '#6fd38a', rojo: '#ff5f5f', gris: '#a9a9b2' };
+  const colorMarca = (c) => COLORES_MARCA[String(c).toLowerCase()] || (isHex(c) ? c : COLORES_MARCA.amarillo);
+  function marcas(text) {
+    const out = [];
+    String(text || '').split('\n').forEach((t) => {
+      const m = t.match(MARCADOR_RE);
+      if (m) out.push({ lado: m[1].toLowerCase(), pos: Math.max(0, Math.min(100, +m[2])) / 100, color: m[3].toLowerCase(), texto: (m[4] || '').trim() });
+    });
+    return out;
+  }
+  // Reescribe los marcadores de una página: fuera las líneas viejas, las nuevas al final
+  function setMarcas(text, lista) {
+    const lines = String(text || '').split('\n').filter((t) => !MARCADOR_RE.test(t));
+    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    const ms = lista.map((m) => `%% marcador ${m.lado} ${Math.round(m.pos * 1000) / 10} ${m.color}${m.texto ? ' ' + m.texto.replace(/%%/g, '%') : ''} %%`);
+    return [...lines, ...(ms.length && lines.length ? [''] : []), ...ms].join('\n');
+  }
+  function splitPage(text) {
+    const lines = String(text || '').split('\n');
+    const out = { esquema: null, imgs: [], lines: [] };   // lines: [{t, i}] con i = nº de línea en la página
+    let first = true;
+    lines.forEach((t, i) => {
+      if (first && DIR_RE.test(t)) {
+        const words = t.match(DIR_RE)[1].trim().split(/\s+/);
+        for (const w of words) if (ESQUEMAS[w]) out.esquema = w;
+        first = false;
+        return;
+      }
+      if (MARCADOR_RE.test(t)) return;   // los marcadores no se escriben en la página
+      if (t.trim()) first = false;
+      const im = t.match(IMG_RE);
+      if (im) {
+        const t2 = im[1].match(/^(.*?)\s*\|\s*(\d{1,3})\s*%?\s*$/);   // ![pie|50%](foto) → la mitad del ancho
+        out.imgs.push({ alt: t2 ? t2[1] : im[1], src: im[2], i, tam: t2 ? Math.max(10, Math.min(100, +t2[2])) / 100 : null });
+      }
+      else out.lines.push({ t, i });
+    });
+    // fuera las líneas vacías del final
+    while (out.lines.length && !out.lines[out.lines.length - 1].t.trim()) out.lines.pop();
+    return out;
+  }
+  function setEsquema(text, esquema) {
+    const lines = String(text || '').split('\n');
+    const k = lines.findIndex((l) => l.trim());
+    const has = k >= 0 && DIR_RE.test(lines[k]);
+    if (has) {
+      const rest = lines[k].match(DIR_RE)[1].trim().split(/\s+/).filter((w) => w && !ESQUEMAS[w]);
+      const words = esquema ? [esquema, ...rest] : rest;
+      if (words.length) lines[k] = `{${words.join(' ')}}`; else lines.splice(k, 1);
+    } else if (esquema) lines.unshift(`{${esquema}}`);
+    return lines.join('\n');
+  }
+
+  /* ---------- Texto a mano ---------- */
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  // Fórmulas con KaTeX (si no está, se ve el código tal cual)
+  function math(tex, display) {
+    try { if (window.katex) return window.katex.renderToString(tex, { throwOnError: false, displayMode: display, output: 'html' }); } catch { /* sigue */ }
+    return esc(tex);
+  }
+  function inline(s) {
+    const keep = [];
+    const ph = (html) => { keep.push(html); return `\u0000${keep.length - 1}\u0000`; };
+    s = String(s).replace(/`([^`]+)`/g, (_m, c) => ph(`<code>${esc(c)}</code>`))
+      .replace(/\$\$([^$\n]+?)\$\$/g, (_m, t) => ph(`<span class="mate grande">${math(t.trim(), true)}</span>`))   // $$…$$ dentro de una frase
+      .replace(/\$(?=\S)([^$\n]*?\S)\$/g, (_m, t) => ph(`<span class="mate">${math(t, false)}</span>`));
+    let h = esc(s);
+    h = h.replace(/==([^=]+)==/g, '<mark>$1</mark>')
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .replace(/(^|[^\w*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')
+      .replace(/(^|[^\w])_([^_\s][^_]*)_/g, '$1<i>$2</i>')
+      .replace(/~~([^~]+)~~/g, '<s>$1</s>')
+      .replace(/(^|\s)(-&gt;|=&gt;)(\s|$)/g, '$1<span class="flecha">→</span>$3')
+      .replace(/&lt;-(\s|$)/g, '<span class="flecha">←</span>$1')
+      .replace(/(?<!-|&lt;)--(?!-|&gt;)(\s*)([^\n]*?\S)(\s*)(?<!-|&lt;)--(?!-|&gt;)/g, '—$1<i class="inciso">$2</i>$3—')   // -- inciso -- → —<i>inciso</i>—
+      .replace(/(?<!-|&lt;)--(?!-|&gt;)/g, '—')   // -- → guion largo (no en ---, --> ni <--)
+      .replace(/\u0000(\d+)\u0000/g, (_m, n) => keep[n]);
+    return h;
+  }
+  // Convierte las líneas en bloques; todos miden un número entero de líneas de cuadrícula
+  function renderLines(lines) {
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const { t, i: li } = lines[i];
+      if (t.startsWith('\u0000F')) { out.push(FOTOS_LINEA[+t.slice(2)] || ''); i++; continue; }   // fotos en su sitio
+      const ind = (t.match(/^\s*/)[0].replace(/\t/g, '  ').length / 2) | 0;
+      const s = t.trim();
+      const pad = ` data-l="${li}"` + (ind ? ` style="margin-left:${ind * G}px"` : '');
+      let m;
+      if (!s) { out.push(`<div class="vacia" data-l="${li}"></div>`); i++; continue; }
+      if ((m = s.match(/^:::\s*(mapa|arbol|árbol|flujo|flujov|flujoh|flujoc)\b\s*(.*)$/i))) {   // :::mapa / :::arbol / :::flujo(v|h|c) … :::
+        const inner = [];
+        i++;
+        while (i < lines.length && !/^\s*:::\s*$/.test(lines[i].t)) inner.push(lines[i++].t);
+        i++;
+        const tb = tipoBloque(m[1]);
+        if (tb === 'flujoc') out.push(flujoCHTML(m[2].trim(), inner, pad));
+        else if (tb.startsWith('flujo')) out.push(flujoHTML(tb === 'flujoh' ? 'h' : 'v', m[2].trim(), inner, pad));
+        else out.push(mapaHTML(tb === 'mapa' ? 'mapa' : 'arbol', m[2].trim(), inner, pad));
+        continue;
+      }
+      if (i + 1 < lines.length && /^\s*[├└]/.test(lines[i + 1].t) && !/^[#>|!:`$-]/.test(s)) {   // árbol pegado con ├─ │ └─
+        const inner = [t];
+        i++;
+        while (i < lines.length && /^\s*[│├└]/.test(lines[i].t)) inner.push(lines[i++].t);
+        out.push(mapaHTML('arbol', '', inner, pad));
+        continue;
+      }
+      if ((m = s.match(/^:::\s*([\wáéíóúñÁÉÍÓÚÑ]+)(\+?)\s*(.*)$/)) && BLOQUES[tipoBloque(m[1])]) {   // :::ejercicio Título … ::: (ejercicio+ = continuación)
+        const inner = [];
+        i++;
+        while (i < lines.length && !/^\s*:::\s*$/.test(lines[i].t)) inner.push(lines[i++]);
+        i++;
+        out.push(bloque(tipoBloque(m[1]), m[3].replace(/^[:·\-–—]\s*/, ''), inner, pad, !!m[2]));
+        continue;
+      }
+      if (/^:::\s*$/.test(s)) { i++; continue; }   // cierre suelto: no se pinta
+      if (/^```/.test(s)) {                         // bloque de código (```python … ```)
+        const lang = s.slice(3).trim().toLowerCase();
+        const code = [];
+        i++;
+        while (i < lines.length && !/^\s*```/.test(lines[i].t)) code.push(lines[i++].t);
+        i++;
+        const src = code.join('\n');
+        out.push(`<pre class="codigo snap"${pad}>${src ? (COLOREAR ? colorear(src, lang) : esc(src)) : ' '}</pre>`);
+        continue;
+      }
+      if (/^\$\$/.test(s)) {                         // fórmula en bloque: $$ … $$ (en una o varias líneas)
+        let tex = s.slice(2);
+        if (/\$\$$/.test(tex) && tex.length >= 2) { tex = tex.slice(0, -2); i++; }
+        else {
+          i++;
+          while (i < lines.length && !/\$\$\s*$/.test(lines[i].t)) tex += '\n' + lines[i++].t;
+          if (i < lines.length) tex += '\n' + lines[i++].t.replace(/\$\$\s*$/, '');
+        }
+        out.push(`<div class="formula snap"${pad}>${math(tex.trim(), true)}</div>`);
+        continue;
+      }
+      if (/^\|/.test(s)) {                           // tabla: filas que empiezan por |
+        const rows = [];
+        while (i < lines.length && /^\s*\|/.test(lines[i].t)) rows.push(lines[i++].t.trim());
+        out.push(tabla(rows, pad));
+        continue;
+      }
+      if (/^>\s?/.test(s)) {                        // pósit: líneas seguidas que empiezan por >
+        const grp = [];
+        while (i < lines.length && /^\s*>\s?/.test(lines[i].t)) { grp.push(inline(lines[i].t.trim().replace(/^>\s?/, ''))); i++; }
+        out.push(`<div class="posit"${pad}>${grp.map((g) => `<p>${g || '&nbsp;'}</p>`).join('')}</div>`);
+        continue;
+      }
+      if (/^!!\s/.test(s)) {                        // recuadro «importante»
+        const grp = [];
+        while (i < lines.length && /^\s*!!\s/.test(lines[i].t)) { grp.push(inline(lines[i].t.trim().slice(3))); i++; }
+        out.push(`<div class="importante"${pad}>${grp.map((g) => `<p>${g}</p>`).join('')}</div>`);
+        continue;
+      }
+      i++;
+      if ((m = s.match(/^(#{1,3})\s+(.*)$/))) out.push(m[1].length === 1
+        ? `<h1${pad}><span class="h1t">${inline(m[2])}</span></h1>`   // el span lleva el trazo de rotulador (uno por línea)
+        : `<h${m[1].length}${pad}>${inline(m[2])}</h${m[1].length}>`);
+      else if (/^(-{3,}|\*{3,}|_{3,})$/.test(s)) out.push(`<div class="raya"${pad}></div>`);
+      else if ((m = s.match(/^(?:[-*]\s+)?\[( |x|X)\]\s*(.*)$/))) {
+        const on = m[1] !== ' ';
+        out.push(`<div class="tarea${on ? ' hecha' : ''}"${pad}><span class="caja"></span><span>${inline(m[2])}</span></div>`);
+      } else if ((m = s.match(/^[-*•]\s+(.*)$/))) out.push(`<div class="vineta"${pad}><span class="bola">${ind % 2 ? '◦' : '•'}</span><span>${inline(m[1])}</span></div>`);
+      else if ((m = s.match(/^(\d+)[.)]\s+(.*)$/))) out.push(`<div class="vineta numerada"${pad}><span class="bola">${m[1]}.</span><span>${inline(m[2])}</span></div>`);
+      else if ((m = s.match(/^(?:=>|->)\s*(.*)$/))) out.push(`<div class="vineta flechita"${pad}><span class="bola">→</span><span>${inline(m[1])}</span></div>`);
+      else out.push(`<p${pad}>${inline(t.trim())}</p>`);
+    }
+    return out.join('');
+  }
+
+  // Bloques de ejercicio, ejemplo… numerados a lo largo de la libreta (CUENTA llega de las páginas anteriores)
+  const BLOQUES = {
+    ejercicio: { nombre: 'Ejercicio', icono: '✎', num: true },
+    ejemplo: { nombre: 'Ejemplo', icono: '◆', num: true },
+    solucion: { nombre: 'Solución', icono: '✓' },
+    definicion: { nombre: 'Definición', icono: '❖' },
+    concepto: { nombre: 'Concepto', icono: '✦' },
+    resumen: { nombre: 'Resumen', icono: '≡' },
+    conclusion: { nombre: 'Conclusión', icono: '∴' },
+    q: { nombre: 'Pregunta', icono: '?', num: true },
+    hip: { nombre: 'Hipótesis', icono: 'Ⓗ', num: true },
+    sup: { nombre: 'Supuesto', icono: 'Ⓢ', num: true },
+    quote: { nombre: 'Cita', icono: '❝' },
+    cita: { nombre: 'Cita', icono: '❝' },
+    teorema: { nombre: 'Teorema', icono: '★', num: true },
+    pros: { nombre: 'Pros', icono: '✔' },
+    contras: { nombre: 'Contras', icono: '✘' },
+    limitaciones: { nombre: 'Limitaciones', icono: '⚠' },
+  };
+  let CUENTA = {};
+  const ALIAS_BLOQUE = { hipotesis: 'hip', supuesto: 'sup', supuestos: 'sup', conclusiones: 'conclusion', pregunta: 'q', preguntas: 'q' };
+  const tipoBloque = (t) => { const k = String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); return ALIAS_BLOQUE[k] || k; };
+  function bloque(tipo, titulo, inner, pad, cont = false) {
+    const B = BLOQUES[tipo];
+    let n = '';
+    if (B.num) n = ' ' + (cont ? CUENTA[tipo] || 1 : (CUENTA[tipo] = (CUENTA[tipo] || 0) + 1));   // la continuación no cuenta
+    else if (tipo === 'solucion' && CUENTA.ejercicio) n = ' ' + CUENTA.ejercicio;   // la del último ejercicio
+    if (cont) n += ' (cont.)';
+    while (inner.length && !inner[inner.length - 1].t.trim()) inner.pop();
+    if (tipo === 'q') {   // pregunta (el título, o la primera línea) y su respuesta debajo
+      let preg = titulo.trim();
+      if (!preg && !cont) { const k = inner.findIndex((l) => l.t.trim()); if (k >= 0) { preg = inner[k].t.trim(); inner = inner.slice(k + 1); } }
+      while (inner.length && !inner[0].t.trim()) inner = inner.slice(1);
+      return `<div class="bloque b-q snap"${pad}><div class="q-preg"><span class="q-n">P${n.trim()}</span><span class="q-txt">${inline(preg) || '…'}</span></div>` +
+        (inner.length ? `<div class="q-resp"><span class="q-n r">R</span><div class="b-cuerpo">${renderLines(inner)}</div></div>` : '') + `</div>`;
+    }
+    if (tipo === 'quote' || tipo === 'cita') {   // cita: comillas grandes, texto en cursiva, autor (el título) abajo a la derecha
+      return `<div class="bloque b-quote snap"${pad}><span class="q-comillas">“</span><div class="b-cuerpo">${renderLines(inner)}</div>` +
+        (titulo.trim() ? `<div class="q-autor">— ${inline(titulo.trim())}</div>` : '') + `</div>`;
+    }
+    return `<div class="bloque b-${tipo} snap"${pad}><div class="b-tit"><span class="b-etq">${B.icono} ${B.nombre}${n}</span>` +
+      (titulo.trim() ? `<span class="b-nombre">${inline(titulo.trim())}</span>` : '') +
+      `</div><div class="b-cuerpo">${renderLines(inner)}</div></div>`;
+  }
+  // Bloque que queda abierto al final de un texto (para continuarlo en la página siguiente)
+  const MARCA_RE = /^\s*:::\s*(?:([\wáéíóúñÁÉÍÓÚÑ]+)(\+?)\s*(.*))?$/;
+  function bloqueAbierto(text, abierto = null) {
+    for (const l of String(text).split('\n')) {
+      const m = l.match(MARCA_RE);
+      if (!m) continue;
+      if (!m[1]) abierto = null;
+      else if (BLOQUES[tipoBloque(m[1])]) abierto = { tipo: m[1], titulo: (m[3] || '').replace(/^[:·\-–—]\s*/, '') };
+    }
+    return abierto;
+  }
+  // ¿la página cierra (:::) un bloque antes de abrir ninguno? entonces continúa el de la página anterior
+  function cierraHeredado(lines) {
+    for (const { t } of lines) {
+      const m = t.match(MARCA_RE);
+      if (m) return !m[1];
+    }
+    return false;
+  }
+  // Cuántos bloques numerados hay en un texto (para seguir la numeración en la página siguiente)
+  function contarBloques(text, acc = {}) {
+    for (const [, t, cont] of String(text).matchAll(/^\s*:::\s*([\wáéíóúñÁÉÍÓÚÑ]+)(\+?)/gm)) {
+      if (cont) continue;
+      const k = tipoBloque(t);
+      if (BLOQUES[k]?.num) acc[k] = (acc[k] || 0) + 1;
+    }
+    return acc;
+  }
+
+  // ---------- Resaltado de sintaxis sencillo (los colores salen de la paleta de la libreta) ----------
+  let COLOREAR = true, AJUSTAR_TABLAS = true, RAMAS = [], FOTOS_LINEA = [];
+
+  // ---------- Mini mapas mentales y árboles ----------
+  // Admite lista con sangría (- hijo, dos espacios por nivel) o árbol dibujado con ├─ │ └─
+  function parseArbol(raiz, lines, flujo = false) {
+    const roots = [], stack = [];
+    let last = null;
+    const add = (level, t) => {
+      const n = { t: t.trim(), hijos: [] };
+      level = Math.min(level, stack.length);
+      if (level === 0) roots.push(n); else stack[level - 1].hijos.push(n);
+      stack.length = level; stack.push(n); last = n;
+    };
+    if (raiz) add(0, raiz);
+    const base = raiz ? 1 : 0;
+    const caja = lines.some((l) => /[├└]/.test(l));
+    for (const raw of lines) {
+      if (!raw.trim()) continue;
+      if (caja) {
+        const k = raw.search(/[├└]/);
+        if (k >= 0) { add(base + Math.floor(k / 2) + 1, raw.slice(k + 1).replace(/^[─—\-]+\s*/, '')); continue; }
+        if (/^\s*│/.test(raw) || (/^\s/.test(raw) && last)) { if (last) last.t += ' ' + raw.replace(/^[│\s]+/, '').trim(); continue; }
+        add(base, raw); continue;
+      }
+      const ind = Math.floor(raw.match(/^\s*/)[0].replace(/\t/g, '  ').length / 2);
+      const bullet = /^\s*([-*•+]|\d+[.)])\s+/.test(raw);
+      const txt = raw.replace(/^\s*([-*•+]|\d+[.)])?\s*/, '');
+      add(base + ind + (bullet && !raiz && !flujo ? 1 : 0) + (raiz && !bullet && ind === 0 ? 1 : 0), txt);   // en un flujo, la viñeta no baja de nivel
+    }
+    return roots;
+  }
+  function nodosHTML(nodos, nivel, rama) {
+    return `<ul>${nodos.map((n, k) => {
+      const color = nivel === 1 ? RAMAS[k % RAMAS.length] : rama;
+      const st = nivel === 1 ? ` style="--rama:${color}"` : '';
+      return `<li${st}><span class="nodo n${Math.min(nivel, 3)}">${inline(n.t)}</span>${n.hijos.length ? nodosHTML(n.hijos, nivel + 1, color) : ''}</li>`;
+    }).join('')}</ul>`;
+  }
+  // Diagrama de flujo: cajas iguales; los del mismo nivel van seguidos, los hijos salen como ramas
+  function flujoHTML(dir, titulo, lines, pad) {
+    const roots = parseArbol('', lines, true);
+    if (!roots.length) return '';
+    const caja = (n) => `<div class="fl-caja">${inline(n.t)}</div>`;
+    // sigue = después viene otro paso: las ramas se vuelven a juntar antes de la flecha
+    const nodo = (n, sigue) => caja(n) + (n.hijos.length === 1
+      ? `<div class="fl-flecha"></div>${nodo(n.hijos[0], sigue)}`
+      : n.hijos.length ? `<div class="fl-linea"></div><div class="fl-ramas${sigue ? ' une' : ''}">${n.hijos.map((h) =>
+        `<div class="fl-rama">${nodo(h, false)}${sigue ? '<div class="fl-baja"></div><span class="fl-cierre"></span>' : ''}</div>`).join('')}</div>` : '');
+    const seq = roots.map((r, k) => `<div class="fl-paso">${nodo(r, k < roots.length - 1)}</div>`).join('<div class="fl-flecha"></div>');
+    return `<div class="mm flujo flujo${dir} snap"${pad}>${titulo ? `<div class="fl-tit">${inline(titulo)}</div>` : ''}<div class="fl-seq">${seq}</div></div>`;
+  }
+  // Flujo circular: los pasos, en orden, en un anillo con flechas curvas; el último vuelve al primero.
+  // Lo sangrado no hace ramas: cuenta como un paso más. El título va en el centro del círculo.
+  function flujoCHTML(titulo, lines, pad) {
+    const pasos = [];
+    const aplanar = (ns) => ns.forEach((n) => { pasos.push(n.t); aplanar(n.hijos); });
+    aplanar(parseArbol('', lines, true));
+    if (!pasos.length) return '';
+    return `<div class="mm flujo flujoc snap"${pad}><div class="fc-anillo"><svg class="fc-flechas"></svg>` +
+      pasos.map((t) => `<div class="fl-caja">${inline(t)}</div>`).join('') +
+      (titulo ? `<div class="fc-centro">${inline(titulo)}</div>` : '') + '</div></div>';
+  }
+  // Coloca las cajas en el círculo más pequeño en el que no se tocan y dibuja los arcos entre ellas.
+  // Se prueban primero las cajas más anchas (menos renglones); si el círculo no cabe a lo ancho, se aplasta
+  // en un óvalo más alto que ancho (abajo hay sitio). Solo si ni así cabe, se estrechan las cajas o baja la letra
+  function anilloFlujo(el) {
+    const an = el.querySelector('.fc-anillo'), svg = an.querySelector('.fc-flechas'), cen = an.querySelector('.fc-centro');
+    const cs = [...an.querySelectorAll('.fl-caja')], n = cs.length;
+    const HUECO = 26, M = 4, EXTRA = 12;   // aire entre cajas vecinas (sitio para la flecha), margen y holgura
+    const disponible = el.clientWidth;
+    const ang = (k) => -Math.PI / 2 + (2 * Math.PI * k) / n;
+    const montar = (W) => {
+      cs.forEach((c) => { c.style.height = ''; c.style.width = W + 'px'; });
+      const H = Math.max(...cs.map((c) => c.offsetHeight));
+      cs.forEach((c) => (c.style.height = H + 'px'));
+      const choca = (rx, ry) => {
+        for (let k = 0; k < n; k++) {
+          const a = ang(k), b = ang((k + 1) % n);
+          const dx = Math.abs(rx * (Math.cos(a) - Math.cos(b))), dy = Math.abs(ry * (Math.sin(a) - Math.sin(b)));
+          if (Math.max(dx - W, dy - H) < HUECO) return true;
+        }
+        return false;
+      };
+      const maxRx = (disponible - W - 2 * M - EXTRA) / 2;
+      let rx, ry;
+      if (n === 1) rx = ry = H * 1.1;
+      else {
+        let R = H; while (choca(R, R) && R < 4000) R += 2;
+        if (R <= maxRx) rx = ry = R;
+        else {   // óvalo: el ancho que haya, y lo que falte, a lo alto
+          rx = Math.max(maxRx, 1); ry = rx;
+          while (choca(rx, ry) && ry < rx * 3 + H * n) ry += 2;
+        }
+      }
+      if (cen) {   // que el título quepa dentro del anillo
+        const libre = () => Math.min(rx, ry) - Math.hypot(W, H) / 2 - 6;
+        const caber = () => (cen.style.maxWidth = Math.max(libre() * 2, W) + 'px');
+        caber();
+        while (Math.hypot(cen.offsetWidth, cen.offsetHeight) / 2 > libre() && ry < 4000) { if (rx < maxRx) rx += 2; ry += 2; caber(); }
+      }
+      const ancho = 2 * rx + W + 2 * M + EXTRA, alto = 2 * ry + H + 2 * M;
+      // bien: cabe a lo ancho y el óvalo no queda demasiado estirado
+      return { W, H, rx, ry, ancho, alto, cabe: ancho <= disponible + 0.5, bien: ancho <= disponible + 0.5 && ry <= rx * 1.7 };
+    };
+    // de la caja más ancha a la más estrecha: la primera que dé un anillo bien proporcionado
+    const elegir = () => {
+      cs.forEach((c) => { c.style.height = ''; c.style.width = 'max-content'; });
+      const em = parseFloat(getComputedStyle(cs[0]).fontSize) || 14;
+      const anchos = [];
+      for (let W = Math.min(Math.max(...cs.map((c) => c.offsetWidth)) + 2, em * 13); W >= em * 5; W *= 0.92) anchos.push(W);
+      if (!anchos.length) anchos.push(em * 5);
+      let cabe = null;
+      for (const W of anchos) {
+        const L = montar(W);
+        if (L.bien) return L;
+        if (L.cabe && !cabe) cabe = W;
+      }
+      return cabe ? montar(cabe) : null;
+    };
+    el.style.removeProperty('--xm');
+    let L = elegir();
+    for (let k = 0.92; !L && k >= 0.55; k -= 0.06) { el.style.setProperty('--xm', k.toFixed(2)); L = elegir(); }
+    if (!L) { cs.forEach((c) => (c.style.width = '')); L = montar(cs[0].offsetWidth); }
+    const { W, H, rx, ry, ancho, alto } = L;
+    const cx = ancho / 2, cy = alto / 2;
+    an.style.width = ancho + 'px'; an.style.height = alto + 'px';
+    const pt = (a) => [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
+    cs.forEach((c, k) => { const [x, y] = pt(ang(k)); c.style.left = x - W / 2 + 'px'; c.style.top = y - H / 2 + 'px'; });
+    // arcos: salen del borde de una caja y llegan al de la siguiente
+    const fuera = (a, k) => { const [x, y] = pt(a), [x0, y0] = pt(ang(k)); return Math.abs(x - x0) > W / 2 + 3 || Math.abs(y - y0) > H / 2 + 3; };
+    const paso = 0.002, f = (v) => v.toFixed(1);
+    let d = '', puntas = '';
+    const lazo = n === 1;
+    for (let k = 0; k < n; k++) {
+      const j = (k + 1) % n;
+      let a = ang(k), b = lazo ? ang(k) + 2 * Math.PI : ang(k) + (2 * Math.PI) / n;
+      while (a < b && !fuera(a, k)) a += paso;
+      while (b > a && !fuera(b, j)) b -= paso;
+      if (b - a < 0.02) continue;
+      const [x1, y1] = pt(a), [x2, y2] = pt(b);
+      d += `M${f(x1)} ${f(y1)}A${f(rx)} ${f(ry)} 0 ${lazo ? 1 : 0} 1 ${f(x2)} ${f(y2)}`;
+      // punta: triángulo en la dirección del giro (sentido horario), tangente a la elipse
+      let tx = -rx * Math.sin(b), ty = ry * Math.cos(b);
+      const t = Math.hypot(tx, ty) || 1; tx /= t; ty /= t;
+      const nx = -ty, ny = tx, L2 = 7, A = 4;
+      puntas += `<path class="fc-punta" d="M${f(x2 + tx)} ${f(y2 + ty)}L${f(x2 - tx * L2 + nx * A)} ${f(y2 - ty * L2 + ny * A)}L${f(x2 - tx * L2 - nx * A)} ${f(y2 - ty * L2 - ny * A)}Z"/>`;
+    }
+    svg.setAttribute('width', ancho); svg.setAttribute('height', alto);
+    svg.setAttribute('viewBox', `0 0 ${f(ancho)} ${f(alto)}`);
+    svg.innerHTML = `<path class="fc-arco" d="${d}"/>` + puntas;
+  }
+
+  // Todas las cajas de un flujo, del mismo alto (el de la más alta)
+  // Ancho: el que pida el texto más largo (en una línea, hasta ~24 letras de ancho), igual para todas;
+  // si así no cabe en la hoja, se estrechan (el texto pasa a dos líneas) y, como último recurso, baja la letra
+  function igualarCajas(el) {
+    const cs = [...el.querySelectorAll('.fl-caja')];
+    if (!cs.length) return;
+    const fits = () => el.scrollWidth <= el.clientWidth + 1;
+    const medir = () => {
+      cs.forEach((c) => { c.style.height = ''; c.style.width = 'max-content'; });
+      const em = parseFloat(getComputedStyle(cs[0]).fontSize) || 14;
+      const nat = Math.max(...cs.map((c) => c.offsetWidth));
+      return { em, W: Math.min(nat + 2, em * 24) };
+    };
+    const poner = (W) => cs.forEach((c) => (c.style.width = W + 'px'));
+    el.style.removeProperty('--xm');
+    let { em, W } = medir();
+    const minW = () => em * 5;
+    poner(W);
+    while (!fits() && W > minW()) { W = Math.max(minW(), W * 0.93); poner(W); }
+    for (let k = 0.92; !fits() && k >= 0.55; k -= 0.06) {   // ni estrechas caben: letra más pequeña
+      el.style.setProperty('--xm', k.toFixed(2));
+      ({ em, W } = medir());
+      poner(W);
+      while (!fits() && W > minW()) { W = Math.max(minW(), W * 0.93); poner(W); }
+    }
+    const h = Math.max(...cs.map((c) => c.offsetHeight));
+    cs.forEach((c) => (c.style.height = h + 'px'));
+  }
+  function mapaHTML(tipo, raiz, lines, pad) {
+    const roots = parseArbol(raiz, lines);
+    if (!roots.length) return '';
+    const cuerpo = roots.map((r) => tipo === 'mapa'
+      ? `<div class="mm-raiz"><span class="nodo n0">${inline(r.t)}</span>${r.hijos.length ? nodosHTML(r.hijos, 1, '') : ''}</div>`
+      : `<ul><li><span class="nodo n0">${inline(r.t)}</span>${r.hijos.length ? nodosHTML(r.hijos, 1, '') : ''}</li></ul>`).join('');
+    return `<div class="mm ${tipo} snap"${pad}>${cuerpo}</div>`;
+  }
+  // Mapas que no caben a lo ancho: letra más pequeña
+  function ajustarMapa(el) {
+    el.style.removeProperty('--xm');
+    for (let k = 0.92; k >= 0.55 && el.scrollWidth > el.clientWidth + 1; k -= 0.06) el.style.setProperty('--xm', k.toFixed(2));
+  }
+  const PALABRAS = new Set(('def class return if elif else for while in import from as with try except finally raise lambda yield None True False and or not pass ' +
+    'break continue global nonlocal is async await function const let var do switch case new this extends export default catch throw typeof instanceof ' +
+    'null undefined true false of int float double char void bool boolean long short unsigned signed struct enum typedef static public private protected ' +
+    'final include define namespace using std nullptr NULL virtual override template typename auto fn mut impl pub use match loop where trait self Self ' +
+    'func package go defer chan map type interface end then local elseif repeat until begin SELECT FROM WHERE AND OR INSERT INTO VALUES UPDATE SET DELETE ' +
+    'CREATE TABLE JOIN ON GROUP BY ORDER LIMIT AS NOT NULL PRIMARY KEY select from where insert into values update set delete create table join group order limit print').split(' '));
+  function colorear(src, lang) {
+    const hash = /^(py|python|sh|bash|zsh|r|yaml|yml|ruby|rb|toml|make|dockerfile|perl)$/.test(lang);
+    const pct = /^(matlab|octave|m|tex|latex|erlang)$/.test(lang);
+    const dash = /^(sql|lua|haskell|hs|ada)$/.test(lang);
+    const com = hash ? '#[^\\n]*' : pct ? '%[^\\n]*' : dash ? '--[^\\n]*' : lang ? '\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/' : '\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/|(?<![\\w$])#[^\\n]*';
+    const re = new RegExp(`(${com})|("(?:\\\\.|[^"\\\\\\n])*"|'(?:\\\\.|[^'\\\\\\n])*'|\`(?:\\\\.|[^\`\\\\])*\`)|(\\b\\d[\\d_]*(?:\\.\\d+)?(?:e[+-]?\\d+)?\\b|\\b0x[\\da-f]+\\b)|([A-Za-z_$][\\w$]*)(?=\\s*\\()|([A-Za-z_$][\\w$]*)|(@[\\w.]+)`, 'gi');
+    let out = '', last = 0, m;
+    while ((m = re.exec(src))) {
+      out += esc(src.slice(last, m.index));
+      const t = esc(m[0]);
+      if (m[1]) out += `<span class="c-com">${t}</span>`;
+      else if (m[2]) out += `<span class="c-str">${t}</span>`;
+      else if (m[3]) out += `<span class="c-num">${t}</span>`;
+      else if (m[4]) out += PALABRAS.has(m[4]) ? `<span class="c-kw">${t}</span>` : `<span class="c-fn">${t}</span>`;
+      else if (m[5]) out += PALABRAS.has(m[5]) ? `<span class="c-kw">${t}</span>` : t;
+      else if (m[6]) out += `<span class="c-dec">${t}</span>`;
+      else out += t;
+      last = re.lastIndex;
+    }
+    return out + esc(src.slice(last));
+  }
+  // Colores de código a juego con la libreta, para cada estilo
+  function coloresCodigo(c) {
+    const p = c.paper.fondo, t = c.tinta, a = c.acento, ti = c.titulos, tp = c.tapa;
+    if (c['estilo-codigo'] === 'invertido') {   // bloque «al revés»: fondo de tinta, letra de papel
+      return { bg: t, fg: p, kw: mix(a, p, 0.15), str: mix(tp, p, 0.45), num: mix(ti, p, 0.55), com: mix(p, t, 0.45), fn: mix(a, p, 0.5), dec: mix(tp, p, 0.3) };
+    }
+    return { bg: '', fg: t, kw: ti, str: mix(a, t, 0.55), num: mix(tp, t, 0.2), com: mix(t, p, 0.48), fn: mix(ti, a, 0.35), dec: mix(tp, t, 0.35) };
+  }
+
+  function tabla(rows, pad) {
+    const cells = (r) => r.replace(/^\|/, '').replace(/\|\s*$/, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
+    const isSep = (r) => cells(r).every((c) => /^:?-+:?$/.test(c));
+    let head = null, align = [];
+    const body = [];
+    rows.forEach((r, k) => {
+      if (isSep(r)) { align = cells(r).map((c) => (c.endsWith(':') ? (c.startsWith(':') ? 'center' : 'right') : 'left')); if (k === 1) head = body.pop(); return; }
+      body.push(cells(r));
+    });
+    // Celdas combinadas: «<» se une con la de la izquierda, «^» (o «^^») con la de arriba
+    const combinar = (filas) => {
+      const g = filas.map((r, ri) => r.map((t, j) => ({ t, ri, j, cs: 1, rs: 1, own: null, ult: ri })));
+      g.forEach((r, ri) => r.forEach((c, j) => {
+        c.own = c;
+        if (c.t === '<' && j > 0) {
+          const o = r[j - 1].own;
+          if (o.ri === ri) { o.cs++; c.own = o; }        // misma fila: se ensancha
+          else if (o.ult < ri || o.ult === ri) c.own = o; // dentro de un bloque ya combinado hacia abajo
+        } else if (/^\^{1,2}$/.test(c.t) && ri > 0 && g[ri - 1][j]) {
+          const o = g[ri - 1][j].own;
+          if (o.ult < ri) { o.rs++; o.ult = ri; }
+          c.own = o;
+        }
+      }));
+      return g;
+    };
+    const fila = (r, tag) => r.filter((c) => c.own === c).map((c) =>
+      `<${tag}${c.cs > 1 ? ` colspan="${c.cs}"` : ''}${c.rs > 1 ? ` rowspan="${c.rs}"` : ''}` +
+      `${align[c.j] && align[c.j] !== 'left' ? ` style="text-align:${align[c.j]}"` : ''}>${inline(c.t)}</${tag}>`).join('');
+    const hg = head ? combinar([head]) : [], bg = combinar(body);
+    return `<div class="tabla snap${AJUSTAR_TABLAS ? ' auto' : ''}"${pad}><table>` +
+      (head ? `<thead><tr>${fila(hg[0], 'th')}</tr></thead>` : '') +
+      `<tbody>${bg.map((r) => `<tr>${fila(r, 'td')}</tr>`).join('')}</tbody></table></div>`;
+  }
+  // Fórmulas, tablas y código miden lo que midan: se redondea su alto a renglones enteros (ya en la página)
+  // Tablas que no caben a lo ancho o quedan muy apretadas (1–2 palabras por línea): se reduce su letra
+  function ajustarTabla(el) {
+    const t = el.querySelector('table');
+    if (!t) return;
+    el.style.removeProperty('--xt-auto');
+    // 1) lo importante: que quepa a lo ancho (sin cortar palabras)
+    const ancha = () => t.scrollWidth > el.clientWidth + 1;
+    // 2) solo si una casilla queda casi en columna (≥4 líneas con ~1 palabra cada una): un poco más pequeña,
+    //    sin pasar del 85 %; lo normal es que la casilla crezca hacia abajo
+    const columna = () => [...t.querySelectorAll('td, th')].some((c) => {
+      const lh = parseFloat(getComputedStyle(c).lineHeight) || 18;
+      const lineas = Math.round(c.clientHeight / lh);
+      const palabras = c.textContent.trim().split(/\s+/).filter(Boolean).length;
+      return lineas >= 4 && palabras / lineas < 1.3;
+    });
+    let k = 1;
+    while (ancha() && k > 0.62) { k -= 0.04; el.style.setProperty('--xt-auto', k.toFixed(2)); }
+    while (k > 0.86 && columna()) { k -= 0.04; el.style.setProperty('--xt-auto', k.toFixed(2)); }
+  }
+  function snap(root) {
+    for (const el of root.querySelectorAll('.tabla.auto')) ajustarTabla(el);
+    for (const el of root.querySelectorAll('.mm:not(.flujo)')) ajustarMapa(el);
+    for (const el of root.querySelectorAll('.flujo:not(.flujoc)')) igualarCajas(el);
+    for (const el of root.querySelectorAll('.flujoc')) anilloFlujo(el);
+    // todo lo demás (párrafos, viñetas…) también mide renglones enteros: si una fórmula o un símbolo de otra fuente
+    // alarga una línea, el resto de la página no se descuadra
+    const G = parseFloat(getComputedStyle(root.querySelector('.hoja') || root).getPropertyValue('--g')) || 20;
+    for (const el of [...root.querySelectorAll('.area > *, .texto > *, .b-cuerpo > *, .col > *')].reverse()) {
+      if (el.classList.contains('snap') || el.closest('.foto, .fotos, .tabla, .mm, .formula, .codigo')) continue;
+      el.style.minHeight = '';
+      const r = el.offsetHeight % G;
+      if (r > 0.5 && G - r > 0.5) el.style.minHeight = Math.ceil(el.offsetHeight / G) * G + 'px';
+    }
+    for (const el of [...root.querySelectorAll('.snap')].reverse()) {   // de dentro afuera: una tabla dentro de un ejemplo, antes que el ejemplo
+      el.style.height = '';
+      const g = parseFloat(getComputedStyle(el).getPropertyValue('--g')) || 20;
+      el.style.height = Math.max(1, Math.ceil(el.offsetHeight / g - 0.04)) * g + 'px';
+    }
+  }
+  const AUTO_ESCALA = {};
+  function setAutoEscala(f, k) { AUTO_ESCALA[f] = k; }
+  const LINEA_BASE = {};   // (ascendente − descendente)/2 de cada fuente, en em
+  function setLineaBase(f, k) { if (isFinite(k)) LINEA_BASE[f] = k; }
+
+  /* ---------- Fotos sin recortar: filas justificadas ---------- */
+  // Reparte n fotos en filas (contiguas, equilibradas) y calcula el alto de cada fila para llenar el ancho
+  function rows(ratios, W, maxH, gap, capH, pad = 0) {
+    let best = null;
+    const n = ratios.length;
+    for (let r = 1; r <= Math.min(n, 4); r++) {
+      const per = Math.ceil(n / r), groups = [];
+      for (let k = 0; k < n; k += per) groups.push(ratios.slice(k, k + per).map((x, j) => ({ r: x, k: k + j })));
+      if (groups.length !== r) continue;
+      let T = 0;
+      const rs = groups.map((g) => {
+        const sum = g.reduce((a, b) => a + b.r, 0);
+        const h = (W - gap * (g.length - 1) - 2 * pad * g.length) / sum;
+        T += h + capH(g);
+        return { g, h };
+      });
+      T += gap * (r - 1);
+      const s = Math.min(1, maxH / T);
+      const area = rs.reduce((a, row) => a + row.g.reduce((x, f) => x + f.r * (row.h * s) ** 2, 0), 0);
+      if (!best || area > best.area * 1.02) best = { rs, s, area };
+    }
+    return best.rs.map(({ g, h }) => ({ fotos: g, h: h * best.s }));
+  }
+
+  function hash(n) { n = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+  const CINTAS = ['#f4a6a6cc', '#a8d5bacc', '#f7d38acc', '#a9c7f0cc', '#d4b8f0cc', '#f2c1a0cc'];
+
+  // ctx: { W, H, url(src), ratio(url), cinta, seed, polaroid }
+  function fotosHTML(imgs, W, maxH, ctx) {
+    if (!imgs.length) return { html: '', h: 0 };
+    const pol = ctx.polaroid, P = pol ? 7 : 0, gap = pol ? 14 : 8;
+    const capH = (g) => (pol ? G * 0.9 + 2 * P : g.some((f) => imgs[f.k].alt) ? G : 0);
+    const ratios = imgs.map((im) => ctx.ratio(ctx.url(im.src)) || 4 / 3);
+    const rs = rows(ratios, W, maxH, gap, capH, P);
+    let total = 0;
+    const html = rs.map((row) => {
+      const ws = row.fotos.map((f) => f.r * row.h);
+      const rowW = ws.reduce((a, b) => a + b + 2 * P, 0) + gap * (ws.length - 1);
+      total += row.h + capH(row.fotos);
+      return `<div class="fila" style="gap:${gap}px;width:${rowW.toFixed(1)}px">` + row.fotos.map((f, j) => {
+        const im = imgs[f.k], w = ws[j], seed = ctx.seed * 31 + f.k;
+        const rot = pol ? ((hash(seed) - 0.5) * 6).toFixed(2) : ((hash(seed) - 0.5) * 1.6).toFixed(2);
+        const cinta = ctx.cinta ? `<span class="cinta" style="background:${CINTAS[(hash(seed + 7) * CINTAS.length) | 0]};transform:translateX(-50%) rotate(${((hash(seed + 3) - 0.5) * 14).toFixed(1)}deg)"></span>` : '';
+        const cap = im.alt ? `<figcaption>${inline(im.alt)}</figcaption>` : '';
+        return `<figure class="foto${pol ? ' polaroid' : ''}" data-l="${im.i}" style="width:${(w + 2 * P).toFixed(1)}px;transform:rotate(${rot}deg)">` +
+          `${cinta}<img src="${esc(ctx.url(im.src))}" style="width:${w.toFixed(1)}px;height:${row.h.toFixed(1)}px" draggable="false">${cap}</figure>`;
+      }).join('') + '</div>';
+    }).join('');
+    total += gap * (rs.length - 1) + (pol ? 6 : 0);
+    const h = Math.ceil((total + 4) / G) * G;     // el bloque ocupa líneas enteras: el texto sigue en la cuadrícula
+    return { html: `<div class="fotos" style="height:${h}px;row-gap:${gap}px">${html}</div>`, h };
+  }
+
+  // Cuántas líneas ocupará el texto, a ojo, para repartir el alto entre texto y fotos
+  function estimateLines(lines, W, fs) {
+    const cpl = Math.max(8, W / (fs * 0.48));
+    return lines.reduce((a, { t }) => {
+      const s = t.trim();
+      if (/^#\s/.test(s)) return a + 2;
+      return a + Math.max(1, Math.ceil(s.length / cpl));
+    }, 0);
+  }
+
+  function autoEsquema(sp, ctx, dim = null) {
+    const n = sp.imgs.length;
+    if (!n) return 'libre';
+    const rs = sp.imgs.map((im) => ctx.ratio(ctx.url(im.src)) || 4 / 3);
+    const textLines = sp.lines.filter((l) => l.t.trim()).length;
+    if (n === 1) {
+      // la foto va centrada arriba o abajo (según dónde la pusiste en el texto) siempre que quepa junto al texto;
+      // solo si el texto es largo y la foto es vertical, va a un lado (y el texto sigue por debajo de ella)
+      const est = dim ? estimateLines(sp.lines, dim.W, dim.fs) * dim.G : textLines * 20;
+      const cabe = !dim || est + dim.H * 0.3 + dim.G <= dim.H;
+      if (rs[0] < 0.9 && !cabe && !sp.imgs[0].tam) return 'lado';
+      return 'enlinea';
+    }
+    if (textLines > 3) return 'enlinea';
+    if (n === 2) return textLines <= 3 ? 'collage' : rs.every((r) => r < 0.9) ? 'mosaico' : 'arriba';
+    if (n === 3) return textLines <= 3 ? 'collage' : 'destacada';
+    return textLines <= 4 ? 'collage' : 'mosaico';
+  }
+
+  /* ---------- Página completa ---------- */
+  // opts: { cfg, num, lado: 'izq'|'der', url, ratio, edit }
+  function renderPage(text, opts) {
+    const c = opts.cfg, S = c.size;
+    G = c.g;
+    CUENTA = { ...(opts.cuenta || {}) };
+    COLOREAR = c['colorear-codigo'] !== 'no';
+    AJUSTAR_TABLAS = c['ajustar-tablas'] !== 'no';
+    RAMAS = [c.titulos, c.tapa, mix(c.acento, c.tinta, 0.5), mix(c.titulos, c.tapa, 0.5), mix(c.acento, c.titulos, 0.6)];
+    const PW = S.w * BASE, PH = S.h * BASE;
+    const fs = G * c.esc;
+    const inner = 2 * BASE, outer = 1.5 * BASE;
+    const top = G * Math.ceil(34 / G);                // margen de arriba: renglones enteros
+    const bottom = PH - G * Math.floor((PH - 34) / G); // y abajo, lo que quede (≥ 34 px) para el número
+    const lado = opts.lado || 'der';                 // der = página derecha (la encuadernación queda a la izquierda)
+    const left = lado === 'der' ? inner : outer;
+    const W = PW - inner - outer;
+    let H = PH - top - bottom;
+    const sp = splitPage(text);
+    if (opts.heredado && cierraHeredado(sp.lines)) {
+      const k = sp.lines.findIndex((l) => l.t.trim());
+      sp.lines.splice(Math.max(0, k), 0, { t: `:::${opts.heredado.tipo}+ ${opts.heredado.titulo}`, i: -1 });
+    }
+    const ctx = { url: opts.url, ratio: opts.ratio, cinta: c.cinta !== 'no', seed: (opts.num || 1) * 7 + 3 };
+    let esq = sp.esquema && ESQUEMAS[sp.esquema] ? sp.esquema : autoEsquema(sp, ctx, { W: PW - inner - outer, fs: G * c.esc, G, H: PH - top - bottom - (/^#\s/.test((sp.lines.find((l) => l.t.trim()) || { t: '' }).t.trim()) ? 2 * G : 0) });
+    if (!sp.imgs.length && ESQUEMAS[esq].fotos) esq = 'libre';
+    const auto = !sp.esquema;
+    // con fotos, el título (#) de la primera línea va encima de todo, como se haría a mano
+    let head = '', H0 = H;
+    const k0 = sp.lines.findIndex((l) => l.t.trim());
+    if (ESQUEMAS[esq].fotos && esq !== 'abajo' && k0 >= 0 && /^#\s/.test(sp.lines[k0].t.trim())) {
+      head = `<div class="texto cabecera">${renderLines([sp.lines[k0]])}</div>`;
+      sp.lines.splice(0, k0 + 1);
+      while (sp.lines.length && !sp.lines[0].t.trim()) sp.lines.shift();
+      H0 = H; H -= 2 * G;
+    }
+    const estLines = estimateLines(sp.lines, W, fs);
+    const textH = Math.min(H * 0.7, estLines * G);
+    let body = '';
+    const txt = (cls = '') => `<div class="texto ${cls}">${renderLines(sp.lines)}</div>`;
+    const fotos = (w, maxH, extra = {}) => fotosHTML(sp.imgs, w, maxH, { ...ctx, ...extra });
+    const imgsMax = (min, max) => Math.max(H * min, Math.min(H * max, H - textH - G));
+
+    if (esq === 'enlinea') {
+      // grupos de fotos seguidas (aunque haya líneas en blanco entre ellas), cada uno en su sitio del texto
+      const todo = [...sp.lines.map((l) => ({ ...l })), ...sp.imgs.map((im) => ({ img: im, i: im.i }))].sort((a, b) => a.i - b.i);
+      const grupos = [], lineas = [];
+      for (let k = 0; k < todo.length; k++) {
+        const x = todo[k];
+        if (!x.img) { lineas.push(x); continue; }
+        const g0 = [x.img];
+        let j = k + 1;
+        while (j < todo.length && (todo[j].img || !todo[j].t.trim())) { if (todo[j].img) { g0.push(todo[j].img); k = j; } j++; }
+        while (lineas.length && !lineas[lineas.length - 1].t.trim()) lineas.pop();   // sin huecos alrededor de la foto
+        lineas.push({ t: '\u0000F' + grupos.length, i: x.i });
+        grupos.push(g0);
+        while (k + 1 < todo.length && !todo[k + 1].img && !todo[k + 1].t.trim()) k++;
+      }
+      const libres = Math.max(H * 0.22, (H - estimateLines(lineas.filter((l) => !l.t.startsWith('\u0000')), W, fs) * G - grupos.length * G) / Math.max(1, grupos.length));
+      FOTOS_LINEA = grupos.map((g0, k) => {
+        const tam = Math.max(...g0.map((im) => im.tam || 0));
+        const w = tam ? W * tam : W;
+        const maxH = tam ? H * 0.9 : Math.min(H * 0.5, libres);
+        return `<div class="foto-linea">${fotosHTML(g0, w, maxH, { ...ctx, seed: ctx.seed + k * 3 }).html}</div>`;
+      });
+      body = `<div class="texto">${renderLines(lineas)}</div>`;
+      FOTOS_LINEA = [];
+    } else if (esq === 'dos-columnas') body = txt('columnas');
+    else if (esq === 'cornell') body = cornell(sp.lines);
+    else if (esq === 'arriba') { const f = fotos(W, imgsMax(0.3, 0.6)); body = f.html + txt(); }
+    else if (esq === 'abajo') {   // elegido a mano: foto al pie de la página; automático: justo debajo del texto, centrada
+      const f = fotos(W, imgsMax(0.3, 0.6));
+      body = auto ? txt() + `<div class="tras-texto">${f.html}</div>` : txt('crece') + f.html;
+    }
+    else if (esq === 'mosaico') { const f = fotos(W, imgsMax(0.5, 0.8)); body = f.html + txt(); }
+    else if (esq === 'collage') { const f = fotos(W - 10, imgsMax(0.45, 0.82), { polaroid: true, cinta: ctx.cinta }); body = f.html + txt(); }
+    else if (esq === 'destacada') {
+      const [first, ...rest] = sp.imgs;
+      const a = fotosHTML([first], W, imgsMax(0.28, 0.5) * (rest.length ? 0.68 : 1), ctx);
+      const b = rest.length ? fotosHTML(rest, W, imgsMax(0.28, 0.5) * 0.32 + G, { ...ctx, seed: ctx.seed + 5 }) : { html: '' };
+      body = a.html + b.html + txt();
+    } else if (esq === 'lado') {
+      const rs = sp.imgs.map((im) => ctx.ratio(ctx.url(im.src)) || 4 / 3);
+      // columna: todas apiladas al mismo ancho, sin pasarse del alto de la página
+      const caps = sp.imgs.filter((im) => im.alt).length * G;
+      const sumInv = rs.reduce((a, r) => a + 1 / r, 0);
+      let cw = Math.min(W * 0.44, (H * 0.92 - caps - 8 * (rs.length - 1)) / sumInv);   // estrecha: el texto de al lado no queda en columna
+      cw = Math.max(W * 0.3, cw);
+      const col = sp.imgs.map((im, k) => fotosHTML([im], cw, H, { ...ctx, seed: ctx.seed + k }).html).join('');
+      const side = lado === 'der' ? 'derecha' : 'izquierda';
+      // la columna de fotos flota a un lado y el texto la rodea: cuando la foto se acaba, sigue por debajo a todo el ancho
+      body = `<div class="texto lado-flot ${side}" style="--cw:${cw.toFixed(1)}px"><div class="col-fotos snap">${col}</div>${renderLines(sp.lines)}</div>`;
+    } else body = txt();
+    body = head + body;
+    H = H0;
+
+    const oscuro = c.paper.oscuro ? ' oscuro' : '';
+    const num = c.numeros !== 'no' && opts.num ? `<div class="num">${opts.num}</div>` : '';
+    const imp = opts.imprimir ? papelSVG(c, PW, PH, lado) : '';
+    return {
+      esquema: esq, auto,
+      html: `<div class="hoja papel-${c.papel} lado-${lado} enc-${c.encuadernacion}${oscuro}${c.justificar !== 'no' ? ' justificado' : ''} cod-${c['estilo-codigo']}${opts.imprimir ? ' imp' : ''}" lang="es" style="width:${PW}px;height:${PH}px">` +
+        imp + `<div class="area esq-${esq}" style="left:${left}px;top:${top}px;width:${W}px;height:${H}px">${body}</div>${num}</div>`,
+    };
+  }
+
+  // Para el PDF: el papel (puntos, rayas o cuadrícula) y los agujeros dibujados con formas SVG de verdad,
+  // que el PDF guarda como vectores (nítidos a cualquier zoom); los fondos CSS se guardarían como imágenes
+  function papelSVG(c, PW, PH, lado) {
+    const g = c.g, pt = c.pt, b = c.base, p = c.paper.punto, f = (n) => +n.toFixed(2);
+    let s = '';
+    if (c.papel === 'puntos') {
+      const r = f(pt + 0.25);   // un <circle> por punto (un único trazo con arcos se convierte en rayas al imprimir)
+      s += `<g fill="${p}">`;
+      for (let y = b % g; y < PH; y += g) for (let x = g; x < PW; x += g) s += `<circle cx="${f(x)}" cy="${f(y)}" r="${r}"/>`;
+      s += '</g>';
+    } else if (c.papel === 'rayas') {
+      for (let y = (b + 2) % g; y < PH; y += g) s += `<rect x="0" y="${f(y)}" width="${PW}" height="${pt}" fill="${p}" fill-opacity=".85"/>`;
+    } else if (c.papel === 'cuadricula') {
+      for (let y = b % g; y < PH; y += g) s += `<rect x="0" y="${f(y)}" width="${PW}" height="${pt}" fill="${p}" fill-opacity=".7"/>`;
+      for (let x = 0; x < PW; x += g) s += `<rect x="${f(x)}" y="0" width="${pt}" height="${PH}" fill="${p}" fill-opacity=".7"/>`;
+    }
+    if (c.encuadernacion === 'espiral' || c.encuadernacion === 'anillas') {   // agujeros, en el lado del lomo, en las filas de puntos
+      const cx = lado === 'der' ? 11 : PW - 11, paso = c.encuadernacion === 'anillas' ? 4 * g : g, r = c.encuadernacion === 'anillas' ? 4.8 : 3.5;
+      s += `<g fill="#19161e" fill-opacity="${c.encuadernacion === 'anillas' ? .5 : .55}">`;
+      for (let y = c.encuadernacion === 'anillas' ? b % paso : b % g; y < PH; y += paso) s += `<circle cx="${cx}" cy="${f(y)}" r="${r}"/>`;
+      s += '</g>';
+    }
+    return `<svg class="papel-svg" width="${PW}" height="${PH}" viewBox="0 0 ${PW} ${PH}" aria-hidden="true">${s}</svg>`;
+  }
+
+  function cornell(lines) {
+    const filas = [];
+    let cur = null;
+    const resumen = [];
+    let enResumen = false;
+    for (const l of lines) {
+      const s = l.t.trim();
+      if (/^(resumen|Σ)\s*:?/i.test(s) && !/^#/.test(s)) { enResumen = true; resumen.push({ t: s.replace(/^(resumen|Σ)\s*:?\s*/i, ''), i: l.i }); continue; }
+      if (enResumen) { resumen.push(l); continue; }
+      const q = s.match(/^(?:#{1,3}\s+|\?\s*)(.*)$/);
+      if (q) { cur = { q: q[1], ls: [] }; filas.push(cur); continue; }
+      if (!cur) { cur = { q: '', ls: [] }; filas.push(cur); }
+      cur.ls.push(l);
+    }
+    return `<div class="cornell">` + filas.map((f) =>
+      `<div class="fila-c"><div class="pregunta">${inline(f.q)}</div><div class="ideas">${renderLines(f.ls)}</div></div>`).join('') +
+      `</div>` + (resumen.length ? `<div class="resumen"><span class="etq">Resumen</span>${renderLines(resumen.filter((r) => r.t.trim()))}</div>` : '');
+  }
+
+  // Variables CSS de la libreta (papel, tinta, letra) para la hoja
+  // trazo de rotulador para los títulos: forma irregular, del color del subrayador
+  const trazo = (color) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 24' preserveAspectRatio='none'>` +
+    `<path fill='${color}' fill-opacity='.5' d='M4 7 C40 3 110 2 196 5 C199 8 199 15 195 18 C140 21 70 22 6 20 C2 17 1 10 4 7 Z'/>` +
+    `<path fill='${color}' fill-opacity='.25' d='M10 4 C70 1 140 1 192 3 L193 6 C140 4 70 5 11 8 Z'/></svg>`)}")`;
+  // Fondos del papel, agujeros y subrayados como SVG: en el PDF quedan vectoriales (los degradados CSS se
+  // imprimen como imágenes de poca resolución: puntos que desaparecen, agujeros pixelados, subrayados borrosos)
+  const svgURL = (w, h, body, extra = '') => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'${extra}>${body}</svg>`)}")`;
+  function fondosSVG(c) {
+    const g = c.g, pt = c.pt, p = c.paper.punto;
+    return {
+      puntos: svgURL(g, g, `<circle cx='${g / 2}' cy='${g / 2}' r='${(pt + 0.25).toFixed(2)}' fill='${p}'/>`),
+      cuadricula: svgURL(g, g, `<rect x='0' y='0' width='${g}' height='${pt}' fill='${p}' fill-opacity='.7'/><rect x='0' y='${pt}' width='${pt}' height='${g - pt}' fill='${p}' fill-opacity='.7'/>`),
+      rayas: svgURL(g, g, `<rect x='0' y='0' width='${g}' height='${pt}' fill='${p}' fill-opacity='.85'/>`),
+      agujeros: svgURL(14, g, `<circle cx='7' cy='${g / 2}' r='3.5' fill='#19161e' fill-opacity='.55'/>`),
+      anillas: svgURL(14, g * 4, `<circle cx='7' cy='${g * 2}' r='4.8' fill='#19161e' fill-opacity='.5'/>`),
+      banda: svgURL(100, 100, `<rect x='0' y='58' width='100' height='34' fill='${c.acento}' fill-opacity='.5'/>`, ` preserveAspectRatio='none'`),
+      marca: svgURL(100, 20, `<path d='M3 2 L99 0 L97 19 L0 20 Z' fill='${c.acento}'/>`, ` preserveAspectRatio='none'`),
+      raya: svgURL(15, 4, `<rect x='0' y='1.2' width='9' height='1.6' fill='${c.tinta}'/>`),
+    };
+  }
+  function vars(c) {
+    const F = fondosSVG(c);
+    return `--img-puntos:${F.puntos};--img-cuadricula:${F.cuadricula};--img-rayas:${F.rayas};--img-agujeros:${F.agujeros};--img-anillas:${F.anillas};` +
+      `--img-banda:${F.banda};--img-marca:${F.marca};--img-raya:${F.raya};` +
+      `--trazo:${trazo(c.acento)};--ad:${c.ad.toFixed(4)};--base:${c.base.toFixed(2)}px;--g:${c.g}px;--pt:${c.pt}px;--papel:${c.paper.fondo};--punto:${c.paper.punto};--tinta:${c.tinta};--titulos:${c.titulos};` +
+      `--acento:${c.acento};--letra:"${c.letra}";--fs:${(c.g * c.esc).toFixed(2)}px;--fx:${Math.max(0.3, Math.min(3, parseFloat(c['escala-formulas']) || 1))};--tapa:${c.tapa};` +
+      `--fc-linea:"${c['codigo-linea']}";--fc-bloque:"${c['codigo-bloque']}";` +
+      `--xt:${parseFloat(c['escala-tablas']) || 1};--xc-linea:${parseFloat(c['escala-codigo-linea']) || 1};--xc-bloque:${parseFloat(c['escala-codigo-bloque']) || 1};` +
+      `--c-fg:${c.cod.fg};--c-bg:${c.cod.bg || 'transparent'};--c-kw:${c.cod.kw};--c-str:${c.cod.str};--c-num:${c.cod.num};--c-com:${c.cod.com};--c-fn:${c.cod.fn};--c-dec:${c.cod.dec}`;
+  }
+
+  window.Motor = {
+    G: BASE, TAMANOS, PAPELES, COLORES_PAPEL, PALETAS, ENCUADERNACIONES, ESQUEMAS, LETRAS_A_MANO, DEFAULTS,
+    parse, serialize, config, splitPage, setEsquema, marcas, setMarcas, colorMarca, COLORES_MARCA, MARCADOR_RE, renderPage, vars, esc, inline, luma, mix, isHex, snap, setAutoEscala, setLineaBase, ESCALA_FUENTE, BLOQUES, contarBloques, bloqueAbierto,
+  };
+})();

@@ -1,0 +1,14 @@
+{
+  "name": "novelario",
+  "productName": "Novelario",
+  "version": "1.0.0",
+  "description": "Novelas que se escriben como un libro: páginas que se hacen solas, raya de diálogo y una estantería",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron43 ."
+  },
+  "license": "MIT",
+  "dependencies": {
+    "katex": "^0.16.47"
+  }
+}

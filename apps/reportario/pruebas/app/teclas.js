@@ -1,0 +1,12 @@
+const f0 = await api.libNuevo({ dir: lib.root, name: 'Teclas', meta: { plantilla: 'articulo', titulo: 'Teclas' }, cuerpo: '\n' }); await abrir(f0);
+const ed = act().ed, ta = ed.ta;
+const caso = (n, t, q, modo) => { ed.reemplazar(0, ed.valor.length, ''); ed.paradas([]); teclear(ta, t); ok(`${n}: ${t}`, ed.valor === q, ed.valor); };
+caso('mayúscula', 'hola. qué tal', 'Hola. Qué tal'); caso('lista', '- uno↵dos', '- Uno\n- Dos'); caso('fin de lista', '- uno↵↵ya', '- Uno\nYa');
+caso('fórmula', 'Sea $x', 'Sea $x$'); caso('fracción', '$a/b', '$\\frac{a}{b}$'); caso('seno', '$sin x', '$\\sin x$'); caso('seno h', '$sinh', '$\\sinh$'); caso('alfa', '$alpha', '$\\alpha$'); caso('subíndice', '$x_1', '$x_{1}$'); caso('potencia', '$x^2', '$x^{2}$'); caso('raíz', '$sqrt', '$\\sqrt{  }$'); caso('subíndice auto', '$x3', '$x_{3}$'); caso('salir', '$x^2⇥⇥ y', '$x^{2}$ y');
+caso('fuera no toca', 'Uso sin y log y exp aquí', 'Uso sin y log y exp aquí'); caso('text', '$text', '$\\text{}$'); caso('borrar par', '(⌫', ''); caso('mk', 'mk', '$$'); caso('mk en frase', 'Sea mkx', 'Sea $x$'); caso('sum', '$sum', '$\\sum$');
+ed.reemplazar(0, ed.valor.length, 'uno dos'); ta.setSelectionRange(4, 7); ctrl(ta, 'b'); ok('Ctrl+B', ed.valor === 'uno **dos**', ed.valor); ctrl(ta, 'b'); ok('Ctrl+B quita', ed.valor === 'uno dos', ed.valor);
+ta.setSelectionRange(7, 7); ctrl(ta, 'm'); ok('Ctrl+M', ed.valor === 'uno dos$$', ed.valor); ctrl(ta, 'm'); ok('Ctrl+M dos veces', ed.valor === 'uno dos$$$$', ed.valor);
+ed.reemplazar(0, ed.valor.length, '$\\frac{a}{b}$'); ta.setSelectionRange(5, 5); alMover(act()); await dormir(100); ok('vista de la fórmula', !$('#vista-mate').classList.contains('hidden') && $('#vista-mate .katex'));
+document.execCommand('undo'); ok('deshacer', ed.valor === 'uno dos$$$$', ed.valor);
+const bl = (t, pos, q) => { ed.reemplazar(0, ed.valor.length, t); ta.setSelectionRange(pos, pos); ed.insertar('X', { bloque: true }); ok('bloque fuera de ' + t.slice(0, 12), ed.valor === q, ed.valor); };
+bl('| a |\n|---|\n| b |\n\nfin', 3, '| a |\n|---|\n| b |\n\nX\n\nfin'); bl('$$\na\n$$\n\nfin', 4, '$$\na\n$$\n\nX\n\nfin'); bl('```py\na\n```\n\nfin', 7, '```py\na\n```\n\nX\n\nfin'); bl('Hola\n\nfin', 2, 'Hola\n\nX\n\nfin'); bl('```\na\n```\nHola\n\nfin', 11, '```\na\n```\nHola\n\nX\n\nfin');

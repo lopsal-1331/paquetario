@@ -1,0 +1,24 @@
+%% estilo.sty -- Reportario: Cuaderno de colores
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{estilo}[2026/12/25 Cuaderno de colores]
+\RequirePackage[mainfont,lining]{nunito}
+\RequirePackage[italic]{mathastext}
+\RequirePackage[top=2.3cm,bottom=2.2cm,left=2.2cm,right=2.2cm,headheight=15pt]{geometry}
+\RequirePackage{titlesec,fancyhdr}
+\rusalistas\rusapies\rparrafos\rdoscolumnasflexibles
+\newdimen\r@ancho
+\newcommand{\r@rotulo}[1]{\setbox0\hbox{#1}\r@ancho=\dimexpr\linewidth-3.2em\relax\ifdim\wd0<\r@ancho \r@ancho=\dimexpr\wd0+1pt\relax\fi
+  \begin{tikzpicture}[baseline=(t.base)]\node[inner xsep=3pt,inner ysep=1pt,outer sep=0pt,text width=\r@ancho,align=left] (t) {#1};\begin{scope}[on background layer]\fill[rclaro!65,rounded corners=3pt] ([yshift=1pt]t.south west) rectangle ([yshift=.42em]t.base east);\end{scope}\end{tikzpicture}}
+\usetikzlibrary{backgrounds}
+\titleformat{\section}{\color{rprincipal}\Large\bfseries}{\textcolor{rsecundario}{\thesection}}{.4em}{\r@rotulo}
+\titleformat{\subsection}{\color{rsecundario}\large\bfseries}{\thesubsection}{.5em}{}
+\titleformat{\subsubsection}{\color{rprincipal}\normalsize\bfseries}{\textcolor{rsecundario}{\textbullet}}{.4em}{}
+\titlespacing*{\section}{0pt}{2.2ex plus .5ex}{1ex}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyhead[R]{\small\color{rgris}\rasignatura}\fancyfoot[C]{\colorbox{rclaro!65}{\small\bfseries\color{rprincipal}\,\thepage\,}}
+\fancypagestyle{rprimera}{\fancyhf{}\fancyfoot[C]{\colorbox{rclaro!65}{\small\bfseries\color{rprincipal}\,\thepage\,}}}
+\renewcommand{\rcabecera}{\begin{tcolorbox}[enhanced,arc=12pt,boxrule=0pt,colback=rclaro!55,coltext=rprincipal,left=16pt,right=16pt,top=13pt,bottom=12pt,width=\textwidth,before skip=0pt,after skip=0pt,overlay={\fill[rsecundario,opacity=.85] ([xshift=-1.5cm,yshift=-.2cm]frame.north east) circle (.42cm);\fill[white,opacity=.7] ([xshift=-.85cm,yshift=-.75cm]frame.north east) circle (.24cm);}]
+  {\small\bfseries\color{rsecundario}\rtipo\rsi{\rasignatura}{\ \textbullet\ \rasignatura}\par}\vspace{4pt}{\fontsize{23}{27}\selectfont\bfseries\raggedright\rtitulo\par}\rsi{\rsubtitulo}{\vspace{3pt}{\large\rsubtitulo\par}}\vspace{7pt}{\small\rautoreslinea\hfill\rfecha}\end{tcolorbox}\vspace{12pt}}
+\renewcommand{\rportada}{\begin{tikzpicture}[remember picture,overlay]\fill[rfondo] (current page.north west) rectangle (current page.south east);\fill[rclaro!75] ([xshift=2cm,yshift=1cm]current page.north east) circle (8cm);\fill[rsecundario!85] ([xshift=1cm,yshift=2cm]current page.south west) circle (5cm);\fill[rprincipal!90] ([xshift=-3cm,yshift=3.2cm]current page.south east) circle (1.3cm);\end{tikzpicture}\vspace*{6.5cm}{\color{rsecundario}\large\bfseries\rtipo\rsi{\rasignatura}{\ \textbullet\ \rasignatura}\par}\vspace{8pt}{\color{rprincipal}\fontsize{36}{41}\selectfont\bfseries\raggedright\rtitulo\par}\rsi{\rsubtitulo}{\vspace{8pt}{\Large\color{rgris}\rsubtitulo\par}}\vspace{1cm}{\color{rprincipal}\rautores\rcurso\par}\vfill}
+\tcbset{rcaja/.style={enhanced,breakable,colback=rtono!7!white,colframe=rtono!75!white,boxrule=.9pt,arc=6pt,left=9pt,right=9pt,top=9pt,bottom=6pt,fonttitle=\bfseries\small,coltitle=white,attach boxed title to top left={xshift=10pt,yshift*=-\tcboxedtitleheight/2},boxed title style={colback=rtono,colframe=rtono,arc=5pt,boxrule=0pt,left=6pt,right=6pt,top=2pt,bottom=2pt},before skip=11pt,after skip=9pt}}
+\endinput

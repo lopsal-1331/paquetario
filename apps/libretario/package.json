@@ -1,0 +1,14 @@
+{
+  "name": "libretario",
+  "productName": "Libretario",
+  "version": "1.0.0",
+  "description": "Libretas de apuntes con páginas pequeñas de puntitos, que se pasan como un cuaderno",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron43 ."
+  },
+  "license": "MIT",
+  "dependencies": {
+    "katex": "^0.16.47"
+  }
+}

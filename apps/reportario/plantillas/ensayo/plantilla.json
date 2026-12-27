@@ -1,0 +1,19 @@
+{
+  "nombre": "Ensayo",
+  "grupo": "Cortas",
+  "descripcion": "Letra de libro, interlineado cómodo y citas de autor y año; con cajas para la declaración de IA",
+  "paleta": {
+    "principal": "#3E2C23",
+    "secundario": "#8C5E3C",
+    "claro": "#D9BFA5",
+    "gris": "#6F645C",
+    "fondo": "#F9F5F0"
+  },
+  "defecto": {
+    "columnas": 1,
+    "portada": "cabecera",
+    "tamano": "12pt",
+    "tipo": "Ensayo",
+    "citas": "authoryear"
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+__pycache__/
+.venv/
+*.log
+*.vsix
+*.tmp
+.env
+# made on each computer by Diapositario's weekly job
+apps/diapositario/inspiracion/20*/
+apps/diapositario/inspiracion/prueba/
+apps/diapositario/inspiracion/estado.json
+apps/diapositario/inspiracion/HISTORIAL.md

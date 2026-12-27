@@ -1,0 +1,17 @@
+{
+  "nombre": "Minimalista",
+  "grupo": "Modernas",
+  "descripcion": "Mucho aire, letra Lato y un solo acento de color",
+  "paleta": {
+    "principal": "#22303C",
+    "secundario": "#4F7CAC",
+    "claro": "#A9C4DE",
+    "gris": "#7A858E",
+    "fondo": "#F5F8FB"
+  },
+  "defecto": {
+    "columnas": 1,
+    "portada": "cabecera",
+    "tipo": ""
+  }
+}

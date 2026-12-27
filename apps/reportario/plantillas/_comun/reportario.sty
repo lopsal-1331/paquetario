@@ -1,0 +1,139 @@
+%% reportario.sty -- Núcleo común del Reportario: datos, colores, cajas, código y tablas.
+%% Se puede cargar encima de cualquier plantilla: solo define lo que falte.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{reportario}[2026/12/25 Reportario]
+\newif\ifr@en \r@enfalse
+\DeclareOption{english}{\r@entrue}
+\DeclareOption{spanish}{\r@enfalse}
+\DeclareOption*{}
+\ProcessOptions\relax
+
+% ---------- Paquetes ----------
+\RequirePackage{iftex}
+\ifPDFTeX\RequirePackage[T1]{fontenc}\fi
+\@ifpackageloaded{babel}{}{\ifr@en\RequirePackage[english]{babel}\else\RequirePackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands]{babel}\fi}
+\RequirePackage{microtype}
+\RequirePackage{amsmath,amssymb,mathtools}
+\@ifpackageloaded{textcomp}{}{\RequirePackage[full]{textcomp}}
+\RequirePackage{xcolor}
+\RequirePackage{array,booktabs,tabularx,multirow,longtable,colortbl}
+\RequirePackage{graphicx,adjustbox,wrapfig,float}
+\RequirePackage{multicol}
+\RequirePackage{listings}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\RequirePackage{forest}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{lastpage}
+\@ifpackageloaded{hyperref}{}{\RequirePackage[colorlinks=true,linkcolor=rprincipal,citecolor=rsecundario,urlcolor=rsecundario]{hyperref}}
+
+% ---------- Colores: la app los cambia al elegir paleta ----------
+\providecolor{rprincipal}{HTML}{0B2545}  % títulos y fondos
+\providecolor{rsecundario}{HTML}{7B1E3A} % filetes, viñetas y citas
+\providecolor{rclaro}{HTML}{8DB9E0}      % acento sobre fondo oscuro
+\providecolor{rgris}{HTML}{5A6772}       % textos secundarios
+\providecolor{rfondo}{HTML}{EDF4FB}      % fondo de cajas
+
+% ---------- Datos del trabajo ----------
+\newcommand{\rtitulo}{Título del trabajo}
+\newcommand{\rsubtitulo}{} \newcommand{\rasignatura}{} \newcommand{\rtipo}{} \newcommand{\rcurso}{}
+\newcommand{\rfecha}{\today} \newcommand{\rprograma}{} \newcommand{\runiversidad}{} \newcommand{\rescuela}{} \newcommand{\rlogo}{}
+\newcommand{\r@dato}[2]{\@ifundefined{#1}{\expandafter\newcommand\csname #1\endcsname[1]{\renewcommand{#2}{##1}}}{}}
+\r@dato{titulo}{\rtitulo}\r@dato{subtitulo}{\rsubtitulo}\r@dato{asignatura}{\rasignatura}\r@dato{tipo}{\rtipo}
+\r@dato{curso}{\rcurso}\r@dato{fecha}{\rfecha}\r@dato{programa}{\rprograma}\r@dato{universidad}{\runiversidad}
+\r@dato{escuela}{\rescuela}\r@dato{logo}{\rlogo}
+% \rsi{dato}{se escribe solo si el dato no está vacío}
+\newcommand{\rsi}[2]{\ifx#1\@empty\else#2\fi}
+\newcommand{\rautores}{}      % uno por línea
+\newcommand{\rautoreslinea}{} % seguidos
+\newcommand{\rautoresnombres}{} % solo nombres, con comas
+\def\r@sep{}\def\r@coma{}
+\newcommand{\rautoruno}[2]{{\bfseries #1}\if\relax\detokenize{#2}\relax\else\quad{\small #2}\fi}
+\newcommand{\rautorenlinea}[2]{\mbox{{\bfseries #1}\if\relax\detokenize{#2}\relax\else\ \,{\small #2}\fi}}
+\@ifundefined{autor}{\newcommand{\autor}[2]{%
+  \g@addto@macro\rautores{\rautoruno{#1}{#2}\par}%
+  \expandafter\g@addto@macro\expandafter\rautoreslinea\expandafter{\r@sep\rautorenlinea{#1}{#2}}\gdef\r@sep{\hspace{1.6em plus .4em}}%
+  \expandafter\g@addto@macro\expandafter\rautoresnombres\expandafter{\r@coma#1}\gdef\r@coma{, }}}{}
+
+% ---------- Portada, cabecera e índice (cada estilo los puede redefinir) ----------
+\newcommand{\rcabecera}{{\centering{\LARGE\bfseries\rtitulo\par}\rsi{\rsubtitulo}{\vspace{4pt}{\large\rsubtitulo\par}}\vspace{8pt}\rautoreslinea\par\vspace{3pt}{\small\rasignatura\par\rfecha\par}}\vspace{14pt}}
+\newcommand{\rportada}{\null\vfill{\centering{\Huge\bfseries\rtitulo\par}\vspace{1cm}\rautores\vspace{1cm}\rasignatura\par\rcurso\par\rfecha\par}\vfill\vfill}
+\newcommand{\rcontraportada}{}
+\newcommand{\rhazcabecera}{\if@twocolumn\twocolumn[\rcabecera]\else\noindent\begin{minipage}{\textwidth}\rcabecera\end{minipage}\par\fi\thispagestyle{rprimera}}
+\newcommand{\rhazportada}{\begin{titlepage}\thispagestyle{empty}\rportada\end{titlepage}}
+\newcommand{\rhazcontraportada}{\clearpage\thispagestyle{empty}\null\rcontraportada\clearpage}
+\newcommand{\rhazindice}{\tableofcontents\if@twocolumn\else\bigskip\fi}
+\def\ps@rprimera{\ps@plain}
+
+% ---------- Texto ----------
+% Rotulador que parte línea: cada palabra en su caja y el hueco relleno (desaparece al final del renglón)
+\newcommand{\r@palabra}[1]{{\fboxsep=0pt\colorbox{rclaro!50}{\rule[-.5ex]{0pt}{2.3ex}\smash{#1}}}}
+\newcommand{\r@hueco}{{\color{rclaro!50}\leaders\vrule height 1.8ex depth .5ex\hskip .3em plus .15em minus .08em}}
+\def\r@parte#1 #2\r@fin{\r@palabra{#1}\if\relax\detokenize{#2}\relax\else\r@hueco\r@parte#2\r@fin\fi}
+\DeclareRobustCommand{\resaltar}[1]{\leavevmode\r@parte#1 \r@fin}
+\providecommand{\sout}[1]{\leavevmode\setbox0\hbox{#1}\rlap{\rule[.55ex]{\wd0}{.5pt}}\box0\relax}
+\newcommand{\codigo}[1]{{\ttfamily\color{rprincipal}#1}}
+\newcommand{\separador}{\par\medskip{\centering\color{rsecundario}\rule{.3\linewidth}{.6pt}\par}\medskip}
+\newcommand{\palabrasclave}[1]{\par\smallskip\noindent{\small\textbf{\ifr@en Keywords\else Palabras clave\fi:} #1\par}}
+\newenvironment{resumen}{\par\noindent\begin{rresumen}}{\end{rresumen}\par}
+\newenvironment{rresumen}{\small\textbf{\ifr@en Abstract\else Resumen\fi.}\ }{}
+
+% ---------- Cajas ----------
+% Cambia el aspecto de todas a la vez con \tcbset{rcaja/.style={...}}; «rtono» es el color de cada tipo.
+\colorlet{rtono}{rprincipal}
+\tcbset{rtono/.code={\colorlet{rtono}{#1}},
+  rcaja/.style={enhanced,breakable,colback=rfondo,colframe=rtono,boxrule=0pt,leftrule=2.5pt,arc=0pt,left=7pt,right=7pt,top=4pt,bottom=4pt,
+    fonttitle=\sffamily\bfseries\small,coltitle=rtono,colbacktitle=rfondo,toptitle=3pt,bottomtitle=-1pt,titlerule=0pt,before skip=7pt,after skip=7pt}}
+\newcommand{\r@tit}[2]{#1\if\relax\detokenize{#2}\relax\else\ (#2)\fi}
+\newcommand{\r@caja}[3]{\@ifundefined{#1}{\newtcolorbox{#1}[1][]{rtono=#3,rcaja,title={\r@tit{#2}{##1}}}}{}}
+\r@caja{definicion}{\ifr@en Definition\else Definición\fi}{rprincipal}
+\r@caja{teorema}{\ifr@en Theorem\else Teorema\fi}{rprincipal}
+\r@caja{proposicion}{\ifr@en Proposition\else Proposición\fi}{rprincipal}
+\r@caja{lema}{\ifr@en Lemma\else Lema\fi}{rprincipal}
+\r@caja{corolario}{\ifr@en Corollary\else Corolario\fi}{rprincipal}
+\r@caja{ejemplo}{\ifr@en Example\else Ejemplo\fi}{rsecundario}
+\r@caja{solucion}{\ifr@en Solution\else Solución\fi}{rgris}
+\r@caja{nota}{\ifr@en Note\else Nota\fi}{rgris}
+\r@caja{aviso}{\ifr@en Warning\else Aviso\fi}{rsecundario}
+\r@caja{pendiente}{\ifr@en To do\else Pendiente\fi}{rsecundario}
+\r@caja{promptia}{\ifr@en Prompt sent to the AI\else Prompt enviado a la IA\fi}{rprincipal}
+\r@caja{respuestaia}{\ifr@en Literal answer from the AI\else Respuesta literal de la IA\fi}{rsecundario}
+\@ifundefined{ejercicio}{\newcounter{ejercicio}\newtcolorbox{ejercicio}[1][]{rtono=rsecundario,rcaja,phantom={\refstepcounter{ejercicio}},title={\r@tit{\ifr@en Exercise\else Ejercicio\fi\ \theejercicio}{##1}}}}{}
+\@ifundefined{resultado}{\newtcolorbox{resultado}[1][]{rtono=rprincipal,rcaja,title={#1}}}{}
+\@ifundefined{caja}{\newtcolorbox{caja}[1]{rtono=rprincipal,rcaja,title={#1}}}{}
+\@ifundefined{demostracion}{\newenvironment{demostracion}[1][]{\par\smallskip\noindent\textit{\ifr@en Proof\else Demostración\fi\if\relax\detokenize{#1}\relax\else\ (#1)\fi.}\ }{\hfill$\blacksquare$\par\smallskip}}{}
+\@ifundefined{pseudocodigo}{%
+  \newcounter{r@pl}\newcounter{ralgoritmo}
+  \newtcolorbox{pseudocodigo}[1]{rtono=rprincipal,rcaja,phantom={\refstepcounter{ralgoritmo}},title={\ifr@en Algorithm\else Algoritmo\fi\ \theralgoritmo: #1},before upper={\setcounter{r@pl}{0}\small}}
+  \newcommand{\pl}{\par\stepcounter{r@pl}\makebox[1.6em][r]{\footnotesize\color{rgris}\arabic{r@pl}}\hspace{0.7em}}
+  \newcommand{\ind}{\hspace{1.3em}}\newcommand{\kw}[1]{\textbf{#1}}}{}
+
+% ---------- Código ----------
+\lstdefinelanguage{rjs}{morekeywords={async,await,break,case,catch,class,const,continue,default,delete,do,else,export,extends,false,finally,for,function,if,import,in,instanceof,interface,let,new,null,of,return,static,super,switch,this,throw,true,try,type,typeof,undefined,var,void,while,yield},sensitive=true,morecomment=[l]{//},morecomment=[s]{/*}{*/},morestring=[b]",morestring=[b]',morestring=[b]`}
+\lstdefinelanguage{rrust}{morekeywords={as,async,await,break,const,continue,else,enum,false,fn,for,if,impl,in,let,loop,match,mod,move,mut,pub,ref,return,self,Self,static,struct,trait,true,type,unsafe,use,where,while},sensitive=true,morecomment=[l]{//},morecomment=[s]{/*}{*/},morestring=[b]"}
+\lstset{inputencoding=utf8,extendedchars=true,literate=
+  {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+  {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {Ü}{{\"U}}1 {ç}{{\c c}}1 {à}{{\`a}}1 {è}{{\`e}}1 {ò}{{\`o}}1 {¿}{{?`}}1 {¡}{{!`}}1 {º}{{\textordmasculine}}1 {ª}{{\textordfeminine}}1
+  {·}{{\textperiodcentered}}1 {°}{{\textdegree}}1 {€}{{\texteuro}}1 {–}{{--}}1 {—}{{---}}1 {“}{{``}}1 {”}{{''}}1 {’}{{'}}1 {…}{{...}}1 {•}{{\textbullet}}1
+  {→}{{$\rightarrow$}}1 {←}{{$\leftarrow$}}1 {≤}{{$\leq$}}1 {≥}{{$\geq$}}1 {≠}{{$\neq$}}1 {∈}{{$\in$}}1 {∞}{{$\infty$}}1 {×}{{$\times$}}1 {−}{{-}}1 {±}{{$\pm$}}1
+  {α}{{$\alpha$}}1 {β}{{$\beta$}}1 {γ}{{$\gamma$}}1 {δ}{{$\delta$}}1 {ε}{{$\varepsilon$}}1 {θ}{{$\theta$}}1 {λ}{{$\lambda$}}1 {μ}{{$\mu$}}1 {π}{{$\pi$}}1 {σ}{{$\sigma$}}1 {φ}{{$\varphi$}}1 {ω}{{$\omega$}}1
+  {∀}{{$\forall$}}1 {∃}{{$\exists$}}1 {∧}{{$\wedge$}}1 {∨}{{$\vee$}}1 {¬}{{$\neg$}}1 {✓}{{$\checkmark$}}1 {└}{{\textbar}}1 {├}{{\textbar}}1 {│}{{\textbar}}1 {─}{{-}}1}
+\lstdefinestyle{rcodigo}{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,breaklines=true,breakatwhitespace=false,showstringspaces=false,upquote=true,tabsize=4,
+  backgroundcolor=\color{rfondo},frame=leftline,framerule=2pt,rulecolor=\color{rsecundario},framesep=6pt,xleftmargin=9pt,framexleftmargin=0pt,
+  keywordstyle=\color{rsecundario}\bfseries,commentstyle=\color{rgris}\itshape,stringstyle=\color{rprincipal!70!rclaro},numberstyle=\tiny\color{rgris},
+  aboveskip=8pt,belowskip=8pt,title=\lstname}
+
+% ---------- Atajos matemáticos ----------
+\AtBeginDocument{%
+  \@ifundefined{argmin}{\DeclareMathOperator*{\argmin}{arg\,min}}{}\@ifundefined{argmax}{\DeclareMathOperator*{\argmax}{arg\,max}}{}%
+  \providecommand{\N}{\mathbb{N}}\providecommand{\R}{\mathbb{R}}\providecommand{\Z}{\mathbb{Z}}%
+  \providecommand{\set}[1]{\left\{#1\right\}}\providecommand{\abs}[1]{\left|#1\right|}\providecommand{\defeq}{\coloneqq}%
+  \providecommand{\degree}{^{\circ}}\providecommand{\bra}[1]{\langle #1|}\providecommand{\ket}[1]{|#1\rangle}\providecommand{\braket}[1]{\langle #1\rangle}}
+
+% ---------- Piezas para los estilos ----------
+\newcommand{\rusalistas}{\RequirePackage{enumitem}\setlist{nosep,leftmargin=1.6em,itemsep=2pt,topsep=3pt}\setlist[itemize]{label={\tikz[baseline=-.6ex]\fill[rsecundario] (0,0) circle (.16em);}}\setlist[enumerate]{label=\textcolor{rprincipal}{\arabic*.}}}
+\newcommand{\rusapies}{\RequirePackage{caption}\captionsetup{font=small,labelfont={bf,color=rprincipal},labelsep=period}}
+\newcommand{\rparrafos}{\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}}
+\newcommand{\rdoscolumnasflexibles}{\if@twocolumn\sloppy\setlength{\emergencystretch}{2em}\setlength{\columnsep}{.8cm}\fi}
+\newcommand{\rpagina}{\thepage\,/\,\pageref*{LastPage}}
+\endinput

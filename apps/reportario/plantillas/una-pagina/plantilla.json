@@ -1,0 +1,18 @@
+{
+  "nombre": "Resumen de una página",
+  "grupo": "Cortas",
+  "descripcion": "Todo en una cara: márgenes finos, letra pequeña y dos columnas",
+  "paleta": {
+    "principal": "#10143A",
+    "secundario": "#5B5FEF",
+    "claro": "#B4B8F8",
+    "gris": "#5F6380",
+    "fondo": "#F1F2FE"
+  },
+  "defecto": {
+    "columnas": 2,
+    "portada": "cabecera",
+    "tipo": "Resumen",
+    "limite-paginas": 1
+  }
+}

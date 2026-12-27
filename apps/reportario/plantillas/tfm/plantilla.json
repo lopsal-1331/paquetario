@@ -1,0 +1,20 @@
+{
+  "nombre": "Memoria larga (TFM)",
+  "grupo": "Académicas",
+  "descripcion": "Capítulos, portada formal, índice y cabeceras: para el TFM o memorias extensas. # es un capítulo",
+  "capitulos": true,
+  "paleta": {
+    "principal": "#14233C",
+    "secundario": "#8A6A2F",
+    "claro": "#C9D3E3",
+    "gris": "#5C6470",
+    "fondo": "#F3F5F9"
+  },
+  "defecto": {
+    "columnas": 1,
+    "portada": "completa",
+    "indice": "si",
+    "tamano": "11pt",
+    "tipo": "Trabajo Fin de Máster"
+  }
+}
