@@ -15,5 +15,13 @@
     "tamano": "12pt",
     "tipo": "Ensayo",
     "citas": "authoryear"
+  },
+  "en": {
+    "nombre": "Essay",
+    "grupo": "Short",
+    "descripcion": "Book font, comfortable line spacing and author-year citations; with boxes for the AI statement",
+    "defecto": {
+      "tipo": "Essay"
+    }
   }
 }

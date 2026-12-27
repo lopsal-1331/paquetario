@@ -87,14 +87,14 @@ async function ensureFonts(fams) {
   for (const f of missing) {
     const meta = gCatalog.find((x) => x.family === f);
     if (!meta) continue;
-    setStatus(`Instalando la fuente ${f} de Google Fonts…`);
+    setStatus(`${say('Installing the font')} ${f} ${say('from Google Fonts…')}`);
     try {
       const files = await window.api.googleInstall({ family: f, styles: meta.styles });
       installed.push(...files); await registerFonts(files);
       fontReady.delete(f);
-      setStatus(`Fuente ${f} instalada.`);
+      setStatus(`${say('Font face')} ${f} instalada.`);
       scheduleRender(0);
-    } catch { setStatus(`No se pudo instalar ${f} (¿sin conexión?); se usa otra parecida.`); }
+    } catch { setStatus(`${say('Could not install')} ${f} ${say('(offline?); a similar one is used.')}`); }
   }
 }
 
@@ -123,7 +123,7 @@ async function render() {
   if (!current) {
     $('#stage-inner').innerHTML = '';
     $('#stage').querySelector('.stage-empty')?.remove();
-    $('#stage').insertAdjacentHTML('beforeend', '<div class="stage-empty">Elige una presentación a la izquierda,<br>o crea una carpeta con ＋.</div>');
+    $('#stage').insertAdjacentHTML('beforeend', ('<div class="stage-empty">' + say('Choose a presentation on the left,') + '<br>' + say('or create a folder with ＋.') + '</div>'));
     $('#strip').innerHTML = ''; $('#status-n').textContent = '';
     return;
   }
@@ -142,8 +142,8 @@ async function render() {
   showSlide(curSlide, { scroll: false });
   $('#status-n').textContent = n === 1 ? '1 diapositiva' : `${n} diapositivas`;
   const reduced = deck.fits.filter((f) => f < 0.75).length;
-  if (reduced) { $('#status-msg').textContent = `⚠ ${reduced} diapositiva(s) con mucho texto: la letra se ha reducido bastante.`; $('#status-msg').className = 'warn'; }
-  else if ($('#status-msg').className === 'warn') setStatus('Listo');
+  if (reduced) { $('#status-msg').textContent = `⚠ ${reduced} ${say('slide(s) with a lot of text: the font has been reduced a lot.')}`; $('#status-msg').className = 'warn'; }
+  else if ($('#status-msg').className === 'warn') setStatus(say('Ready'));
   if (show.on) drawShow(false);
   sendPresenter();
 }
@@ -172,10 +172,10 @@ function showSlide(i, { scroll = true } = {}) {
   const s = deck.parsed.slides[curSlide];
   $('#slide-n').textContent = `${curSlide + 1} / ${deck.html.length}`;
   const sel = $('#sel-layout');
-  sel.innerHTML = `<option value="">Automático (${M.LAYOUTS[s.dir.layout ? detectAuto(s) : s.layout].nombre})</option>` +
+  sel.innerHTML = `<option value="">${say('Automatic (')}${M.LAYOUTS[s.dir.layout ? detectAuto(s) : s.layout].nombre})</option>` +
     Object.entries(M.LAYOUTS).map(([k, v]) => `<option value="${k}">${v.nombre}</option>`).join('');
   sel.value = s.dir.layout || '';
-  $('#btn-variant').textContent = `🎲 Variante ${s.v}/${M.LAYOUTS[s.layout].v}`;
+  $('#btn-variant').textContent = `${say('🎲 Variant')} ${s.v}/${M.LAYOUTS[s.layout].v}`;
   $('#btn-variant').disabled = M.LAYOUTS[s.layout].v < 2;
   $('#sel-tono').value = s.dir.tono || '';
   $('#chk-limpia').checked = !!s.dir.limpia;
@@ -185,13 +185,13 @@ function showSlide(i, { scroll = true } = {}) {
   $('#img-ctrls').classList.toggle('hidden', !img);
   const sn = $('#sel-imgn');
   sn.classList.toggle('hidden', imgs.length < 2);
-  sn.innerHTML = imgs.map((b, k) => `<option value="${k}">Imagen ${k + 1}${b.alt ? ' · ' + M.esc(b.alt.slice(0, 18)) : ''}</option>`).join('');
+  sn.innerHTML = imgs.map((b, k) => `<option value="${k}">${say('Image')} ${k + 1}${b.alt ? ' · ' + M.esc(b.alt.slice(0, 18)) : ''}</option>`).join('');
   sn.value = String(curImg);
   if (img) {
     $('#sel-imgfit').value = img.opts.fit;
     $('#img-size').value = img.opts.size || 0;
     $('#img-size-val').textContent = img.opts.size ? img.opts.size + ' %' : 'auto';
-    $('#img-hint').textContent = img.opts.fit === 'rellenar' ? 'arrastra la foto para encuadrarla' : 'se ve entera';
+    $('#img-hint').textContent = img.opts.fit === 'rellenar' ? say('drag the photo to frame it') : say('shown whole');
     $('#stage-inner').classList.toggle('encuadre', img.opts.fit === 'rellenar');
   } else $('#stage-inner').classList.remove('encuadre');
 }
@@ -336,7 +336,7 @@ $('#decoracion').innerHTML = Object.entries(M.DECORACIONES).map(([k, v]) => `<op
 $('#decoracion').onchange = (e) => setMeta('decoracion', e.target.value);
 $('#btn-remix').onclick = () => setMeta('semilla', String(Math.floor(Math.random() * 99999)));
 $('#numeros').onchange = (e) => setMeta('numeros', e.target.checked ? 'si' : 'no');
-$('#margen').innerHTML = Object.entries(M.MARGENES).map(([k, v]) => `<option value="${k}">Márgenes ${v.nombre.toLowerCase()}</option>`).join('');
+$('#margen').innerHTML = Object.entries(M.MARGENES).map(([k, v]) => `<option value="${k}">${say('Margins')} · ${v.nombre}</option>`).join('');
 $('#margen').onchange = (e) => setMeta('margen', e.target.value);
 $('#transicion').onchange = (e) => setMeta('transicion', e.target.value, { render: false });
 
@@ -370,7 +370,7 @@ $('#estilo-grid').addEventListener('click', (e) => {
 /* ---------------------------------------------------------
    Rueda de color de un hueco (fondo, tinta, acento, acento2, suave)
    --------------------------------------------------------- */
-const SLOT_NAMES = { fondo: 'Fondo', tinta: 'Texto', acento: 'Acento', acento2: 'Acento 2', suave: 'Fondo suave (tarjetas y cajas)' };
+const SLOT_NAMES = { fondo: say('Background'), tinta: say('Text'), acento: say('Accent'), acento2: say('Accent 2'), suave: say('Soft background (cards and boxes)') };
 const wheel = $('#wheel'), wctx = wheel.getContext('2d');
 let cSlot = null, hsv = { h: 0, s: 0, v: 1 };
 function hsv2rgb(h, s, v) { const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)].map((x) => Math.round(x * 255)); }
@@ -400,13 +400,13 @@ function contrastNote(hex) {
   const m = getMeta();
   const c = (a, b) => M.contrast(a, b).toFixed(1);
   const t = {
-    fondo: `Texto sobre este fondo: <b>${c(m.tinta, hex)}</b> (mín. 7) · acento: <b>${c(m.acento, hex)}</b> (mín. 3)`,
-    tinta: `Sobre el fondo: <b>${c(hex, m.fondo)}</b> (mín. 7) · sobre el suave: <b>${c(hex, m.suave)}</b>`,
-    acento: `Sobre el fondo: <b>${c(hex, m.fondo)}</b> (mín. 3 para títulos y negritas)`,
-    acento2: `Sobre el fondo: <b>${c(hex, m.fondo)}</b>`,
-    suave: `Texto sobre el suave: <b>${c(m.tinta, hex)}</b> (mín. 5,5)`,
+    fondo: `${say('Text on this background:')} <b>${c(m.tinta, hex)}</b> ${say('(min. 7) · accent:')} <b>${c(m.acento, hex)}</b> ${say('(min. 3)')}`,
+    tinta: `${say('On the background:')} <b>${c(hex, m.fondo)}</b> ${say('(min. 7) · on the soft one:')} <b>${c(hex, m.suave)}</b>`,
+    acento: `${say('On the background:')} <b>${c(hex, m.fondo)}</b> ${say('(min. 3 for titles and bold text)')}`,
+    acento2: `${say('On the background:')} <b>${c(hex, m.fondo)}</b>`,
+    suave: `${say('Text on the soft one:')} <b>${c(m.tinta, hex)}</b> ${say('(min. 5.5)')}`,
   };
-  $('#contrast-note').innerHTML = 'Contraste · ' + t[cSlot];
+  $('#contrast-note').innerHTML = (say('Contrast ·') + ' ') + t[cSlot];
 }
 let metaTimer;
 function commitColor(hex, { redraw = false } = {}) {
@@ -435,7 +435,7 @@ $('#val').addEventListener('input', (e) => { hsv.v = e.target.value / 100; commi
 $('#hex').addEventListener('input', (e) => { let v = e.target.value.trim(); if (!v.startsWith('#')) v = '#' + v; if (M.validHex(v)) setFromHex(v.toUpperCase()); });
 function openColor(slot, anchor) {
   closePops();
-  if (!current) { setStatus('Abre una presentación primero.'); return; }
+  if (!current) { setStatus(say('Open a presentation first.')); return; }
   cSlot = slot;
   const hex = getMeta()[slot].toUpperCase();
   $('#color-pop .pop-title').textContent = SLOT_NAMES[slot];
@@ -463,7 +463,7 @@ const paletteNow = () => { const m = getMeta(); return Object.fromEntries(M.COLO
 const samePal = (a, b) => M.COLOR_KEYS.every((k) => (a[k] || '').toUpperCase() === (b[k] || '').toUpperCase());
 const palHistory = [];
 function applyPalette(p, { remember = true } = {}) {
-  if (!current) { setStatus('Abre una presentación primero.'); return; }
+  if (!current) { setStatus(say('Open a presentation first.')); return; }
   const prev = paletteNow();
   if (remember && !samePal(prev, p)) { palHistory.push(prev); if (palHistory.length > 40) palHistory.shift(); }
   setMetas(Object.fromEntries(M.COLOR_KEYS.map((k) => [k, p[k].toUpperCase()])));
@@ -486,7 +486,7 @@ function renderGen(fresh = true) {
   $$('#gen-modes button').forEach((b) => b.classList.toggle('on', b.dataset.mode === genMode));
   const saved = (p) => state.paletas.some((x) => samePal(x, p));
   $('#gen-list').innerHTML = genItems.map((p, i) => palCard(p, `data-g="${i}"`,
-    `<button class="save${saved(p) ? ' on' : ''}" data-gsave="${i}" title="Guardar">${saved(p) ? '★' : '☆'}</button>`)).join('');
+    `<button class="save${saved(p) ? ' on' : ''}" data-gsave="${i}" title="${say('Save')}">${saved(p) ? '★' : '☆'}</button>`)).join('');
 }
 function toggleSaved(p) {
   const clean = Object.fromEntries(M.COLOR_KEYS.map((k) => [k, p[k].toUpperCase()]));
@@ -507,8 +507,8 @@ $('#gen-btn').onclick = () => renderGen();
 $('#pal-undo').onclick = () => { const p = palHistory.pop(); if (p) applyPalette(p, { remember: false }); };
 function renderFav() {
   $('#fav-list').innerHTML = state.paletas.length
-    ? state.paletas.map((p, i) => palCard(p, `data-f="${i}"`, `<button class="del" data-fdel="${i}" title="Borrar" style="margin-left:auto">✕</button>`)).join('')
-    : '<div class="mini">Aún no hay paletas guardadas: pulsa ☆ en una propuesta o guarda la actual.</div>';
+    ? state.paletas.map((p, i) => palCard(p, `data-f="${i}"`, `<button class="del" data-fdel="${i}" title="${say('Delete')}" style="margin-left:auto">✕</button>`)).join('')
+    : ('<div class="mini">' + say('There are no saved palettes yet: press ☆ in a proposal or save the current one.') + '</div>');
 }
 $('#fav-list').addEventListener('click', (e) => {
   if (e.target.dataset.fdel) { state.paletas.splice(+e.target.dataset.fdel, 1); persist(); renderFav(); return; }
@@ -530,13 +530,13 @@ $('#pal-pop .pal-tabs').addEventListener('click', (e) => {
 });
 $('#btn-paletas').onclick = (e) => {
   closePops();
-  if (!current) { setStatus('Abre una presentación primero.'); return; }
+  if (!current) { setStatus(say('Open a presentation first.')); return; }
   genItems = []; showPalTab(palTab); if (palTab === 'gen') renderGen(); showPop($('#pal-pop'), e.currentTarget);
 };
 function quickPalette() {
   const p = M.genPalette(genMode);
   applyPalette(p);
-  setStatus(`🎲 Paleta ${p.modo}: ${M.COLOR_KEYS.map((k) => p[k]).join(' · ')}  (Ctrl+Shift+G otra · 🎨 Paletas → ↶ para volver)`);
+  setStatus(`${say('🎲 Palette')} ${M.PAL_MODOS[p.modo]?.nombre || ''}: ${M.COLOR_KEYS.map((k) => p[k]).join(' · ')}  ${say('(Ctrl+Shift+G for another · 🎨 Palettes → ↶ to go back)')}`);
 }
 
 /* ---------- Pinterest ---------- */
@@ -591,7 +591,7 @@ async function pinFromItem(it) {
 }
 let pinBusy = false;
 async function syncPinterest({ quiet = false } = {}) {
-  if (!pinState().board) { if (!quiet) setStatus('Pon primero el enlace de un tablero público de Pinterest.'); return; }
+  if (!pinState().board) { if (!quiet) setStatus(say('First add the link of a public Pinterest board.')); return; }
   if (pinBusy) return;
   const ps = pinState();
   pinBusy = true; renderPins();
@@ -603,8 +603,8 @@ async function syncPinterest({ quiet = false } = {}) {
     ps.items = [...nuevos, ...ps.items].slice(0, 80);
     ps.lastSync = Date.now();
     persist();
-    if (nuevos.length) setStatus(`📌 ${nuevos.length} pin${nuevos.length > 1 ? 'es' : ''} nuevo${nuevos.length > 1 ? 's' : ''} de Pinterest → 🎨 Paletas`);
-    else if (!quiet) setStatus('📌 Pinterest: no hay pines nuevos.');
+    if (nuevos.length) setStatus(`📌 ${nuevos.length} ${nuevos.length > 1 ? say('new pins') : say('new pin')} ${say('from Pinterest → 🎨 Palettes')}`);
+    else if (!quiet) setStatus(say('📌 Pinterest: there are no new pins.'));
   } catch (err) {
     if (!quiet) setStatus('📌 Pinterest: ' + String(err.message || err).replace(/^Error invoking remote method[^:]*: (Error: )?/, ''));
   } finally { pinBusy = false; renderPins(); }
@@ -613,22 +613,22 @@ function pinBadge() {
   const n = pinState().items.filter((x) => x.nuevo).length;
   for (const id of ['#pin-badge', '#pin-badge2']) { $(id).textContent = n; $(id).classList.toggle('hidden', !n); }
 }
-const agoText = (t) => { if (!t) return 'nunca'; const d = Math.floor((Date.now() - t) / 86400000); return d === 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`; };
+const agoText = (t) => { if (!t) return say('never'); const d = Math.floor((Date.now() - t) / 86400000); return d === 0 ? say('today') : d === 1 ? say('yesterday') : say('{n} days ago').replace('{n}', d); };
 function renderPins() {
   const ps = pinState();
   pinBadge();
   if ($('#pal-pop').classList.contains('hidden') || palTab !== 'pin') return;
-  if (!ps.board) $('#pin-info').textContent = 'Pon primero el enlace de un tablero público de Pinterest.';
+  if (!ps.board) $('#pin-info').textContent = say('First add the link of a public Pinterest board.');
   const name = ps.board && decodeURIComponent(new URL(ps.board).pathname.replace(/\/+$/, '').split('/').pop());
-  if (ps.board) $('#pin-info').textContent = pinBusy ? 'Buscando pines nuevos…' : `«${name}» · actualizado ${agoText(ps.lastSync)} · cada semana`;
+  if (ps.board) $('#pin-info').textContent = pinBusy ? say('Looking for new pins…') : `${say('“')}${name}${say('” · updated')} ${agoText(ps.lastSync)} ${say('· every week')}`;
   $('#pin-sync').disabled = pinBusy;
-  if (!ps.items.length) { $('#pin-list').innerHTML = `<div class="mini">${pinBusy ? '' : 'Aún no hay pines. Pulsa ↻ para leer el tablero.'}</div>`; return; }
+  if (!ps.items.length) { $('#pin-list').innerHTML = `<div class="mini">${pinBusy ? '' : say('There are no pins yet. Press ↻ to read the board.')}</div>`; return; }
   const saved = (p) => state.paletas.some((x) => samePal(x, p));
   $('#pin-list').innerHTML = ps.items.map((p, i) => `
     <div class="pin${p.nuevo ? ' nuevo' : ''}">
-      <a href="${/^https:\/\//.test(p.link) ? esc(p.link) : '#'}" target="_blank" title="Abrir el pin"><img src="${p.thumb}" alt=""></a>
+      <a href="${/^https:\/\//.test(p.link) ? esc(p.link) : '#'}" target="_blank" title="${say('Open the pin')}"><img src="${p.thumb}" alt=""></a>
       <div class="pal-grid">${p.paletas.map((pal, j) => palCard(pal, `data-p="${i}" data-j="${j}"`,
-        `<button class="save${saved(pal) ? ' on' : ''}" data-psave="${i}:${j}" title="Guardar">${saved(pal) ? '★' : '☆'}</button>`, 196)).join('')}</div>
+        `<button class="save${saved(pal) ? ' on' : ''}" data-psave="${i}:${j}" title="${say('Save')}">${saved(pal) ? '★' : '☆'}</button>`, 196)).join('')}</div>
     </div>`).join('');
 }
 $('#pin-list').addEventListener('click', (e) => {
@@ -639,9 +639,9 @@ $('#pin-list').addEventListener('click', (e) => {
 $('#pin-sync').onclick = () => syncPinterest();
 $('#pin-board').onclick = async () => {
   const ps = pinState();
-  const url = await ask('Enlace del tablero público de Pinterest', ps.board);
+  const url = await ask(say('Link of the public Pinterest board'), ps.board);
   if (!url || url === ps.board) return;
-  try { if (!/pinterest\./.test(new URL(url).hostname)) throw 0; } catch { setStatus('Ese enlace no es de Pinterest.'); return; }
+  try { if (!/pinterest\./.test(new URL(url).hostname)) throw 0; } catch { setStatus(say('That is not a Pinterest link.')); return; }
   ps.board = url; ps.items = SERIE.items(); ps.lastSync = 0; persist(); syncPinterest();
 };
 function pinsSeen() {
@@ -666,23 +666,23 @@ function renderFontList() {
   kbd = -1;
   if (fTab === 'local') {
     const fams = localFamilies().filter((f) => !q || norm(f).includes(q));
-    $('#font-note').textContent = `${fams.length} fuentes en el equipo`;
+    $('#font-note').textContent = `${fams.length} ${say('fonts on this computer')}`;
     list.innerHTML = fams.map((f) => `<div class="font-item${f === cur ? ' sel' : ''}" data-f="${esc(f)}" style="font-family:'${f.replace(/'/g, "\\'")}', sans-serif"><span>${esc(f)}</span></div>`).join('');
   } else {
-    if (!gCatalog) { list.innerHTML = '<div class="font-item"><small>Cargando catálogo…</small></div>'; return; }
+    if (!gCatalog) { list.innerHTML = ('<div class="font-item"><small>' + say('Loading the catalogue…') + '</small></div>'); return; }
     const have = new Set(localFamilies());
     let fams = gCatalog.filter((f) => !q || norm(f.family).includes(q));
     const n = fams.length; fams = fams.slice(0, 250);
-    $('#font-note').textContent = `${n} fuentes en Google Fonts${n > 250 ? ' · escribe para filtrar' : ''} · clic para instalar y usar`;
+    $('#font-note').textContent = `${n} ${say('fonts in Google Fonts')}${n > 250 ? (' ' + say('· type to filter')) : ''} ${say('· click to install and use')}`;
     list.innerHTML = fams.map((f) => `<div class="font-item" data-g="${esc(f.family)}"${have.has(f.family) ? ` style="font-family:'${f.family.replace(/'/g, "\\'")}'"` : ''}>
-      <span>${esc(f.family)}</span><small>${have.has(f.family) ? '✓ instalada' : esc(f.category || '')}</small></div>`).join('');
+      <span>${esc(f.family)}</span><small>${have.has(f.family) ? say('✓ installed') : esc(f.category || '')}</small></div>`).join('');
   }
 }
 function openFont(slot, anchor) {
   closePops();
-  if (!current) { setStatus('Abre una presentación primero.'); return; }
+  if (!current) { setStatus(say('Open a presentation first.')); return; }
   fSlot = slot;
-  $('#font-pop .pop-title').textContent = slot === 'fuente-titulos' ? 'Fuente de los títulos' : 'Fuente del texto';
+  $('#font-pop .pop-title').textContent = slot === 'fuente-titulos' ? say('Font of the titles') : say('Font of the text');
   $('#font-search').value = '';
   showPop($('#font-pop'), anchor); renderFontList();
   $('#font-pop .font-item.sel')?.scrollIntoView({ block: 'center' });
@@ -695,13 +695,13 @@ async function chooseFont(name) {
 }
 async function installGoogle(family) {
   const meta = gCatalog.find((f) => f.family === family);
-  setStatus(`Instalando ${family}…`); $('#font-note').textContent = `Descargando ${family}…`;
+  setStatus(`${say('Installing')} ${family}…`); $('#font-note').textContent = `${say('Downloading')} ${family}…`;
   try {
     const files = await window.api.googleInstall({ family, styles: meta ? meta.styles : ['400', '700'] });
     installed.push(...files); await registerFonts(files);
-    setStatus(`${family} instalada en ~/.local/share/fonts/diapositario`);
+    setStatus(`${family} ${say('installed in ~/.local/share/fonts/diapositario')}`);
     await chooseFont(family); renderFontList();
-  } catch (e) { setStatus(`No se pudo instalar ${family}: ${e.message}`); $('#font-note').textContent = 'Error al descargar. ¿Hay conexión?'; }
+  } catch (e) { setStatus(`${say('Could not install')} ${family}: ${e.message}`); $('#font-note').textContent = say('The download failed. Are you online?'); }
 }
 $('#font-search').addEventListener('input', renderFontList);
 $('#font-search').addEventListener('keydown', (e) => {
@@ -724,7 +724,7 @@ $$('#font-pop .tabs [data-tab]').forEach((b) => b.addEventListener('click', asyn
   renderFontList();
   if (fTab === 'google' && !gCatalog) {
     try { gCatalog = await window.api.googleCatalog(); gCatalog.sort((a, b) => (a.popularity || 1e9) - (b.popularity || 1e9)); }
-    catch { $('#font-list').innerHTML = '<div class="font-item"><small>No se pudo cargar el catálogo (¿sin conexión?)</small></div>'; return; }
+    catch { $('#font-list').innerHTML = ('<div class="font-item"><small>' + say('Could not load the catalogue (offline?)') + '</small></div>'); return; }
     renderFontList();
   }
   $('#font-search').focus();
@@ -775,7 +775,7 @@ async function saveNow() {
 }
 function updateTitle() {
   const f = $('#filename');
-  f.textContent = current ? current.path : 'ninguna presentación abierta';
+  f.textContent = current ? current.path : say('no presentation open');
   f.classList.toggle('dirty', savePending);
   document.title = current ? `${current.name} — Diapositario` : 'Diapositario';
 }
@@ -803,13 +803,13 @@ async function loadLib() {
   const nodeHTML = (n) => `
     <div class="node folder${open.has(n.dir) ? ' open' : ''}" data-dir="${esc(n.dir)}" data-name="${esc(n.name)}">
       <div class="row"><span class="tw">▸</span><span class="name">${esc(n.name)}</span>
-        <button class="add-folder" title="Nueva subcarpeta">⊞</button><button class="add" title="Nueva presentación">＋</button></div>
+        <button class="add-folder" title="${say('New subfolder')}">⊞</button><button class="add" title="${say('New presentation')}">＋</button></div>
       <div class="temas">${children(n).map((c) => (c.tema ? deckHTML(c.tema) : nodeHTML(c.folder))).join('') ||
-        '<div class="empty-lib" style="padding:4px 8px">Vacía · ＋ presentación</div>'}</div>
+        ('<div class="empty-lib" style="padding:4px 8px">' + say('Empty · ＋ presentation') + '</div>')}</div>
     </div>`;
-  $('#tree').innerHTML = lib.subjects.length ? lib.subjects.map(nodeHTML).join('') : '<div class="empty-lib">Aún no hay carpetas.<br>Pulsa ＋ para crear la primera.</div>';
+  $('#tree').innerHTML = lib.subjects.length ? lib.subjects.map(nodeHTML).join('') : ('<div class="empty-lib">' + say('There are no folders yet.') + '<br>' + say('Press ＋ to create the first one.') + '</div>');
   $('#btn-root').textContent = '📁 ' + tilde(lib.root);
-  $('#btn-root').title = 'Carpeta de la biblioteca: ' + lib.root + '\nClic para cambiarla';
+  $('#btn-root').title = (say('Library folder:') + ' ') + lib.root + ("\n" + say('Click to change it'));
 }
 async function openDeck(file) {
   await saveNow();
@@ -849,17 +849,15 @@ semilla: ${Math.floor(Math.random() * 99999)}
 ---
 
 # ${title}
-Subtítulo de la presentación
-Tu nombre · ${new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}
+${say('Subtitle of the presentation')}
+${say('Your name')} · ${new Date().toLocaleDateString(LANG === 'es' ? 'es-ES' : 'en-GB', { month: 'long', year: 'numeric' })}
 
 ---
 
-## Primera idea
-- Escribe aquí
-- El diseño se elige solo
+${say("## First idea\n- Write here\n- The layout is chosen for you")}
 `;
 async function newFolder(parent) {
-  const name = await ask(parent ? 'Nueva subcarpeta' : 'Nueva carpeta (asignatura, congreso, proyecto…)');
+  const name = await ask(parent ? say('New subfolder') : say('New folder (subject, conference, project…)'));
   if (!name) return;
   await guard(async () => {
     const dir = parent ? await window.api.libNewFolder({ parent, name }) : await window.api.libNewSubject(name);
@@ -869,7 +867,7 @@ async function newFolder(parent) {
   });
 }
 async function newDeck(dir) {
-  const name = await ask('Nombre de la presentación');
+  const name = await ask(say('Name of the presentation'));
   if (!name) return;
   await guard(async () => {
     const meta = current ? getMeta() : M.fullMeta({ estilo: state.lastEstilo || 'editorial' });
@@ -888,7 +886,7 @@ function showCtx(e, items) {
   ctx.style.top = Math.min(window.innerHeight - ctx.offsetHeight - 8, e.clientY) + 'px';
 }
 async function renameItem(path, oldName, isDeck) {
-  const name = await ask(isDeck ? 'Renombrar presentación' : 'Renombrar carpeta', oldName);
+  const name = await ask(isDeck ? say('Rename presentation') : say('Rename folder'), oldName);
   if (!name || name === oldName) return;
   await guard(async () => {
     await saveNow();
@@ -900,7 +898,7 @@ async function renameItem(path, oldName, isDeck) {
   });
 }
 async function trashItem(path, name) {
-  if (!confirm(`¿Mandar «${name}» a la papelera?`)) return;
+  if (!confirm(`${say('Send “')}${name}${say('” to the trash?')}`)) return;
   await guard(async () => {
     await saveNow();
     await window.api.libTrash(path);
@@ -925,22 +923,22 @@ $('#tree').addEventListener('contextmenu', (e) => {
   const t = e.target.closest('.topic'), node = e.target.closest('.node');
   if (t) {
     showCtx(e, [
-      { label: '✎ Renombrar', fn: () => renameItem(t.dataset.file, t.dataset.name, true) },
-      { label: '⧉ Duplicar', fn: () => guard(async () => {
+      { label: say('✎ Rename'), fn: () => renameItem(t.dataset.file, t.dataset.name, true) },
+      { label: say('⧉ Duplicate'), fn: () => guard(async () => {
         const txt = await window.api.libRead(t.dataset.file);
         const f = await window.api.libNewTopic({ dir: parentDir(t.dataset.file), name: t.dataset.name + ' (copia)', text: txt });
         await loadLib(); if (f) openDeck(f);
       }) },
-      { label: '📂 Abrir la carpeta', fn: () => window.api.openPath(parentDir(t.dataset.file)) },
-      { label: '🗑 A la papelera', danger: true, fn: () => trashItem(t.dataset.file, t.dataset.name) },
+      { label: say('📂 Open the folder'), fn: () => window.api.openPath(parentDir(t.dataset.file)) },
+      { label: say('🗑 To the trash'), danger: true, fn: () => trashItem(t.dataset.file, t.dataset.name) },
     ]);
   } else if (node) {
     showCtx(e, [
-      { label: '＋ Nueva presentación', fn: () => newDeck(node.dataset.dir) },
-      { label: '⊞ Nueva subcarpeta', fn: () => newFolder(node.dataset.dir) },
-      { label: '✎ Renombrar', fn: () => renameItem(node.dataset.dir, node.dataset.name, false) },
-      { label: '📂 Abrir la carpeta', fn: () => window.api.openPath(node.dataset.dir) },
-      { label: '🗑 A la papelera', danger: true, fn: () => trashItem(node.dataset.dir, node.dataset.name) },
+      { label: say('＋ New presentation'), fn: () => newDeck(node.dataset.dir) },
+      { label: say('⊞ New subfolder'), fn: () => newFolder(node.dataset.dir) },
+      { label: say('✎ Rename'), fn: () => renameItem(node.dataset.dir, node.dataset.name, false) },
+      { label: say('📂 Open the folder'), fn: () => window.api.openPath(node.dataset.dir) },
+      { label: say('🗑 To the trash'), danger: true, fn: () => trashItem(node.dataset.dir, node.dataset.name) },
     ]);
   }
 });
@@ -951,18 +949,18 @@ $('#btn-root').onclick = async () => { const r = await window.api.libChooseRoot(
    Editor: plantillas, formato, imágenes
    --------------------------------------------------------- */
 const SNIPPETS = {
-  slide: '## Título\n- Punto\n- Punto',
-  seccion: '# Nueva sección\nUna frase que la presente',
-  lista: '## Título\n- Primera idea\n- Segunda idea\n  - Detalle\n- Tercera idea',
-  cita: '> Escribe aquí la cita.\n— Autora',
-  datos: '## En cifras\n!! 87% | de algo importante\n!! 3× | más rápido\n!! 12 | ejemplos',
-  tarjetas: '## Tres claves\n- **Primera**: explicación breve\n- **Segunda**: explicación breve\n- **Tercera**: explicación breve',
-  linea: '## Cronología\n- 1950: Primer hito\n- 1986: Segundo hito\n- 2012: Tercer hito\n- 2024: Hoy',
-  proceso: '## Proceso\n=> Datos -> Modelo -> Entrenamiento -> Evaluación',
-  columnas: '## Comparación\n### Antes\n- Punto\n- Punto\n|||\n### Después\n- Punto\n- Punto',
+  slide: say("## Title\n- Point\n- Point"),
+  seccion: say("# New section\nA sentence to introduce it"),
+  lista: say("## Title\n- First idea\n- Second idea\n  - Detail\n- Third idea"),
+  cita: say("> Write the quote here.\n— Author"),
+  datos: say("## In figures\n!! 87% | of something important\n!! 3× | faster\n!! 12 | examples"),
+  tarjetas: say("## Three keys\n- **First**: short explanation\n- **Second**: short explanation\n- **Third**: short explanation"),
+  linea: say("## Timeline\n- 1950: First milestone\n- 1986: Second milestone\n- 2012: Third milestone\n- 2024: Today"),
+  proceso: say("## Process\n=> Data -> Model -> Training -> Evaluation"),
+  columnas: say("## Comparison\n### Before\n- Point\n- Point\n|||\n### After\n- Point\n- Point"),
   imagen: null,
-  ecuacion: '## Ecuación\n$$\nE = mc^2\n$$\nQué significa cada término.',
-  notas: '???\nNotas para ti (no salen en la diapositiva).',
+  ecuacion: say("## Equation\n$$\nE = mc^2\n$$\nWhat each term means."),
+  notas: say("???\nNotes for you (not shown in the slide)."),
 };
 function insertSlide(text) {
   const v = src.value;
@@ -982,8 +980,8 @@ $$('#insert-bar [data-ins]').forEach((b) => (b.onclick = async () => {
   if (!current) return;
   if (b.dataset.ins === 'imagen') {
     const rels = await guard(() => window.api.imgPick({ md: current.file }));
-    if (rels && rels.length > 1) insertSlide(`## Título\n${rels.map((r) => `![](${r})`).join('\n')}`);
-    else if (rels && rels.length) insertSlide(`## Título\n![](${rels[0]})\nTexto que acompaña a la imagen`);
+    if (rels && rels.length > 1) insertSlide(`${say("## Title\n")}${rels.map((r) => `![](${r})`).join('\n')}`);
+    else if (rels && rels.length) insertSlide(`${say("## Title\n")}![](${rels[0]})\n${say('Text that goes with the image')}`);
     return;
   }
   insertSlide(SNIPPETS[b.dataset.ins]);
@@ -1010,7 +1008,7 @@ async function insertImages(files) {
   if (!rels.length) return;
   src.setRangeText(rels.map((r) => `![](${r})`).join('\n') + '\n', src.selectionStart, src.selectionEnd, 'end');
   saveSoon(); scheduleRender(0);
-  setStatus(`Imagen guardada en ${rels.join(', ')}`);
+  setStatus(`${say('Image saved in')} ${rels.join(', ')}`);
 }
 src.addEventListener('dragover', (e) => { if ([...e.dataTransfer.items].some((i) => i.kind === 'file')) e.preventDefault(); });
 src.addEventListener('drop', (e) => {
@@ -1132,9 +1130,9 @@ $('#btn-show').onclick = () => startShow(curSlide);
    PDF
    --------------------------------------------------------- */
 async function exportPDF() {
-  if (!current || !deck) { setStatus('Abre una presentación primero.'); return; }
+  if (!current || !deck) { setStatus(say('Open a presentation first.')); return; }
   await saveNow();
-  setStatus('Preparando el PDF…');
+  setStatus(say('Preparing the PDF…'));
   const pr = $('#print');
   pr.style.cssText = deck.vars;
   pr.innerHTML = deck.html.join('');
@@ -1145,9 +1143,9 @@ async function exportPDF() {
   if (out) {
     const m = $('#status-msg');
     m.className = '';
-    m.innerHTML = `PDF guardado: ${esc(tilde(out))} · <a href="#" id="open-pdf">abrir</a>`;
+    m.innerHTML = `${say('PDF saved:')} ${esc(tilde(out))} · <a href="#" id="open-pdf">${say('open')}</a>`;
     $('#open-pdf').onclick = (e) => { e.preventDefault(); window.api.openPath(out); };
-  } else setStatus('Exportación cancelada.');
+  } else setStatus(say('Export cancelled.'));
 }
 $('#btn-pdf').onclick = exportPDF;
 
@@ -1239,8 +1237,8 @@ $('#lib-expand').onclick = () => toggleLib(false);
   applyPanels();
   await loadLib();
   if (!lib.subjects.length) {                 // primera vez: presentación de ejemplo
-    const dir = await window.api.libNewSubject('Ejemplos');
-    await window.api.libNewTopic({ dir, name: 'Bienvenida al Diapositario', text: window.EJEMPLO });
+    const dir = await window.api.libNewSubject(say('Examples'));
+    await window.api.libNewTopic({ dir, name: say('Welcome to Diapositario'), text: window.EJEMPLO });
     state.openSubjects = [dir];
     await loadLib();
     state.lastFile = allDecks(lib.subjects[0])[0].file;

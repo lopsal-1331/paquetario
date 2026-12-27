@@ -1,6 +1,7 @@
 // Reportario — motor: texto sencillo → LaTeX (con mapa de líneas), datos del documento, paletas y letras.
 // No depende de la interfaz: también se puede probar con node (ver pruebas/motor.js).
 (function (raiz, crear) { if (typeof module === 'object' && module.exports) module.exports = crear(); else raiz.Motor = crear(); })(typeof self !== 'undefined' ? self : this, () => {
+const say = globalThis.say || ((k) => k.split('¦')[0]);   // interface language
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const slug = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -156,7 +157,7 @@ function linea(s, ctx) {
     }
     const cp = String.fromCodePoint(s.codePointAt(i));
     if (UNI[cp]) o += `$${UNI[cp]}$`;
-    else if (cp !== '\ufe0e' && cp !== '\ufe0f' && cp !== '\u200b' && cp !== '\u00ad') ctx.avisos.push(`«${cp}» no existe en las letras de LaTeX: se ha quitado`);
+    else if (cp !== '\ufe0e' && cp !== '\ufe0f' && cp !== '\u200b' && cp !== '\u00ad') ctx.avisos.push(`«${cp}${say('” does not exist in the LaTeX fonts: it was removed')}`);
     i += cp.length;
   }
   return o;
@@ -212,7 +213,7 @@ function escribirTabla(t) {   // modelo → líneas alineadas
   out.splice(t.cab, 0, sep);
   return out;
 }
-const TABLAS = { limpia: 'Limpia (booktabs)', color: 'Cabecera de color', cebra: 'Filas alternas', rejilla: 'Rejilla' };
+const TABLAS = { limpia: say('Clean (booktabs)'), color: say('Coloured header'), cebra: say('Alternate rows'), rejilla: say('Full grid') };
 function tablaTex(t, op, ctx) {   // → líneas [tex, índice de fila | -1]
   const { filas, al, cab, n } = t;
   const est = TABLAS[op.estilo] ? op.estilo : 'limpia';
@@ -272,8 +273,8 @@ function tablaTex(t, op, ctx) {   // → líneas [tex, índice de fila | -1]
    Bloques
    --------------------------------------------------------- */
 const CAJAS = {
-  definicion: 'Definición', teorema: 'Teorema', proposicion: 'Proposición', lema: 'Lema', corolario: 'Corolario', demostracion: 'Demostración',
-  ejemplo: 'Ejemplo', ejercicio: 'Ejercicio', solucion: 'Solución', nota: 'Nota', aviso: 'Aviso', resultado: 'Resultado', promptia: 'Prompt de IA', respuestaia: 'Respuesta de IA', pendiente: 'Pendiente',
+  definicion: say('Definition'), teorema: say('Theorem'), proposicion: say('Proposition'), lema: say('Lemma'), corolario: say('Corollary'), demostracion: say('Proof'),
+  ejemplo: say('Example'), ejercicio: say('Exercise'), solucion: say('Solution'), nota: say('Note'), aviso: say('Warning'), resultado: say('Result'), promptia: say('AI prompt'), respuestaia: say('AI answer'), pendiente: say('To do'),
 };
 const ALIAS = { prompt: 'promptia', respuesta: 'respuestaia', atencion: 'aviso', algoritmo: 'pseudocodigo', abstract: 'resumen', def: 'definicion', teo: 'teorema', ej: 'ejemplo', recuadro: 'resultado', todo: 'pendiente', prueba: 'demostracion' };
 const KW = /(^|\s)(mientras|hacer|si no|sino|si|entonces|para cada|para|cada|hasta que|hasta|desde|repetir|devolver|retornar|fin mientras|fin para|fin si|fin|función|funcion|procedimiento|entrada|salida|while|do|if|then|else|for each|for|return|end|repeat|until|function)(?=[\s:.,(]|$)/gi;
@@ -507,7 +508,7 @@ function traducir(texto, opts = {}) {
             if (fin[3].trim()) parrafo([{ t: fin[3], n: L[k].n }]);
             i = k + 1; continue;
           }
-          ctx.avisos.push(`Línea ${l.n + 1}: falta cerrar la fórmula con $$`);
+          ctx.avisos.push(`${say('Line¦2')} ${l.n + 1}${say(': the formula is not closed with $$')}`);
           i++; continue;
         }
       }
@@ -516,7 +517,7 @@ function traducir(texto, opts = {}) {
         const ab = m ? `\\begin{${m[1]}}` : '\\[', ci = m ? `\\end{${m[1]}}` : '\\]';
         let d = 0, k = i;
         for (; k < L.length; k++) { d += L[k].t.split(ab).length - 1 - (L[k].t.split(ci).length - 1); if (d <= 0) break; }
-        if (d > 0) { ctx.avisos.push(`Línea ${l.n + 1}: falta ${ci}`); k = L.length - 1; }
+        if (d > 0) { ctx.avisos.push(`${say('Line¦2')} ${l.n + 1}: falta ${ci}`); k = L.length - 1; }
         const cita = [...L.slice(i, k + 1).map((x) => x.t).join('\n').matchAll(/\\\w*cite\w*\*?(?:\[[^\]]*\])*\{([^}]*)\}/gi)];
         cita.forEach((c) => c[1].split(',').forEach((x) => ctx.citas.add(x.trim())));
         for (; i <= k; i++) out(L[i].t, L[i].n);
@@ -544,7 +545,7 @@ function traducir(texto, opts = {}) {
       if (!RE_CIERRA.test(t) && (m = t.match(RE_ABRE))) {
         let d = 1, k = i + 1, cod = false;
         for (; k < L.length; k++) { if (/^\s*```/.test(L[k].t)) cod = !cod; if (cod) continue; if (RE_CIERRA.test(L[k].t)) { if (--d === 0) break; } else if (RE_ABRE.test(L[k].t)) d++; }
-        if (k >= L.length) ctx.avisos.push(`Línea ${l.n + 1}: falta cerrar «:::${m[1]}» con :::`);
+        if (k >= L.length) ctx.avisos.push(`${say('Line¦2')} ${l.n + 1}: ${say('the block “')}:::${m[1]}${say('” is not closed with :::')}`);
         contenedor(m[1], m[2], L.slice(i + 1, k), l.n, (L[k] || L[L.length - 1]).n);
         i = k + 1; continue;
       }
@@ -589,7 +590,7 @@ function traducir(texto, opts = {}) {
   const txt = String(texto).replace(/\r/g, '');
   bloques(txt.split('\n').map((t, n) => ({ t, n: n + (opts.desde || 0) })));
   while (tex.length && tex[tex.length - 1] === '') { tex.pop(); mapa.pop(); }
-  for (const r of ctx.refs) if (/^(sec|fig|tab|eq|alg|ej):/.test(r) && !ctx.ids.has(r) && !txt.includes(`\\label{${r}}`)) ctx.avisos.push(`@${r} no apunta a nada: no hay ningún elemento con ese nombre`);
+  for (const r of ctx.refs) if (/^(sec|fig|tab|eq|alg|ej):/.test(r) && !ctx.ids.has(r) && !txt.includes(`\\label{${r}}`)) ctx.avisos.push(`@${r} ${say('points to nothing: there is no element with that name')}`);
   return { tex: tex.join('\n'), mapa, citas: [...ctx.citas].filter(Boolean), fotos: ctx.fotos, avisos: [...new Set(ctx.avisos)], indice: ctx.indice, ids: [...ctx.ids], cajas: [...ctx.cajas] };
 }
 // símbolos que «listings» sabe pintar (literate en reportario.sty)
@@ -600,10 +601,10 @@ const ENLST = new Set('→←≤≥≠∈∞×−αβγδεθλμπσφω∀∃�
    --------------------------------------------------------- */
 const MA = '\n\\usepackage[italic]{mathastext}';   // las fórmulas, con la letra del texto
 const LETRAS = {
-  '': { nombre: 'La de la plantilla', css: 'inherit' },
+  '': { nombre: say('That of the template¦2'), css: 'inherit' },
   palatino: { nombre: 'Palatino', css: '"TeX Gyre Pagella", "Palatino Linotype", serif', tex: '\\usepackage{mathpazo}' },
   times: { nombre: 'Times', css: '"TeX Gyre Termes", "Times New Roman", serif', tex: '\\let\\Bbbk\\relax\n\\usepackage{stix2}' },
-  latinmodern: { nombre: 'Latin Modern (LaTeX clásico)', css: '"Latin Modern Roman", "LM Roman 10", serif', tex: '\\usepackage{lmodern}\n\\renewcommand{\\rmdefault}{lmr}\\renewcommand{\\sfdefault}{lmss}' },
+  latinmodern: { nombre: say('Latin Modern (classic LaTeX)'), css: '"Latin Modern Roman", "LM Roman 10", serif', tex: '\\usepackage{lmodern}\n\\renewcommand{\\rmdefault}{lmr}\\renewcommand{\\sfdefault}{lmss}' },
   libertinus: { nombre: 'Libertinus', css: '"Libertinus Serif", serif', tex: '\\usepackage{libertinus}\n\\usepackage{libertinust1math}' },
   charter: { nombre: 'Charter', css: 'XCharter, Charter, serif', tex: '\\usepackage{XCharter}' + MA },
   garamond: { nombre: 'EB Garamond', css: '"EB Garamond", serif', tex: '\\usepackage{ebgaramond}' + MA },
@@ -625,23 +626,23 @@ const LETRAS = {
   montserrat: { nombre: 'Montserrat', css: 'Montserrat, sans-serif', sans: 1, tex: '\\usepackage[defaultfam]{montserrat}' },
 };
 for (const k in LETRAS) if (LETRAS[k].sans) LETRAS[k].tex += '\n\\usepackage[italic]{mathastext}';
-const MARGENES = { '': 'Los de la plantilla', estrechos: 'Estrechos', normales: 'Normales', amplios: 'Amplios' };
+const MARGENES = { '': say('Those of the template'), estrechos: say('Narrow'), normales: say('Normal'), amplios: say('Wide') };
 const MARG_TEX = { estrechos: '\\geometry{top=1.9cm,bottom=1.8cm,left=1.6cm,right=1.6cm}', normales: '\\geometry{top=2.5cm,bottom=2.4cm,left=2.4cm,right=2.4cm}', amplios: '\\geometry{top=3cm,bottom=3cm,left=3.4cm,right=3.4cm}' };
-const CITAS = { ieee: 'IEEE [1]', numeric: 'Numérico [1]', authoryear: 'Autor y año', alphabetic: 'Alfabético [Ric10]' };
+const CITAS = { ieee: 'IEEE [1]', numeric: say('Numeric [1]'), authoryear: say('Author and year'), alphabetic: say('Alphabetic [Ric10]') };
 
 /* ---------- Paletas: 5 papeles ---------- */
 const PAPELES = ['principal', 'secundario', 'claro', 'gris', 'fondo'];
 const P = (nombre, principal, secundario, claro, gris, fondo) => ({ nombre, principal, secundario, claro, gris, fondo });
 const PALETAS = [
-  P('Azul y granate', '#0B2545', '#7B1E3A', '#8DB9E0', '#5A6772', '#EDF4FB'),
-  P('Tinta', '#1A1A1A', '#444444', '#BDBDBD', '#6B6B6B', '#F4F4F4'), P('Bosque', '#1F3D2B', '#A4632A', '#A9C5A0', '#5E6A60', '#F0F5EE'),
-  P('Terracota', '#5B2A1E', '#C2643A', '#EBB99A', '#75675F', '#FBF3EC'), P('Lavanda', '#3B2E5A', '#8A5FB0', '#CDBBE6', '#6A6578', '#F5F1FA'),
-  P('Océano', '#0F3D4C', '#E07A5F', '#81B8C4', '#58696F', '#EDF6F7'), P('Ciruela', '#4A1942', '#B5476B', '#E2A9C0', '#6F6070', '#FAF0F5'),
-  P('Mostaza', '#33312E', '#B57F11', '#EBCB7B', '#6C675F', '#FBF6E8'), P('Menta', '#14453D', '#2A9D7C', '#A5DCCB', '#5C6E69', '#EDF8F4'),
-  P('Cereza', '#2B2D42', '#C1121F', '#F2A7A7', '#666A7A', '#FBF1F1'), P('Pizarra', '#22303C', '#4F7CAC', '#A9C4DE', '#64707A', '#F0F4F8'),
-  P('Salvia', '#38483E', '#7A8F5A', '#C6D1B0', '#68706A', '#F4F6EF'), P('Rosa palo', '#5A3A45', '#C9748F', '#F0C6D2', '#786A70', '#FCF4F6'),
-  P('Medianoche', '#10143A', '#5B5FEF', '#B4B8F8', '#5F6380', '#F1F2FE'), P('Café', '#3E2C23', '#8C5E3C', '#D9BFA5', '#6F645C', '#F8F3EE'),
-  P('Atardecer', '#472443', '#D9622B', '#F6BE8B', '#74656F', '#FDF4EC'), P('Aguamarina', '#0A3D62', '#1B9AAA', '#9ADBE0', '#5B6B78', '#EDF8F9'),
+  P(say('Blue and maroon'), '#0B2545', '#7B1E3A', '#8DB9E0', '#5A6772', '#EDF4FB'),
+  P(say('Ink'), '#1A1A1A', '#444444', '#BDBDBD', '#6B6B6B', '#F4F4F4'), P(say('Forest'), '#1F3D2B', '#A4632A', '#A9C5A0', '#5E6A60', '#F0F5EE'),
+  P(say('Terracotta'), '#5B2A1E', '#C2643A', '#EBB99A', '#75675F', '#FBF3EC'), P(say('Lavender'), '#3B2E5A', '#8A5FB0', '#CDBBE6', '#6A6578', '#F5F1FA'),
+  P(say('Ocean'), '#0F3D4C', '#E07A5F', '#81B8C4', '#58696F', '#EDF6F7'), P(say('Plum'), '#4A1942', '#B5476B', '#E2A9C0', '#6F6070', '#FAF0F5'),
+  P(say('Mustard'), '#33312E', '#B57F11', '#EBCB7B', '#6C675F', '#FBF6E8'), P(say('Mint'), '#14453D', '#2A9D7C', '#A5DCCB', '#5C6E69', '#EDF8F4'),
+  P(say('Cherry'), '#2B2D42', '#C1121F', '#F2A7A7', '#666A7A', '#FBF1F1'), P(say('Blackboard'), '#22303C', '#4F7CAC', '#A9C4DE', '#64707A', '#F0F4F8'),
+  P(say('Sage'), '#38483E', '#7A8F5A', '#C6D1B0', '#68706A', '#F4F6EF'), P(say('Pale pink'), '#5A3A45', '#C9748F', '#F0C6D2', '#786A70', '#FCF4F6'),
+  P(say('Midnight'), '#10143A', '#5B5FEF', '#B4B8F8', '#5F6380', '#F1F2FE'), P(say('Coffee'), '#3E2C23', '#8C5E3C', '#D9BFA5', '#6F645C', '#F8F3EE'),
+  P(say('Sunset'), '#472443', '#D9622B', '#F6BE8B', '#74656F', '#FDF4EC'), P(say('Aquamarine'), '#0A3D62', '#1B9AAA', '#9ADBE0', '#5B6B78', '#EDF8F9'),
 ];
 const hex = (c) => String(c || '').replace('#', '').toUpperCase();
 
@@ -748,7 +749,7 @@ function ponerAnchoTex(txt, f, pct) {
 function comoPlantilla(tex) {
   tex = tex.replace(/\r/g, '');
   const d = tex.indexOf('\\begin{document}'), f = tex.lastIndexOf('\\end{document}');
-  if (d < 0) throw new Error('Ese .tex no tiene \\begin{document}: elige el archivo principal de la plantilla');
+  if (d < 0) throw new Error(say("That .tex has no \\begin{document}: choose the main file of the template"));
   let pre = tex.slice(0, d), cu = tex.slice(d + 16, f < 0 ? undefined : f);
   const ejemplo = cu;
   let autorPropio = false;

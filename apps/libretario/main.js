@@ -8,6 +8,7 @@ const { execFile } = require('child_process');
 const HOME = os.homedir();
 const DATA_DIR = process.env.LIBRETARIO_DATA || path.join(process.env.XDG_DATA_HOME || path.join(HOME, '.local/share'), 'libretario');
 const SELFTEST = process.env.LIBRETARIO_SELFTEST;   // carpeta de salida de la autoprueba
+const say = require('./i18n.js')(DATA_DIR, 'LIBRETARIO');   // interface language
 const STATE = path.join(DATA_DIR, 'estado.json');
 const SEP = /^%% página %%\s*$/m;
 
@@ -101,7 +102,7 @@ ipcMain.handle('lib:list', () => {
 });
 ipcMain.handle('lib:choose-root', async () => {
   const r = await dialog.showOpenDialog(win, {
-    title: 'Carpeta de la biblioteca de libretas', defaultPath: libRoot(), properties: ['openDirectory', 'createDirectory'],
+    title: say('Folder of the notebook library'), defaultPath: libRoot(), properties: ['openDirectory', 'createDirectory'],
   });
   if (r.canceled || !r.filePaths[0]) return null;
   const st = readJSON(STATE, {});
@@ -111,7 +112,7 @@ ipcMain.handle('lib:choose-root', async () => {
 });
 ipcMain.handle('lib:read', (_e, file) => (inside(file) && fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null));
 ipcMain.handle('lib:write', (_e, { file, text }) => {
-  if (!inside(file)) throw new Error('Fuera de la biblioteca');
+  if (!inside(file)) throw new Error(say('Outside the library'));
   fs.writeFileSync(file, text);
   return true;
 });
@@ -120,7 +121,7 @@ ipcMain.handle('lib:new-folder', (_e, { parent, name }) => {
   parent = parent || libRoot();
   if (!name || (parent !== libRoot() && !inside(path.join(parent, 'x')))) return null;
   const dir = path.join(parent, name);
-  if (fs.existsSync(dir)) throw new Error('Ya existe una estantería con ese nombre');
+  if (fs.existsSync(dir)) throw new Error(say('There is already a shelf with that name'));
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 });
@@ -130,7 +131,7 @@ ipcMain.handle('lib:new-notebook', (_e, { dir, name, text }) => {
   fs.mkdirSync(libRoot(), { recursive: true });
   if (!name || !inside(path.join(dir, 'x'))) return null;
   const file = path.join(dir, name + '.md');
-  if (fs.existsSync(file)) throw new Error('Ya existe una libreta con ese nombre');
+  if (fs.existsSync(file)) throw new Error(say('There is already a notebook with that name'));
   fs.writeFileSync(file, text);
   return file;
 });
@@ -139,17 +140,17 @@ ipcMain.handle('lib:rename', (_e, { from, name }) => {
   if (!name || !inside(from)) return null;
   const to = path.join(path.dirname(from), name + (from.endsWith('.md') ? '.md' : ''));
   if (to === from) return from;
-  if (fs.existsSync(to)) throw new Error('Ya existe ese nombre');
+  if (fs.existsSync(to)) throw new Error(say('That name already exists'));
   fs.renameSync(from, to);
   return to;
 });
 // Mover una libreta a otra estantería: sus imágenes (las que use) viajan con ella
 ipcMain.handle('lib:move', (_e, { file, toDir }) => {
   toDir = toDir || libRoot();
-  if (!inside(file) || !inside(path.join(toDir, 'x'))) throw new Error('Fuera de la biblioteca');
+  if (!inside(file) || !inside(path.join(toDir, 'x'))) throw new Error(say('Outside the library'));
   const to = path.join(toDir, path.basename(file));
   if (to === file) return file;
-  if (fs.existsSync(to)) throw new Error('Ya hay una libreta con ese nombre allí');
+  if (fs.existsSync(to)) throw new Error(say('There is already a notebook with that name there'));
   const txt = fs.readFileSync(file, 'utf8');
   const toImg = path.join(toDir, 'imagenes');
   const rels = [...txt.matchAll(/!\[[^\]]*\]\((imagenes\/[^)]+)\)/g)].map((m) => decodeURI(m[1]));
@@ -171,7 +172,7 @@ ipcMain.handle('lib:trash', async (_e, p) => { if (!inside(p)) return false; awa
 ipcMain.handle('pdf:export', async (_e, { suggested, dir }) => {
   if (SELFTEST) return writePDF(path.join(SELFTEST, (suggested || 'libreta') + '.pdf'));
   const r = await dialog.showSaveDialog(win, {
-    title: 'Exportar PDF',
+    title: say('Export PDF'),
     defaultPath: path.join(dir && inside(path.join(dir, 'x')) ? dir : libRoot(), (suggested || 'libreta') + '.pdf'),
     filters: [{ name: 'PDF', extensions: ['pdf'] }],
   });
@@ -198,10 +199,10 @@ const unXml = (t) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 ipcMain.handle('pin:fetch', async (_e, { board, known = [] }) => {
   const u = new URL(board);
-  if (!/(^|\.)pinterest\.[a-z.]+$/.test(u.hostname)) throw new Error('No es un enlace de Pinterest');
+  if (!/(^|\.)pinterest\.[a-z.]+$/.test(u.hostname)) throw new Error(say('It is not a Pinterest link'));
   const rss = `https://${u.hostname}${u.pathname.replace(/\/+$/, '').replace(/\.rss$/, '')}.rss`;
   const res = await fetch(rss, { headers: { 'User-Agent': PIN_UA } });
-  if (!res.ok) throw new Error(`Pinterest respondió ${res.status} (¿el tablero es público?)`);
+  if (!res.ok) throw new Error(`${say('Pinterest answered')} ${res.status} ${say('(is the board public?)')}`);
   const xml = await res.text();
   const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]) => {
     const tag = (t) => unXml((it.match(new RegExp(`<${t}>([\\s\\S]*?)</${t}>`)) || [, ''])[1]).trim();
@@ -234,11 +235,11 @@ function uniqueIn(dir, name) {
   return f;
 }
 ipcMain.handle('img:save', (_e, { md, name, data, from }) => {
-  if (!inside(md)) throw new Error('Fuera de la biblioteca');
+  if (!inside(md)) throw new Error(say('Outside the library'));
   const dir = path.join(path.dirname(md), 'imagenes');
   fs.mkdirSync(dir, { recursive: true });
   const fname = uniqueIn(dir, from ? path.basename(from) : name || 'pegada.png');
-  if (!IMG_EXT.test(fname)) throw new Error('No parece una imagen');
+  if (!IMG_EXT.test(fname)) throw new Error(say('It does not look like an image'));
   if (from) fs.copyFileSync(from, path.join(dir, fname));
   else fs.writeFileSync(path.join(dir, fname), Buffer.from(data, 'base64'));
   return 'imagenes/' + fname;
@@ -246,16 +247,16 @@ ipcMain.handle('img:save', (_e, { md, name, data, from }) => {
 // Foto de portada: solo se elige aquí; se copia al crear/guardar la libreta (img:save con from)
 ipcMain.handle('img:choose', async () => {
   const r = await dialog.showOpenDialog(win, {
-    title: 'Foto de portada', properties: ['openFile'],
-    filters: [{ name: 'Imágenes', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif'] }],
+    title: say('Cover photo'), properties: ['openFile'],
+    filters: [{ name: say('Images'), extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif'] }],
   });
   return r.canceled ? null : r.filePaths[0];
 });
 ipcMain.handle('img:pick', async (_e, { md }) => {
   if (!inside(md)) return [];
   const r = await dialog.showOpenDialog(win, {
-    title: 'Pegar fotos en la página', properties: ['openFile', 'multiSelections'],
-    filters: [{ name: 'Imágenes', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif'] }],
+    title: say('Add photos to the page'), properties: ['openFile', 'multiSelections'],
+    filters: [{ name: say('Images'), extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif'] }],
   });
   if (r.canceled) return [];
   const dir = path.join(path.dirname(md), 'imagenes');

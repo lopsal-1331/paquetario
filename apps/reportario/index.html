@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file: 'wasm-unsafe-eval'; worker-src 'self' file: blob:; style-src 'self' file: 'unsafe-inline'; font-src 'self' file: data: blob:; img-src 'self' data: file: blob:; connect-src 'self' file: data: blob:">
@@ -12,21 +12,22 @@
     <div class="brand"><span class="logo">▤</span> Reportario</div>
     <div class="crumb" id="crumb"></div>
     <div class="group">
-      <button id="btn-ayuda" class="ghost" title="Atajos y sintaxis (F1)">?</button>
-      <button id="theme-btn" class="ghost" title="Modo claro / oscuro (Ctrl+Shift+L)">☾</button>
+      <button id="btn-ayuda" class="ghost" title="Shortcuts and syntax (F1)">?</button>
+      <button data-lang-button class="ghost"></button>
+      <button id="theme-btn" class="ghost" title="Light / dark mode (Ctrl+Shift+L)">☾</button>
     </div>
   </header>
 
   <!-- ============ Estantería ============ -->
   <section id="estanteria">
     <div class="shelf-bar">
-      <button id="btn-nuevo" class="primary">＋ Nuevo reporte</button>
-      <button id="btn-abrir" title="Edita un .tex que ya tengas, en su sitio (también puedes arrastrarlo aquí)">Abrir .tex…</button>
-      <button id="btn-asignatura" title="Una asignatura es una carpeta para agrupar reportes">＋ Asignatura</button>
-      <button id="btn-plantillas">▦ Plantillas</button>
-      <input id="buscar" type="search" placeholder="Buscar en todos los reportes…" spellcheck="false">
+      <button id="btn-nuevo" class="primary">＋ New report</button>
+      <button id="btn-abrir" title="Edit a .tex you already have, in its place (you can also drag it here)">Open .tex…</button>
+      <button id="btn-asignatura" title="A subject is a folder to group reports">＋ Subject</button>
+      <button id="btn-plantillas">▦ Templates</button>
+      <input id="buscar" type="search" placeholder="Search all the reports…" spellcheck="false">
       <span class="spacer"></span>
-      <button id="btn-root" class="ghost mini" title="Cambiar la carpeta de los reportes"></button>
+      <button id="btn-root" class="ghost mini" title="Change the folder of the reports"></button>
     </div>
     <div id="resultados" class="hidden"></div>
     <div id="estantes"></div>
@@ -35,9 +36,9 @@
   <!-- ============ Plantillas ============ -->
   <section id="galeria" class="hidden">
     <div class="shelf-bar">
-      <button id="gal-volver" class="ghost">‹ Estantería</button>
-      <button id="gal-importar" class="primary" title="El .zip de Overleaf, el .tex principal o su .cls">⇩ Importar plantilla de LaTeX…</button>
-      <span class="mini">También puedes arrastrar aquí un .zip, una carpeta, un .tex o un .cls. Las tuyas se editan; las de serie se duplican primero.</span>
+      <button id="gal-volver" class="ghost">‹ Shelf</button>
+      <button id="gal-importar" class="primary" title="The .zip from Overleaf, the main .tex or its .cls">⇩ Import LaTeX template…</button>
+      <span class="mini">You can also drag a .zip, a folder, a .tex or a .cls here. Yours can be edited; built-in ones are duplicated first.</span>
     </div>
     <div id="gal-lista"></div>
   </section>
@@ -45,22 +46,22 @@
   <!-- ============ Documento abierto ============ -->
   <section id="documento" class="hidden">
     <div class="nb-bar" id="barra">
-      <button id="btn-volver" class="ghost" title="Volver">‹ Estantería</button>
+      <button id="btn-volver" class="ghost" title="Back">‹ Shelf</button>
       <span class="sep"></span>
-      <button id="btn-insertar" title="Insertar un elemento">＋ Insertar ▾</button>
-      <button id="btn-imagenes" title="Añadir, ajustar y quitar imágenes">🖼 Imágenes</button>
-      <button id="btn-tabla" title="Tabla nueva, o editar la tabla donde está el cursor (Ctrl+T)">▦ Tabla</button>
-      <button id="btn-simbolos" title="Símbolos y piezas de fórmulas">∑ Símbolos</button>
-      <button id="btn-refs" title="Referencias: citar, añadir por DOI o pegar BibTeX">❝ Referencias</button>
+      <button id="btn-insertar" title="Insert an element">＋ Insert ▾</button>
+      <button id="btn-imagenes" title="Add, adjust and remove images">🖼 Images</button>
+      <button id="btn-tabla" title="New table, or edit the one at the cursor (Ctrl+T)">▦ Table</button>
+      <button id="btn-simbolos" title="Symbols and formula pieces">∑ Symbols</button>
+      <button id="btn-refs" title="References: cite, add by DOI or paste BibTeX">❝ References</button>
       <span class="sep"></span>
-      <span class="chips" id="columnas" title="Columnas del documento"><button data-c="1">1 columna</button><button data-c="2">2 columnas</button></span>
-      <button id="btn-paletas" title="Paleta de colores">🎨 Paleta <span id="muestras"></span><span id="pin-badge" class="badge hidden"></span></button>
-      <button id="btn-plantilla" title="Cambiar de plantilla o modificar esta">▤ <span id="pl-nombre">Plantilla</span> ▾</button>
-      <button id="btn-datos" title="Título, autores, portada, letra, márgenes…">⚙ Documento</button>
-      <button id="btn-indice" title="Índice">☰</button>
+      <span class="chips" id="columnas" title="Columns of the document"><button data-c="1">1 column</button><button data-c="2">2 columns</button></span>
+      <button id="btn-paletas" title="Colour palette">🎨 Palette <span id="muestras"></span><span id="pin-badge" class="badge hidden"></span></button>
+      <button id="btn-plantilla" title="Change the template or modify this one">▤ <span id="pl-nombre">Template</span> ▾</button>
+      <button id="btn-datos" title="Title, authors, title page, font, margins…">⚙ Document</button>
+      <button id="btn-indice" title="Contents">☰</button>
       <span class="spacer"></span>
-      <button id="btn-problemas" title="Estado de la compilación (Ctrl+Enter para compilar)">–</button>
-      <button id="btn-exportar" class="primary">Exportar ▾</button>
+      <button id="btn-problemas" title="State of the compilation (Ctrl+Enter to compile)">–</button>
+      <button id="btn-exportar" class="primary">Export ▾</button>
     </div>
     <div class="cuerpo" id="cuerpo">
       <div id="visor-w">
@@ -69,20 +70,20 @@
         <div class="visor-pie">
           <span id="v-pag" class="mini"></span>
           <span class="spacer"></span>
-          <label class="check mini" title="El PDF se mueve solo hasta lo que estás escribiendo"><input type="checkbox" id="v-seguir"> Seguir el cursor</label>
-          <span class="zoom-ctrl"><button id="z-menos">−</button><button id="z-v" title="Ajustar al ancho (Ctrl+0)">Ancho</button><button id="z-mas">＋</button></span>
+          <label class="check mini" title="The PDF follows what you are writing"><input type="checkbox" id="v-seguir"> Follow the cursor</label>
+          <span class="zoom-ctrl"><button id="z-menos">−</button><button id="z-v" title="Fit to width (Ctrl+0)">Width</button><button id="z-mas">＋</button></span>
         </div>
       </div>
-      <div id="tirador" title="Arrastra para cambiar el ancho · doble clic: mitad y mitad"></div>
+      <div id="tirador" title="Drag to change the width · double click: half and half"></div>
       <div id="panel">
-        <div class="pestanas"><div id="tabs"></div><span class="spacer"></span><button id="btn-archivos" class="ghost mini" title="Otros archivos de la carpeta">Archivos ▾</button><button id="btn-lado" class="ghost mini" title="Cambiar de lado el editor">⇄</button></div>
+        <div class="pestanas"><div id="tabs"></div><span class="spacer"></span><button id="btn-archivos" class="ghost mini" title="Other files in the folder">Files ▾</button><button id="btn-lado" class="ghost mini" title="Move the editor to the other side">⇄</button></div>
         <div id="buscador" class="hidden">
-          <input id="b-que" type="text" placeholder="Buscar" spellcheck="false"><input id="b-por" type="text" placeholder="Reemplazar por" spellcheck="false">
-          <button id="b-ant" title="Anterior (Shift+Enter)">↑</button><button id="b-sig" title="Siguiente (Enter)">↓</button><button id="b-uno">Reemplazar</button><button id="b-todo">Todos</button><span id="b-n" class="mini"></span><button id="b-x" class="ghost">×</button>
+          <input id="b-que" type="text" placeholder="Find" spellcheck="false"><input id="b-por" type="text" placeholder="Replace with" spellcheck="false">
+          <button id="b-ant" title="Previous (Shift+Enter)">↑</button><button id="b-sig" title="Next (Enter)">↓</button><button id="b-uno">Replace</button><button id="b-todo">All</button><span id="b-n" class="mini"></span><button id="b-x" class="ghost">×</button>
         </div>
         <div id="aviso-tab" class="hidden"></div>
         <div id="editores"></div>
-        <div class="panel-pie"><span id="p-info" class="mini"></span><span class="spacer"></span><span class="zoom-ctrl"><button id="f-menos" title="Letra más pequeña">A−</button><button id="f-mas" title="Letra más grande">A＋</button></span></div>
+        <div class="panel-pie"><span id="p-info" class="mini"></span><span class="spacer"></span><span class="zoom-ctrl"><button id="f-menos" title="Smaller font">A−</button><button id="f-mas" title="Bigger font">A＋</button></span></div>
       </div>
     </div>
   </section>
@@ -108,6 +109,8 @@
   <div class="pop hidden" id="pop-ayuda"></div>
 
   <script src="node_modules/katex/dist/katex.min.js"></script>
+  <script src="es.js"></script>
+  <script src="i18n.js"></script>
   <script src="motor.js"></script>
   <script src="editor.js"></script>
   <script src="color.js"></script>

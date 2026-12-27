@@ -32,3 +32,4 @@ contextBridge.exposeInMainWorld('api', {
   malEscrita: (w) => { try { return webFrame.isWordMisspelled(w); } catch { return false; } },
   sugerencias: (w) => { try { return webFrame.getWordSuggestions(w); } catch { return []; } },
 });
+contextBridge.exposeInMainWorld('language', { now: ipcRenderer.sendSync('lang:get'), set: (l) => ipcRenderer.invoke('lang:set', l) });

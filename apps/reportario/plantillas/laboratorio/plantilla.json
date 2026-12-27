@@ -14,5 +14,13 @@
     "portada": "cabecera",
     "tablas": "cebra",
     "tipo": "Práctica de laboratorio"
+  },
+  "en": {
+    "nombre": "Lab assignment",
+    "grupo": "Short",
+    "descripcion": "Sheet with the details of the assignment; made for code, measurements and results",
+    "defecto": {
+      "tipo": "Lab assignment"
+    }
   }
 }

@@ -16,7 +16,7 @@ pie: Diapositario · ejemplo
 # Diapositivas que se *diseñan solas*
 ### Bienvenida
 Escribe ideas; el diseño viene después
-Diapositario · ${new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}
+Diapositario · ${new Date().toLocaleDateString(window.LANG === 'es' ? 'es-ES' : 'en-GB', { month: 'long', year: 'numeric' })}
 ???
 Esto son notas: solo se ven en la vista de presentadora (tecla P al presentar).
 
@@ -104,4 +104,100 @@ Se escriben en LaTeX entre dos líneas con dos dólares, o en línea como $E = m
 # ¡Gracias!
 ¿Preguntas?
 Arrastra una imagen al editor para empezar a ilustrar
+`;
+if (window.LANG !== 'es') window.EJEMPLO = `${window.EJEMPLO.split('\npie:')[0]}
+pie: Diapositario · example
+---
+
+# Slides that *design themselves*
+### Welcome
+Write ideas; the design comes later
+Diapositario · ${new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
+???
+These are notes: only shown in the presenter view (P key while presenting).
+
+---
+
+# How it works
+Each slide chooses its layout from what you write
+
+---
+
+## What you write decides the layout
+- A **# title** alone is a front page or a section
+- A **## title** with bullets is a list
+- A **> quote** with its author fills the whole slide
+- **!!** makes huge figures
+- If the list is **Bold**: text, it becomes cards
+- If each point starts with a date, you get a timeline
+
+---
+
+> Simplicity is the ultimate sophistication.
+— Attributed to Leonardo da Vinci
+
+---
+
+## Why write in text
+!! 0 | boxes to align by hand
+!! 15 | layouts chosen for you
+!! 8 | complete styles
+
+---
+
+## Three buttons to play with
+- **🎲 Variant**: another version of the same layout for this slide (Ctrl+.)
+- **🎨 Palettes**: colours with contrast, generated or taken from your Pinterest
+- **Style**: fonts, colours and decoration at once, seeing your slide
+
+---
+
+## A bit of history
+- 1945: Vannevar Bush imagines the *memex*
+- 1968: The “mother of all demos”
+- 1987: The first slide program is born
+- 2026: You write text and the design makes itself
+
+---
+
+## From text to presentation
+=> You write -> The layout is chosen -> You pick style and palette -> You present
+
+Press **F5** to present and **P** to open the presenter view.
+
+---
+
+## Before
+- Moving boxes with the mouse
+- Fighting with alignment
+- One template for everything
+|||
+## Now
+- Writing and thinking
+- The design adjusts itself
+- Each slide has its own rhythm
+
+---
+
+## Formulas too
+$$
+\\hat{y} = \\sigma\\left(\\sum_{i=1}^{n} w_i x_i + b\\right)
+$$
+Write them in LaTeX between two lines with two dollars, or inline as $E = mc^2$.
+
+---
+
+## To compare, a table
+| Layout | When it appears |
+|---|---|
+| List | ## + bullets |
+| Quote | > text + — author |
+| Figures | !! value and text |
+| Columns | separated by three bars |
+
+---
+
+# Thank you!
+Questions?
+Drag an image into the editor to start illustrating
 `;

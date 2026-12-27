@@ -8,6 +8,7 @@ const { execFile } = require('child_process');
 const HOME = os.homedir();
 const DATA_DIR = process.env.NOVELARIO_DATA || path.join(process.env.XDG_DATA_HOME || path.join(HOME, '.local/share'), 'novelario');
 const SELFTEST = process.env.NOVELARIO_SELFTEST;   // carpeta de salida de la autoprueba
+const say = require('./i18n.js')(DATA_DIR, 'NOVELARIO');   // interface language
 const STATE = path.join(DATA_DIR, 'estado.json');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -102,7 +103,7 @@ function sinonimos(palabra) {
 // (las palabras añadidas se guardan en el diccionario propio de la app y valen para siempre).
 function ortografia(w) {
   const ses = w.webContents.session;
-  try { ses.setSpellCheckerLanguages(['es-ES']); } catch (err) { console.error('corrector:', err.message); }
+  try { ses.setSpellCheckerLanguages(LANG === 'es' ? ['es-ES'] : ['en-GB', 'es-ES']); } catch (err) { console.error('corrector:', err.message); }
   ses.setSpellCheckerEnabled(true);
   w.webContents.on('context-menu', async (_e, p) => {
     const plantilla = [];
@@ -116,25 +117,25 @@ function ortografia(w) {
         if (k) sub.push({ type: 'separator' });
         for (const s of ls.slice(0, 10)) sub.push({ label: s, click: () => w.webContents.executeJavaScript(`cambiarPalabra(${pm.a}, ${pm.b}, ${JSON.stringify(s)})`) });
       });
-      plantilla.push({ label: `Sinónimos de «${pm.palabra}»`, submenu: sub }, { type: 'separator' });
+      plantilla.push({ label: `${say('Synonyms of “')}${pm.palabra}${say('”')}`, submenu: sub }, { type: 'separator' });
     }
     if (p.misspelledWord) {
       const sug = p.dictionarySuggestions.slice(0, 8);
       if (sug.length) for (const s of sug) plantilla.push({ label: s, click: () => w.webContents.replaceMisspelling(s) });
-      else plantilla.push({ label: 'Sin sugerencias', enabled: false });
+      else plantilla.push({ label: say('No suggestions'), enabled: false });
       plantilla.push({ type: 'separator' },
-        { label: `Añadir «${p.misspelledWord}» al diccionario`, click: () => ses.addWordToSpellCheckerDictionary(p.misspelledWord) },
+        { label: `${say('Add “')}${p.misspelledWord}${say('” to the dictionary')}`, click: () => ses.addWordToSpellCheckerDictionary(p.misspelledWord) },
         { type: 'separator' });
     }
     if (p.isEditable) {
       plantilla.push(
-        { label: 'Cortar', role: 'cut', enabled: p.editFlags.canCut },
-        { label: 'Copiar', role: 'copy', enabled: p.editFlags.canCopy },
-        { label: 'Pegar', role: 'paste', enabled: p.editFlags.canPaste },
+        { label: say('Cut'), role: 'cut', enabled: p.editFlags.canCut },
+        { label: say('Copy'), role: 'copy', enabled: p.editFlags.canCopy },
+        { label: say('Paste'), role: 'paste', enabled: p.editFlags.canPaste },
         { type: 'separator' },
-        { label: 'Seleccionar todo', role: 'selectAll' });
+        { label: say('Select all'), role: 'selectAll' });
     } else if (p.selectionText) {
-      plantilla.push({ label: 'Copiar', role: 'copy' });
+      plantilla.push({ label: say('Copy'), role: 'copy' });
     }
     if (plantilla.length) Menu.buildFromTemplate(plantilla).popup({ window: w });
   });
@@ -186,7 +187,7 @@ ipcMain.handle('lib:list', () => {
 });
 ipcMain.handle('lib:choose-root', async () => {
   const r = await dialog.showOpenDialog(win, {
-    title: 'Carpeta de la estantería de novelas', defaultPath: libRoot(), properties: ['openDirectory', 'createDirectory'],
+    title: say('Folder of the shelf of novels'), defaultPath: libRoot(), properties: ['openDirectory', 'createDirectory'],
   });
   if (r.canceled || !r.filePaths[0]) return null;
   const st = readJSON(STATE, {});
@@ -196,7 +197,7 @@ ipcMain.handle('lib:choose-root', async () => {
 });
 ipcMain.handle('lib:read', (_e, file) => (inside(file) && fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null));
 ipcMain.handle('lib:write', (_e, { file, text }) => {
-  if (!inside(file)) throw new Error('Fuera de la biblioteca');
+  if (!inside(file)) throw new Error(say('Outside the library'));
   fs.writeFileSync(file, text);
   return true;
 });
@@ -205,7 +206,7 @@ ipcMain.handle('lib:new-folder', (_e, { parent, name }) => {
   parent = parent || libRoot();
   if (!name || (parent !== libRoot() && !inside(path.join(parent, 'x')))) return null;
   const dir = path.join(parent, name);
-  if (fs.existsSync(dir)) throw new Error('Ya existe una estantería con ese nombre');
+  if (fs.existsSync(dir)) throw new Error(say('There is already a shelf with that name'));
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 });
@@ -215,7 +216,7 @@ ipcMain.handle('lib:new-notebook', (_e, { dir, name, text }) => {
   fs.mkdirSync(libRoot(), { recursive: true });
   if (!name || !inside(path.join(dir, 'x'))) return null;
   const file = path.join(dir, name + '.md');
-  if (fs.existsSync(file)) throw new Error('Ya existe una novela con ese nombre');
+  if (fs.existsSync(file)) throw new Error(say('There is already a novel with that name'));
   fs.writeFileSync(file, text);
   return file;
 });
@@ -224,17 +225,17 @@ ipcMain.handle('lib:rename', (_e, { from, name }) => {
   if (!name || !inside(from)) return null;
   const to = path.join(path.dirname(from), name + (from.endsWith('.md') ? '.md' : ''));
   if (to === from) return from;
-  if (fs.existsSync(to)) throw new Error('Ya existe ese nombre');
+  if (fs.existsSync(to)) throw new Error(say('That name already exists'));
   fs.renameSync(from, to);
   return to;
 });
 // Mover una novela a otra estantería: sus imágenes (las que use) viajan con ella
 ipcMain.handle('lib:move', (_e, { file, toDir }) => {
   toDir = toDir || libRoot();
-  if (!inside(file) || !inside(path.join(toDir, 'x'))) throw new Error('Fuera de la biblioteca');
+  if (!inside(file) || !inside(path.join(toDir, 'x'))) throw new Error(say('Outside the library'));
   const to = path.join(toDir, path.basename(file));
   if (to === file) return file;
-  if (fs.existsSync(to)) throw new Error('Ya hay una novela con ese nombre allí');
+  if (fs.existsSync(to)) throw new Error(say('There is already a novel with that name there'));
   const txt = fs.readFileSync(file, 'utf8');
   const toImg = path.join(toDir, 'imagenes');
   const rels = [...txt.matchAll(/!\[[^\]]*\]\((imagenes\/[^)]+)\)/g)].map((m) => decodeURI(m[1]));
@@ -256,10 +257,10 @@ ipcMain.handle('lib:trash', async (_e, p) => { if (!inside(p)) return false; awa
 // modo «libro»: una hoja por página, del tamaño del libro (lo marca el @page de la página).
 // modo «manuscrito»: A4 a doble espacio, con autor y título arriba y el número de página abajo (para concursos y editoriales).
 ipcMain.handle('pdf:export', async (_e, { suggested, dir, modo = 'libro', cabecera = '' }) => {
-  const nombre = (suggested || 'novela') + (modo === 'manuscrito' ? ' (manuscrito)' : '') + '.pdf';
+  const nombre = (suggested || say('novel')) + (modo === 'manuscrito' ? ` (${say('manuscript')})` : '') + '.pdf';
   if (SELFTEST) return writePDF(path.join(SELFTEST, nombre), modo, cabecera);
   const r = await dialog.showSaveDialog(win, {
-    title: modo === 'manuscrito' ? 'Exportar manuscrito (PDF)' : 'Exportar libro (PDF)',
+    title: modo === 'manuscrito' ? say('Export manuscript (PDF)') : say('Export book (PDF)'),
     defaultPath: path.join(dir && inside(path.join(dir, 'x')) ? dir : libRoot(), nombre),
     filters: [{ name: 'PDF', extensions: ['pdf'] }],
   });
@@ -290,7 +291,7 @@ ipcMain.handle('docx:export', async (_e, { suggested, dir, html }) => {
   if (SELFTEST) dest = path.join(SELFTEST, nombre);
   else {
     const r = await dialog.showSaveDialog(win, {
-      title: 'Exportar a Word (.docx)', defaultPath: path.join(dir && inside(path.join(dir, 'x')) ? dir : libRoot(), nombre),
+      title: say('Export to Word (.docx)'), defaultPath: path.join(dir && inside(path.join(dir, 'x')) ? dir : libRoot(), nombre),
       filters: [{ name: 'Word', extensions: ['docx'] }],
     });
     if (r.canceled || !r.filePath) return null;
@@ -302,7 +303,7 @@ ipcMain.handle('docx:export', async (_e, { suggested, dir, html }) => {
   try {
     await run('soffice', ['--headless', '--convert-to', 'docx:MS Word 2007 XML', '--outdir', tmp, src]);
     fs.copyFileSync(path.join(tmp, path.basename(dest, '.docx') + '.docx'), dest);
-  } catch (err) { throw new Error('No se pudo crear el .docx (¿está LibreOffice instalado?)'); }
+  } catch (err) { throw new Error(say('Could not create the .docx (is LibreOffice installed?)')); }
   finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   return dest;
 });
@@ -315,7 +316,7 @@ ipcMain.handle('epub:export', async (_e, { suggested, dir, files }) => {
   if (SELFTEST) dest = path.join(SELFTEST, nombre);
   else {
     const r = await dialog.showSaveDialog(win, {
-      title: 'Exportar ePub', defaultPath: path.join(dir && inside(path.join(dir, 'x')) ? dir : libRoot(), nombre),
+      title: say('Export ePub'), defaultPath: path.join(dir && inside(path.join(dir, 'x')) ? dir : libRoot(), nombre),
       filters: [{ name: 'ePub', extensions: ['epub'] }],
     });
     if (r.canceled || !r.filePath) return null;
@@ -344,8 +345,8 @@ ipcMain.handle('epub:export', async (_e, { suggested, dir, files }) => {
 // ---------- Importar: .md .txt .tex (con sus \input) .docx .odt .doc .rtf .pdf → texto de novela ----------
 ipcMain.handle('lib:import-pick', async () => {
   const r = await dialog.showOpenDialog(win, {
-    title: 'Importar una novela', defaultPath: path.join(HOME, 'WRITING'), properties: ['openFile'],
-    filters: [{ name: 'Textos', extensions: ['tex', 'docx', 'doc', 'odt', 'rtf', 'md', 'txt', 'pdf'] }],
+    title: say('Import a novel'), defaultPath: path.join(HOME, 'WRITING'), properties: ['openFile'],
+    filters: [{ name: say('Texts'), extensions: ['tex', 'docx', 'doc', 'odt', 'rtf', 'md', 'txt', 'pdf'] }],
   });
   return r.canceled ? null : r.filePaths[0];
 });
@@ -362,7 +363,7 @@ async function importar(file) {
   try {
     await run('soffice', ['--headless', '--convert-to', 'docx:MS Word 2007 XML', '--outdir', tmp, file]);
     const out = fs.readdirSync(tmp).find((f) => f.endsWith('.docx'));
-    if (!out) throw new Error('LibreOffice no pudo convertirlo');
+    if (!out) throw new Error(say('LibreOffice could not convert it'));
     return await docxANovela(path.join(tmp, out), base);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
@@ -414,7 +415,7 @@ function texANovela(file) {
   for (const c of ['textit', 'emph', 'pensa', 'extr', 'textsl']) t = conArgs(t, c, 1, (a) => `*${a}*`);
   t = conArgs(t, 'textbf', 1, (a) => `**${a}**`);
   for (const c of ['textsc', 'textrm', 'textnormal', 'mbox', 'text', 'textup']) t = conArgs(t, c, 1, (a) => a);
-  for (const c of ['cita', 'enquote']) t = conArgs(t, c, 1, (a) => `«${a}»`);
+  for (const c of ['cita', 'enquote']) t = conArgs(t, c, 1, (a) => `${say('“')}${a}${say('”')}`);
   t = t.replace(/\\escena\b/g, '\n\n* * *\n\n');
   t = t.replace(/\\begin\{dialogo\}([\s\S]*?)\\end\{dialogo\}/g, (_m, x) => x.split(/\\item\b/).slice(1).map((it) => `\n\n—${it.trim()}`).join('') + '\n\n');
   t = t.replace(/\\begin\{(carta|quote|quotation)\}([\s\S]*?)\\end\{\1\}/g, (_m, _e, x) => '\n\n' + x.trim().split(/\n\s*\n/).map((p) => '> ' + p.replace(/\s*\n\s*/g, ' ').trim()).join('\n') + '\n\n');
@@ -512,10 +513,10 @@ const unXml = (t) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 ipcMain.handle('pin:fetch', async (_e, { board, known = [] }) => {
   const u = new URL(board);
-  if (!/(^|\.)pinterest\.[a-z.]+$/.test(u.hostname)) throw new Error('No es un enlace de Pinterest');
+  if (!/(^|\.)pinterest\.[a-z.]+$/.test(u.hostname)) throw new Error(say('It is not a Pinterest link'));
   const rss = `https://${u.hostname}${u.pathname.replace(/\/+$/, '').replace(/\.rss$/, '')}.rss`;
   const res = await fetch(rss, { headers: { 'User-Agent': PIN_UA } });
-  if (!res.ok) throw new Error(`Pinterest respondió ${res.status} (¿el tablero es público?)`);
+  if (!res.ok) throw new Error(`${say('Pinterest answered')} ${res.status} ${say('(is the board public?)')}`);
   const xml = await res.text();
   const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]) => {
     const tag = (t) => unXml((it.match(new RegExp(`<${t}>([\\s\\S]*?)</${t}>`)) || [, ''])[1]).trim();
@@ -548,11 +549,11 @@ function uniqueIn(dir, name) {
   return f;
 }
 ipcMain.handle('img:save', (_e, { md, name, data, from }) => {
-  if (!inside(md)) throw new Error('Fuera de la biblioteca');
+  if (!inside(md)) throw new Error(say('Outside the library'));
   const dir = path.join(path.dirname(md), 'imagenes');
   fs.mkdirSync(dir, { recursive: true });
   const fname = uniqueIn(dir, from ? path.basename(from) : name || 'pegada.png');
-  if (!IMG_EXT.test(fname)) throw new Error('No parece una imagen');
+  if (!IMG_EXT.test(fname)) throw new Error(say('It does not look like an image'));
   if (from) fs.copyFileSync(from, path.join(dir, fname));
   else fs.writeFileSync(path.join(dir, fname), Buffer.from(data, 'base64'));
   return 'imagenes/' + fname;
@@ -560,16 +561,16 @@ ipcMain.handle('img:save', (_e, { md, name, data, from }) => {
 // Foto de portada: solo se elige aquí; se copia al crear/guardar la novela (img:save con from)
 ipcMain.handle('img:choose', async () => {
   const r = await dialog.showOpenDialog(win, {
-    title: 'Foto de portada', properties: ['openFile'],
-    filters: [{ name: 'Imágenes', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif'] }],
+    title: say('Cover photo'), properties: ['openFile'],
+    filters: [{ name: say('Images'), extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif'] }],
   });
   return r.canceled ? null : r.filePaths[0];
 });
 ipcMain.handle('img:pick', async (_e, { md }) => {
   if (!inside(md)) return [];
   const r = await dialog.showOpenDialog(win, {
-    title: 'Pegar fotos en la página', properties: ['openFile', 'multiSelections'],
-    filters: [{ name: 'Imágenes', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif'] }],
+    title: say('Add photos to the page'), properties: ['openFile', 'multiSelections'],
+    filters: [{ name: say('Images'), extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif'] }],
   });
   if (r.canceled) return [];
   const dir = path.join(path.dirname(md), 'imagenes');

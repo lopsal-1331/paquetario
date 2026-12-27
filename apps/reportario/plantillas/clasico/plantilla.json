@@ -14,5 +14,10 @@
     "portada": "cabecera",
     "tamano": "11pt",
     "tipo": ""
+  },
+  "en": {
+    "nombre": "Classic",
+    "grupo": "Academic",
+    "descripcion": "The LaTeX of always, in black and white: sober, with no ornaments"
   }
 }

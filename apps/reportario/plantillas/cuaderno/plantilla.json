@@ -14,5 +14,13 @@
     "portada": "cabecera",
     "tablas": "color",
     "tipo": "Apuntes"
+  },
+  "en": {
+    "nombre": "Colour notebook",
+    "grupo": "Warm",
+    "descripcion": "Cheerful notes: titles underlined with a highlighter and rounded boxes",
+    "defecto": {
+      "tipo": "Notes"
+    }
   }
 }

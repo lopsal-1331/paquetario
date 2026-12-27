@@ -24,7 +24,7 @@ Extra tools: Reportario needs TeX Live with `latexmk`; Codigario needs Python 3;
 
 ## State of the project
 
-Early and under repair. Codigario and Referenciario speak English and Spanish; the other five are still only in Spanish. See [ROADMAP.md](ROADMAP.md).
+Early and under repair. All the apps speak English and Spanish; they follow the language of the system at the first start. The words of the file formats (`:::ejercicio`, `titulo:`, `{ancha}`…) are in Spanish in both languages. See [ROADMAP.md](ROADMAP.md).
 
 ## License
 

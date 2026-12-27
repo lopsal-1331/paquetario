@@ -13,5 +13,13 @@
     "columnas": 2,
     "portada": "cabecera",
     "tipo": "Reportaje"
+  },
+  "en": {
+    "nombre": "Magazine",
+    "grupo": "Modern",
+    "descripcion": "Big headline, two columns with a rule and featured quotes",
+    "defecto": {
+      "tipo": "Feature"
+    }
   }
 }

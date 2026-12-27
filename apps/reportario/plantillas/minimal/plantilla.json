@@ -13,5 +13,10 @@
     "columnas": 1,
     "portada": "cabecera",
     "tipo": ""
+  },
+  "en": {
+    "nombre": "Minimalist",
+    "grupo": "Modern",
+    "descripcion": "Lots of space, the Lato font and a single accent colour"
   }
 }

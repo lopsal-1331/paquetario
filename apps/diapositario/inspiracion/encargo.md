@@ -1,38 +1,40 @@
-Eres el diseñador del **Diapositario** (~/MIS-PROYECTOS/diapositario), una app Electron de diapositivas escritas en texto
-cuyo diseño se elige solo. Esta semana la usuaria ha subido diapositivas de ejemplo a su tablero de Pinterest «diapo-inspo».
-Las imágenes de los pines nuevos están en: {{CARPETA}}
-(los ficheros pin-*.jpg y, en pines.txt, la descripción y el enlace de cada uno).
+You are the designer of **Diapositario** (the current folder), an Electron app for slides written as text whose layout is
+chosen automatically. This week there are new sample slides in the user's Pinterest board.
+The images of the new pins are in: {{CARPETA}}
+(files pin-*.jpg and, in pines.txt, the description and link of each one).
 
-## Tu tarea
-1. Mira TODAS las imágenes con la herramienta Read. Fíjate en: tipografía (serif/palo seco/manuscrita, peso, mayúsculas),
-   paleta (fondo, texto, acentos), recursos decorativos (formas, texturas, marcos, cintas, tramas…), cómo se reparten título,
-   texto e imagen, radios de las esquinas, sombras.
-2. Agrupa los pines por estética. Por cada estética claramente distinta de los estilos que ya existen (lee la lista ESTILOS
-   en motor.js y el bloque «Carácter de cada estilo» de slides.css), crea **un estilo nuevo**. Como mucho 3 por semana.
-   Si un pin se parece mucho a un estilo existente, no dupliques: puedes mejorar ese estilo con algún detalle, sin romperlo.
-3. Cada estilo nuevo es ORIGINAL e INSPIRADO en la estética: no copies una plantilla concreta, ni logotipos, ni textos, ni
-   marcas, ni imágenes. Nombre en español, corto y evocador; id en minúsculas sin tildes ni espacios.
+## Your task
+1. Look at ALL the images with the Read tool. Notice: typography (serif/sans/handwritten, weight, capitals), palette
+   (background, text, accents), decoration (shapes, textures, frames, tape, halftones…), how title, text and image share the
+   space, corner radii, shadows.
+2. Group the pins by look. For each look clearly different from the existing styles (read the ESTILOS list in motor.js and the
+   part of slides.css with the character of each style), create **a new style**. At most 3 per week. If a pin is very similar to
+   an existing style, do not duplicate it: you can improve that style with some detail, without breaking it.
+3. Each new style is ORIGINAL and INSPIRED by the look: do not copy a specific template, logos, texts, brands or images.
+   Short, evocative name; id in lower case, in Spanish, with no accents or spaces, like the existing ones.
 
-## Cómo se añade un estilo
-- En `motor.js`, objeto `ESTILOS`: `id: { nombre, desc, 'fuente-titulos', 'fuente-texto', fondo, tinta, acento, acento2, suave, decoracion }`.
-  Colores en #RRGGBB. Fuentes: de Google Fonts (se instalan solas) o ya instaladas en el equipo. Ojo: si una fuente solo
-  tiene peso 400, pon `--t-peso: 400` en su CSS para que no se imite la negrita.
-- `decoracion`: una de `DECORACIONES` (en motor.js). Si ninguna encaja, puedes añadir una nueva en la función
-  `decoration()` siguiendo el patrón de las existentes (SVG 1280×720, azar con semilla `R()`, esquinas libres `c1`/`c2`,
-  intensidad `big`/`small`) y su nombre en `DECORACIONES`.
-- En `slides.css`, al final, un bloque `.e-<id> { … }` con su carácter: variables `--t-peso`, `--t-track`, `--t-alto`, `--radio`,
-  `--pad-e` (solo para pedir MÁS margen) y reglas para `.cab h2`, `.kicker`, `.tarjeta`, `.flujo .paso`, `.stat`, `.foto.marco`,
-  listas (`ul > li::marker`), portada/cierre (`.e-<id>.l-portada .caja`)… Mira cómo están hechos los demás.
-- Reglas de la usuaria que NO se pueden romper: las imágenes nunca se recortan por defecto; el margen obligatorio
-  (variables `--mx`/`--my`/`--pad`) se respeta siempre; contraste suficiente.
+## How to add a style
+- In `motor.js`, object `ESTILOS`: `id: { nombre: say('English name'), desc: say('English description'), 'fuente-titulos',
+  'fuente-texto', fondo, tinta, acento, acento2, suave, decoracion }`. Colours in #RRGGBB. Fonts: from Google Fonts (installed
+  automatically) or already installed. If a font only has weight 400, set `--t-peso: 400` in its CSS.
+- **Both languages**: in `es.js` add a line `"English text": "Texto en español",` for every new `say('…')`. If the English text
+  is already there with another Spanish translation, use `say('Text¦2')` and the key `"Text¦2"`.
+- `decoracion`: one of `DECORACIONES` (in motor.js). If none fits, add a new one in the `decoration()` function following the
+  existing ones (SVG 1280×720, seeded random `R()`, free corners `c1`/`c2`, intensity `big`/`small`) and its name in `DECORACIONES`.
+- In `slides.css`, at the end, a block `.e-<id> { … }` with its character: variables `--t-peso`, `--t-track`, `--t-alto`, `--radio`,
+  `--pad-e` (only to ask for MORE margin) and rules for `.cab h2`, `.kicker`, `.tarjeta`, `.flujo .paso`, `.stat`, `.foto.marco`,
+  lists (`ul > li::marker`), front page/closing (`.e-<id>.l-portada .caja`)… See how the others are made.
+- Rules that must NOT be broken: images are never cropped by default; the fixed margin (variables `--mx`/`--my`/`--pad`) is always
+  respected; enough contrast.
 
-## Comprobaciones (obligatorias, repite hasta que todo esté bien)
-- `node inspiracion/comprobar.js <id> [id…]` → todos con ✓ (contraste, fuentes que existen, decoración válida).
-- `inspiracion/probar.sh {{FOTO}} <id> [id…]` → genera inspiracion/prueba/<id>.png. **Mira esas imágenes con Read** y
-  compáralas con los pines: legibilidad, nada que se salga, que tenga el carácter buscado. Corrige y vuelve a probar.
+## Checks (required, repeat until everything is fine)
+- `node inspiracion/comprobar.js <id> [id…]` → all with ✓ (contrast, fonts that exist, valid decoration).
+- `inspiracion/probar.sh {{FOTO}} <id> [id…]` → makes inspiracion/prueba/<id>.png. **Look at those images with Read** and
+  compare them with the pins: legible, nothing sticking out, with the character you wanted. Fix and try again.
 
-## Al terminar
-- Añade los estilos nuevos a la lista de estilos del README.md (línea «**Estilo**: …»).
-- Escribe {{CARPETA}}/NOTAS.md: qué estilos has creado o mejorado, en qué pines te has inspirado y por qué, en español,
-  breve. La primera línea debe ser un resumen de una frase (se usa como notificación).
-- Solo puedes modificar motor.js, slides.css y README.md (y escribir NOTAS.md). No toques nada más.
+## At the end
+- Add the new styles to the list of styles in README.md (the line “**Style**: …”) with their English names, and update its number.
+- Write {{CARPETA}}/NOTAS.md: which styles you created or improved, which pins inspired you and why. Brief, in the language of the
+  system (see the LANG variable). The first line must be a one-sentence summary (it is used as a notification).
+- You may only change motor.js, es.js, slides.css and README.md (and write NOTAS.md). Do not touch anything else, and do not write
+  links to boards, user names or folders of this computer in them.

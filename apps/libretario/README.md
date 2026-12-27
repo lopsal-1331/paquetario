@@ -1,88 +1,54 @@
 # Libretario
 
-Libretas de apuntes sencillos con páginas pequeñas de puntitos, como cuadernos a mano.
-Se pasan las páginas (con animación), se escribe directamente en la hoja y, si hay fotos,
-la página se organiza sola con un esquema. Hermana del Esquemario y del Diapositario.
+Notebooks for simple notes, with small dotted pages, like paper ones. You turn the pages (animated), write on the sheet and,
+if there are photos, the page arranges itself with a layout.
 
-    electron43 ~/MIS-PROYECTOS/libretario      (o «Libretario» en el menú de aplicaciones)
+- **Library**: `<library>/<shelf>/<notebook>.md` (change it with the 📁 button). Each notebook is one `.md`; pages are separated
+  by a `%% página %%` line (a comment in Obsidian). Photos go to `<shelf>/imagenes/` and are copied if you move the notebook.
+- **Shelf**: covers with colour, pattern (polka dots, stripes, checks…), elastic band and spiral. Drag a notebook to another
+  shelf to move it; right click to rename, move or send it to the trash. Search in all the notebooks.
+- **Open notebook**: two pages (the first one on the right, as in a real notebook) or one (V). ← → / the corner of the sheet /
+  the bottom bar turn pages. ☰ Contents with the `#` titles of each page.
+- **Writing (👁 Live, the default)**: click a page to open a panel on the right; the page is laid out with each key and the
+  block at the cursor is highlighted (click any part of the page to take the cursor there). “✎ On the sheet” = write on top of
+  it, as plain text. Esc to finish. Ctrl+B/I/H bold, italics, highlighter · Ctrl+M inline formula · Tab indent · lists and
+  checkboxes go on with Enter · Alt+→ next page. Click a checkbox to tick it.
+- **If it does not fit**: “↪ Does not fit · move the rest” takes the extra text to a new page. If it cuts a block or some code, it
+  goes on in the next page with the same format and number: `:::ejemplo+` → “Example 1 (cont.)”. “⋯ → Join with the next one” puts
+  it back together. Tables are not split if they fit in the next page; longer ones repeat their header.
+- **Page layouts** (▦ button, or `{collage}` in the first line): Automatic, Free, Two columns, Cornell, Photos on top, Photos at
+  the bottom, Photo beside, One featured, Mosaic and Collage. The automatic one looks at how many photos there are, their shape
+  and how much text there is. Photos are never cropped.
+- **Style bar**: 🎨 Palettes (built-in, from Pinterest, random with good contrast —🎲 or Ctrl+Shift+G— and your own), single
+  colours, font with finder, sizes, kind of sheet, dot spacing (12–32 px) and size.
+- **Handwriting fonts**: in the “Handwritten” tab of the finder; “All” shows any font of the system. Each font is scaled by its
+  x-height to fit between the dots.
+- **⚙ Notebook**: size, binding, cover photo (copied to `imagenes/`), label, cover pattern, another font by name, tape on photos,
+  page numbers, justified text.
+- **Zoom and view**: Ctrl+wheel, Ctrl +/−/0 or the bottom buttons. “⇔ Auto”: two pages if they fit almost as big as one.
+- **{ } Code**: font and size for inline code (`like this`) and blocks (```python); styles Notebook / Inverted / Box / No
+  background; syntax colours taken from the palette.
+- **Tables**: own font size; those that do not fit shrink by themselves. Merged cells: `<` joins the cell on the left, `^` the one above.
+- **Mind maps**: `:::mapa Topic` (horizontal) or `:::arbol Root` (vertical), with an indented list inside and `:::` to close.
+  A tree pasted with `├─ │ └─` is recognised and drawn.
+- **Flow charts**: `:::flujo` (top to bottom), `:::flujoh` (left to right) and `:::flujoc` (circular). Each line is a step;
+  what is indented under it are parallel branches.
+- **Bookmarks**: “⚑ Bookmark” puts a long sticky note that sticks out of the edge. Drag it along the edge; click it to change its
+  colour, write on it or remove it. Saved at the end of the page as `%% marcador canto 30 rosa T2 %%` (edge, position 0-100, colour, text).
+- **Autocomplete**: ( [ { $ close by themselves. In formulas: `^` and `_` add braces, `\frac`, `\sqrt`… get theirs, Tab jumps to
+  the next gap, `a/` → `\frac{a}{|}`, and sin, alpha, infty… get their backslash.
+- **Photos in place**: each photo stays where you put it in the text. Size: `![caption|50%](photo)` or click the photo.
+- **＋ Insert**: formulas (KaTeX), tables, code, checkboxes, lists, sticky note, box, separator.
+- **PDF** (Ctrl+E): one sheet per page, in the size of the notebook.
+- The **EN / ES** button changes the language of the interface.
 
-- **Biblioteca**: `~/ESTUDIOS/LIBRETAS/<estantería>/<libreta>.md` (se cambia con el botón 📁).
-  Cada libreta es un `.md`; las páginas se separan con una línea `%% página %%` (en Obsidian es un comentario).
-  Las fotos van a `<estantería>/imagenes/`. Al mover una libreta de estantería, sus fotos se copian con ella.
-- **Estantería**: tapas con color, dibujo (lunares, rayas, cuadros…), goma y espiral. Arrastra una libreta a otra
-  estantería para moverla; clic derecho para renombrar, mover o tirar a la papelera. Buscador en todas las libretas.
-- **Libreta abierta**: doble página (la 1.ª a la derecha, como un cuaderno de verdad) o una (V).
-  ← → / la esquina de la hoja / la barra de abajo para pasar página. ☰ Índice con los títulos `#` de cada página.
-- **Escribir (👁 En vivo, por defecto)**: al pulsar una página se abre un panel a la derecha; la página se maqueta
-  en directo con cada tecla y se resalta el bloque donde está el cursor (pulsar un trozo de la página lleva el cursor allí).
-  Los cambios de estilo, paleta o esquema se ven sin dejar de escribir. «✎ Sobre la hoja» = escribir encima, sin maquetar. Esc para terminar.
-  Ctrl+B/I/H negrita, cursiva, rotulador · Ctrl+M fórmula en línea `$…$` · Tab sangría · las listas y casillas siguen solas con Enter ·
-  Alt+→ seguir en la página siguiente. Las casillas `[ ]` se marcan pulsándolas.
-- **Si no cabe**: aparece «↪ No cabe · pasar lo que sobra», que lleva el texto sobrante a una página nueva
-  (intenta cortar en una línea en blanco o antes de un título). Si corta dentro de un bloque (`:::ejemplo`…) o de un código,
-  lo cierra y lo continúa en la página siguiente con el mismo formato y número: `:::ejemplo+` → «Ejemplo 1 (cont.)».
-  «⋯ → Unir con la siguiente» lo vuelve a juntar en un solo bloque.
-  Las tablas no se parten si caben enteras en la página siguiente; si son más largas que una página, la parte de abajo
-  repite la cabecera. Un bloque que se quedaría solo con su título pasa entero a la página siguiente.
-- **Esquemas de página** (botón ▦, o `{collage}` en la primera línea): Automático, Libre, Dos columnas, Cornell,
-  Fotos arriba, Fotos abajo, Foto al lado, Una destacada, Mosaico y Collage (polaroids con cinta).
-  El automático mira cuántas fotos hay, si son verticales o apaisadas y cuánto texto. Las fotos nunca se recortan.
-  Con fotos, el título `#` de la primera línea queda siempre encima.
-- **📌 Tu Pinterest** (arriba en 🎨 Paletas): lee el tablero público que elijas (el mismo del
-  Esquemario y el Diapositario), saca los colores de cada pin (o sus #hex) y los convierte en paletas de libreta: una clara y,
-  si el pin es oscuro, otra oscura. Se revisa sola al abrir si hace más de una semana; ↻ para leerlo ya, «Tablero…» para cambiarlo.
-- **Barra de estilo** (siempre visible al abrir una libreta): 🎨 Paletas (16 hechas, generadas al azar con buen contraste
-  —🎲 o Ctrl+Shift+G— y «Mis paletas» guardadas), colores sueltos con rueda de color (papel, puntos, tinta, títulos,
-  subrayador, tapa), letra con buscador, tamaño de letra, tamaño de las fórmulas (aparte), tipo de hoja, separación de los puntos (12–32 px) y su tamaño.
-- **Letras a mano**: 86 en la pestaña «A mano» del buscador (las de tu sistema + 36 descargadas de Google Fonts en
-  `~/.local/share/fonts/libretario`); «Todas» muestra cualquier fuente del sistema. Cada letra se ajusta sola de tamaño
-  (se mide su altura de la «x») para que quepa entre los puntos.
-- **⚙ Libreta**: tamaño, encuadernación, **foto de portada** (de tu ordenador; se copia a `imagenes/`), etiqueta sí/no,
-  dibujo de la tapa, otra fuente por nombre, cinta en las fotos, números, texto justificado (activado por defecto).
-- **Zoom y vista**: Ctrl+rueda, Ctrl +/−/0 o los botones de abajo (la hoja se desplaza si no cabe). Vista «⇔ Auto» por defecto:
-  dos páginas si caben casi tan grandes como una; si la ventana es estrecha o haces zoom, una. El botón cambia Auto / Doble / Una.
-- **{ } Código** (barra de estilo): fuente y tamaño por separado para el código en línea (`así`) y los bloques (```python),
-  Victor Mono por defecto (pestaña «Monoespaciadas» del buscador); estilos Libreta / Invertido / Recuadro / Sin fondo; resaltado
-  de sintaxis con colores sacados de la paleta de la libreta (se desactiva en el mismo menú).
-- **Tablas**: control «Tablas» para su tamaño de letra; las que no caben a lo ancho o quedan con 1–2 palabras por línea reducen
-  su letra solas (se quita en ⚙ Libreta). Celdas combinadas: `<` une con la celda de la izquierda, `^` con la de arriba.
-- **Mini mapas mentales**: `:::mapa Tema` (horizontal, una rama por color de la paleta) o `:::arbol Raíz` (vertical), con
-  los hijos como lista con sangría (`- idea`, dos espacios más por nivel) y cierre `:::`. Un árbol pegado con `├─ │ └─`
-  (p. ej. un behavior tree) se reconoce solo y se dibuja como árbol. No se parten entre páginas; si no caben a lo ancho,
-  su letra se reduce sola.
-- **Diagramas de flujo**: `:::flujo` (o `:::flujov`, de arriba abajo) y `:::flujoh` (de izquierda a derecha), con un título
-  opcional. Cada línea es un paso en una caja y todas las cajas miden lo mismo; lo sangrado bajo un paso son ramas en paralelo,
-  que se vuelven a juntar si después viene otro paso. `:::flujoc Título` es un flujo circular: los pasos van en un anillo, en
-  sentido horario, con flechas curvas y el último vuelve al primero; el título queda en el centro.
-- **Marcadores**: «⚑ Marcador» pone en la página un post-it alargado y translúcido que sobresale del borde. Se arrastra
-  por el canto o por los bordes de arriba y abajo (se pega al más cercano); un clic lo abre para cambiar el color, escribir
-  unas letras o un símbolo, dejarlo en blanco o quitarlo. Los de las otras páginas asoman por detrás de la hoja, como en
-  una libreta de verdad (los de antes a la izquierda, los de después a la derecha), y un clic en ellos lleva a su página.
-  Se guardan como una línea al final de su página: `%% marcador canto 30 rosa T2 %%` (borde, posición 0-100, color, texto).
-  En el PDF, que no tiene nada fuera de la hoja, sale solo la punta, por dentro y pegada al borde.
-- **Editor**: letra Victor Mono; Ctrl+rueda sobre el editor cambia su tamaño (se recuerda). En una tabla, Tab pasa a la casilla
-  siguiente fila a fila y en la última crea una fila nueva; Mayús+Tab vuelve atrás.
-- **Moverse con zoom**: si la libreta no cabe, arrastra la hoja con el ratón para moverla (un clic sin arrastrar sigue abriendo
-  la página); con el botón central o con Espacio pulsado, arrastrar siempre mueve. Mientras escribes, la vista sigue al renglón
-  donde estás, y el zoom con botones/teclado se centra en él.
-- **Ancho del editor**: arrastra su borde izquierdo (doble clic: ancho normal); se recuerda.
-- **Autocompletado (como Obsidian)**: ( [ { $ se cierran solos (con selección, la envuelven); escribir el cierre lo salta;
-  Backspace en un par vacío borra los dos. Dentro de fórmulas: ^ y _ ponen ^{} y _{}; \frac, \sqrt, \vec, \hat, \mathbf…
-  se completan con sus llaves al escribirlos (\text, \bar, \dot con Tab); Tab salta al siguiente hueco {} o fuera de la fórmula.
-  `a/` → `\frac{a}{|}`; `(a+b)/` → `\frac{a+b}{|}` (el paréntesis desaparece).
-  sin, cos, log, lim, alpha, pi, theta, infty… reciben su barra solos dentro de fórmulas (no en \text{}).
-  Tab sale del paréntesis/corchete/llave en que estés; \{ se cierra con \}, y \left( con \right).
-- **Fotos en su sitio**: por defecto cada foto queda donde la pusiste en el texto (entre lo de arriba y lo de abajo), centrada.
-  Tamaño: `![pie|50%](foto)` o pulsa la foto y usa el control «Tamaño de la foto» (Automático lo quita). Solo una foto
-  vertical con mucho texto va a un lado, y el texto sigue por debajo de ella.
-- **＋ Insertar**: fórmulas (`$…$` y `$$…$$`, con KaTeX), tablas, código, casillas, listas, pósit, recuadro, separador.
-- **PDF** (Ctrl+E): una hoja por página, del tamaño de la libreta.
+Syntax: `#`/`##`/`###` titles · `- ` list · `1. ` numbered · `[ ]`/`[x]` checkboxes · `==highlighter==` · `> sticky note` ·
+`!! box` · `-> arrow` · `---` separator · `$x^2$` / `$$…$$` formulas · `| a | b |` tables · ``` code · `:::ejercicio Title` …
+`:::` blocks (also ejemplo, solucion, definicion, teorema, pros, contras, limitaciones…) · `![caption](photo.jpg)` ·
+`? question` and `Resumen:` (Cornell).
 
-Sintaxis: `#`/`##`/`###` títulos · `- ` lista · `1. ` numerada · `[ ]`/`[x]` casillas · `==rotulador==` ·
-`> pósit` · `!! recuadro` · `-> flecha` · `---` separador · `$x^2$` / `$$…$$` fórmulas · `| a | b |` tablas · ``` código · `:::ejercicio Título` … `:::` bloques numerados (también ejemplo, solución, definición, teorema; y sin número: pros, contras, limitaciones) · `![pie](foto.jpg)` foto · `? pregunta` y `Resumen:` (Cornell).
+Files: `motor.js` (reading, layout on the grid, page layouts, photos), `hoja.css` (paper, ink, covers), `app.js` (interface),
+`style.css`, `main.js`, `ejemplo.js` (sample notebook of the first start).
 
-Archivos: `motor.js` (lectura, maquetación sobre la cuadrícula, esquemas, fotos), `hoja.css` (papel, tinta, tapas),
-`app.js` (interfaz), `style.css`, `main.js`, `ejemplo.js` (libreta de muestra que se crea la primera vez).
-
-Autoprueba sin ventana: `LIBRETARIO_SELFTEST=/tmp/out LIBRETARIO_LIB=/tmp/lib LIBRETARIO_DATA=/tmp/data electron43 .`
-(opcional `LIBRETARIO_SELFTEST_JS='…'` y `LIBRETARIO_SELFTEST_PDF=1`): captura `ventana.png` (y exporta el PDF).
+Self-test without a window: `LIBRETARIO_SELFTEST=/tmp/out LIBRETARIO_LIB=/tmp/lib LIBRETARIO_DATA=/tmp/data electron43 .`
+(optional `LIBRETARIO_SELFTEST_JS='…'` and `LIBRETARIO_SELFTEST_PDF=1`): saves `ventana.png` (and exports the PDF).

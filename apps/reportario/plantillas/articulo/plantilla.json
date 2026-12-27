@@ -13,5 +13,10 @@
     "columnas": 2,
     "portada": "cabecera",
     "tipo": ""
+  },
+  "en": {
+    "nombre": "Article",
+    "grupo": "Academic",
+    "descripcion": "Scientific journal style (IEEE): two columns, Times and small caps in sections"
   }
 }

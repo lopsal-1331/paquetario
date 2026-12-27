@@ -2,7 +2,7 @@
 // It stays out of the way: with other changes in those files, another branch, or a branch that is behind, it does not touch git.
 import { spawnSync } from 'node:child_process';
 
-export const FILES = ['motor.js', 'slides.css', 'README.md'];
+export const FILES = ['motor.js', 'slides.css', 'README.md', 'es.js'];
 const PRIVATE = /\/home\/|pinterest\.[a-z.]+\/(?!USER|pin\/)[\w-]+\/|pin\.it\/|[\w.+-]+@(?!example)[\w-]+\.\w+/i;
 
 const run = (cwd) => (...args) => {

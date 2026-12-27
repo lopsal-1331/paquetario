@@ -17,3 +17,4 @@ contextBridge.exposeInMainWorld('api', {
   // los trozos `rv = …` de tus snippets, en una caja aparte y con límite de tiempo
   evalSnip: (codigo, m) => ipcRenderer.sendSync('snips:eval', codigo, [...m].map((x) => x ?? '')),
 });
+contextBridge.exposeInMainWorld('language', { now: ipcRenderer.sendSync('lang:get'), set: (l) => ipcRenderer.invoke('lang:set', l) });

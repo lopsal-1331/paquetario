@@ -10,7 +10,7 @@ function imgURL(s) {
   return window.api.fileURL(st.dir + '/' + s.replace(/^\.\//, ''));
 }
 function place(box, html, vars) {
-  box.innerHTML = html ? `<div class="holder" style="${vars}">${html}</div>` : '<div class="fin">Fin de la presentación</div>';
+  box.innerHTML = html ? `<div class="holder" style="${vars}">${html}</div>` : ('<div class="fin">' + say('End of the presentation') + '</div>');
   const h = box.querySelector('.holder');
   if (!h) return;
   const k = Math.min(box.clientWidth / M.W, box.clientHeight / M.H);
@@ -40,12 +40,12 @@ async function draw() {
   const notes = deck.parsed.slides[i].notes.join('\n').trim();
   $('#notes').innerHTML = notes ? notes.split(/\n\s*\n/).map((p) => `<p>${M.inline(p.replace(/\n/g, ' '))}</p>`).join('') : '';
   $('#pos').textContent = `${i + 1} / ${deck.html.length}`;
-  $('#title').textContent = `Ahora · ${st.name}`;
+  $('#title').textContent = `${say('Now ·')} ${st.name}`;
   $('#b-start').style.display = st.on ? 'none' : '';
 }
 function tick() {
   const now = new Date();
-  $('#clock').textContent = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  $('#clock').textContent = now.toLocaleTimeString(LANG === 'es' ? 'es-ES' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
   if (st && st.t0) {
     const s = Math.floor((Date.now() - st.t0) / 1000);
     $('#timer').textContent = `${s >= 3600 ? Math.floor(s / 3600) + ':' : ''}${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;

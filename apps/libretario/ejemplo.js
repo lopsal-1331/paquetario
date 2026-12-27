@@ -79,3 +79,74 @@ Prueba otros con el botón ▦ de arriba.`,
     mapa: `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600"><rect width="900" height="600" fill="#f4ecd8"/><path d="M80 500 C200 380 260 460 380 330 S600 250 700 140" fill="none" stroke="#c96f53" stroke-width="10" stroke-dasharray="26 18" stroke-linecap="round"/><circle cx="80" cy="500" r="22" fill="#4f7cac"/><path d="M700 80 C670 80 655 110 670 135 L700 180 L730 135 C745 110 730 80 700 80Z" fill="#b5473a"/><circle cx="700" cy="112" r="11" fill="#f4ecd8"/><g fill="#8fb996"><circle cx="230" cy="200" r="40"/><circle cx="270" cy="230" r="32"/><circle cx="560" cy="430" r="45"/></g></svg>`,
   },
 };
+if (window.LANG !== 'es') window.EJEMPLO.paginas = [
+`# First notebook
+A sample notebook to see how it works.
+
+## How to use it
+- Click a page to **write**
+- Esc to finish
+- ← → or the corner to turn pages
+- N or “＋ Page” to add another one
+
+> Everything is saved for you, as text,
+> in your notebooks folder.`,
+`# Writing by hand
+## Lists
+- a loose idea
+  - with an indent (Tab)
+1. first step
+2. second step
+-> and a consequence
+
+## Tasks
+[x] create the notebook
+[ ] fill some pages
+[ ] add photos
+
+==highlighted==, **bold**, *italics*, ~~struck out~~
+
+!! What matters, in a box`,
+`# My plant
+![Pothos, day 1]({{planta}})
+Water every 7–10 days, when the soil is dry.
+
+## Notes
+- indirect light
+- it does not like the cold
+- ==fertilise in spring==
+
+A vertical photo goes beside the text.`,
+`# Hike
+![]({{paisaje}})
+## Route
+- start at 9:00
+- 12 km, 600 m climb
+- lunch at the viewpoint
+
+-> A horizontal photo goes on top, full width.`,
+`# Memories
+![The viewpoint]({{paisaje}})
+![Coffee]({{taza}})
+![The plant]({{planta}})
+Several photos and little text: collage.`,
+`{cornell}
+? What is photosynthesis?
+Plants turn light into chemical energy.
+- they need CO₂ and water
+- they release O₂
+? Where does it happen?
+In the chloroplasts, thanks to chlorophyll.
+? What is it for?
+It gives sugars to the plant and oxygen to the air.
+Resumen: light becomes sugar inside the chloroplasts.`,
+`{mosaico}
+# Mosaic
+![]({{paisaje}})
+![]({{taza}})
+![]({{planta}})
+![]({{mapa}})
+With many photos and some text, the “Mosaic” layout sets them in rows, whole, without cropping.
+Try others with the ▦ button above.`,
+``,
+];

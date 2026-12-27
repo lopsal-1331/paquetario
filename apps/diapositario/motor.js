@@ -9,83 +9,83 @@
    Estilos: tipografía + paleta + decoración + carácter (slides.css .e-<id>)
    --------------------------------------------------------- */
 const ESTILOS = {
-  editorial: { nombre: 'Editorial', desc: 'Serif elegante, papel crema, terracota',
+  editorial: { nombre: 'Editorial', desc: say('Elegant serif, cream paper, terracotta'),
     'fuente-titulos': 'Fraunces', 'fuente-texto': 'DM Sans',
     fondo: '#F5EFE6', tinta: '#221C17', acento: '#B9461A', acento2: '#4D6B2F', suave: '#E9DECD', decoracion: 'lineas' },
-  suizo: { nombre: 'Suizo', desc: 'Retícula, palo seco enorme, rojo',
+  suizo: { nombre: say('Swiss'), desc: say('Grid, huge sans serif, red'),
     'fuente-titulos': 'Archivo', 'fuente-texto': 'Archivo',
     fondo: '#F7F6F2', tinta: '#121212', acento: '#E1251B', acento2: '#1F4ED8', suave: '#E8E6DF', decoracion: 'geometrico' },
-  pastel: { nombre: 'Pastel', desc: 'Redondeado y suave, lila y menta',
+  pastel: { nombre: 'Pastel', desc: say('Rounded and soft, lilac and mint'),
     'fuente-titulos': 'Fredoka', 'fuente-texto': 'Fredoka',
     fondo: '#FBF8FF', tinta: '#2E2A3B', acento: '#7A55C7', acento2: '#23917F', suave: '#EEE5FA', decoracion: 'formas' },
-  pizarra: { nombre: 'Pizarra', desc: 'Tiza sobre verde, a mano',
+  pizarra: { nombre: say('Blackboard'), desc: say('Chalk on green, handwritten'),
     'fuente-titulos': 'Caveat', 'fuente-texto': 'Nunito',
     fondo: '#1F3A32', tinta: '#F2EFE2', acento: '#F4C553', acento2: '#F09AA8', suave: '#2A4A40', decoracion: 'papel' },
-  noche: { nombre: 'Noche', desc: 'Fondo oscuro, acentos neón',
+  noche: { nombre: say('Night'), desc: say('Dark background, neon accents'),
     'fuente-titulos': 'Space Grotesk', 'fuente-texto': 'Space Grotesk',
     fondo: '#0F1020', tinta: '#ECEBFF', acento: '#6EF2C0', acento2: '#FF7AC8', suave: '#1C1E38', decoracion: 'puntos' },
-  revista: { nombre: 'Revista', desc: 'Titulares gigantes, color a bloques',
+  revista: { nombre: say('Magazine'), desc: say('Giant headlines, blocks of colour'),
     'fuente-titulos': 'Bricolage Grotesque', 'fuente-texto': 'DM Sans',
     fondo: '#FFF5DC', tinta: '#141414', acento: '#E8431F', acento2: '#2442B0', suave: '#FFD66B', decoracion: 'geometrico' },
-  cuaderno: { nombre: 'Cuaderno', desc: 'Hoja de libreta, letra a mano, washi',
+  cuaderno: { nombre: say('Notebook'), desc: say('Notebook sheet, handwriting, washi tape'),
     'fuente-titulos': 'Cute Notes', 'fuente-texto': 'Fredoka',
     fondo: '#FFFDF5', tinta: '#2B2A33', acento: '#D9506F', acento2: '#3478B8', suave: '#FBEFC8', decoracion: 'cuaderno' },
-  minimal: { nombre: 'Minimal', desc: 'Mucho aire, un solo acento',
+  minimal: { nombre: 'Minimal', desc: say('Lots of space, a single accent'),
     'fuente-titulos': 'Manrope', 'fuente-texto': 'Manrope',
     fondo: '#FFFFFF', tinta: '#18181B', acento: '#2563EB', acento2: '#64748B', suave: '#F1F5F9', decoracion: 'ninguna' },
   // ---- inspirados en tendencias de Pinterest (dic 2026) ----
-  bento: { nombre: 'Bento', desc: 'Todo en bloques redondeados, como una caja bento',
+  bento: { nombre: 'Bento', desc: say('Everything in rounded blocks, like a bento box'),
     'fuente-titulos': 'Inter Tight', 'fuente-texto': 'Inter',
     fondo: '#ECEEF2', tinta: '#15171C', acento: '#D63F1C', acento2: '#3B5BDB', suave: '#FFFFFF', decoracion: 'ninguna' },
-  risografia: { nombre: 'Risografía', desc: 'Dos tintas superpuestas, grano y tramas',
+  risografia: { nombre: say('Risograph'), desc: say('Two overlapping inks, grain and halftones'),
     'fuente-titulos': 'Archivo Black', 'fuente-texto': 'Space Grotesk',
     fondo: '#F6F0E2', tinta: '#1B1A33', acento: '#E8336F', acento2: '#2D56F0', suave: '#F9DCE3', decoracion: 'riso' },
-  album: { nombre: 'Álbum', desc: 'Papel kraft, cinta adhesiva y polaroids',
+  album: { nombre: say('Album'), desc: say('Kraft paper, sticky tape and polaroids'),
     'fuente-titulos': 'Kalam', 'fuente-texto': 'Nunito',
     fondo: '#E9DCC6', tinta: '#35291F', acento: '#A9472F', acento2: '#4F6F5F', suave: '#FAF4E8', decoracion: 'collage' },
-  neobrutal: { nombre: 'Neobrutal', desc: 'Bordes gruesos, sombras duras, color plano',
+  neobrutal: { nombre: 'Neobrutal', desc: say('Thick borders, hard shadows, flat colour'),
     'fuente-titulos': 'Lexend', 'fuente-texto': 'Lexend',
     fondo: '#FFF6E5', tinta: '#111111', acento: '#6C3CF0', acento2: '#14A37F', suave: '#FFD84D', decoracion: 'ninguna' },
-  academia: { nombre: 'Academia', desc: 'Biblioteca antigua: serif, dorado y marcos',
+  academia: { nombre: say('Academy'), desc: say('Old library: serif, gold and frames'),
     'fuente-titulos': 'Cormorant Garamond', 'fuente-texto': 'EB Garamond',
     fondo: '#211E19', tinta: '#EEE4CF', acento: '#CDA75E', acento2: '#B86B5E', suave: '#2E2A22', decoracion: 'marco' },
-  jardin: { nombre: 'Jardín', desc: 'Rosa y salvia con ramas que crecen solas',
+  jardin: { nombre: say('Garden'), desc: say('Pink and sage with branches that grow by themselves'),
     'fuente-titulos': 'Playfair Display', 'fuente-texto': 'Nunito',
     fondo: '#FFF8F5', tinta: '#2E2828', acento: '#B44E72', acento2: '#5B8A5E', suave: '#F8E5E3', decoracion: 'botanica' },
-  y2k: { nombre: 'Y2K', desc: 'Lila, destellos y degradados difuminados',
+  y2k: { nombre: 'Y2K', desc: say('Lilac, sparkles and blurred gradients'),
     'fuente-titulos': 'Unbounded', 'fuente-texto': 'Outfit',
     fondo: '#F3EFFF', tinta: '#201838', acento: '#6A3DF0', acento2: '#E0479E', suave: '#E6DCFF', decoracion: 'destellos' },
   // ---- inspirados en el tablero «diapo-inspo» (12 dic 2026) ----
-  cianotipia: { nombre: 'Cianotipia', desc: 'Flores prensadas en azul de Prusia, serif ligera y filetes finos',
+  cianotipia: { nombre: say('Cyanotype'), desc: say('Pressed flowers in Prussian blue, light serif and thin rules'),
     'fuente-titulos': 'Newsreader', 'fuente-texto': 'Jost',
     fondo: '#EEF1F4', tinta: '#1E2B42', acento: '#2F4F86', acento2: '#7D8FA8', suave: '#DCE3EB', decoracion: 'prensado' },
-  gabinete: { nombre: 'Gabinete', desc: 'Curiosidades de antaño: serif grabada, cenefa y mantel de cuadros',
+  gabinete: { nombre: say('Cabinet'), desc: say('Old curiosities: engraved serif, border and checked tablecloth'),
     'fuente-titulos': 'IM Fell English', 'fuente-texto': 'Karla',
     fondo: '#FBF4DF', tinta: '#2E3A2C', acento: '#8A4A1E', acento2: '#4F6FA8', suave: '#F3E2A6', decoracion: 'cenefa' },
-  selva: { nombre: 'Selva', desc: 'Verde bosque, lima y titulares gordos en cursiva',
+  selva: { nombre: say('Jungle'), desc: say('Forest green, lime and fat italic headlines'),
     'fuente-titulos': 'Shrikhand', 'fuente-texto': 'Sora',
     fondo: '#1E2A1C', tinta: '#EEF6D0', acento: '#D4F27A', acento2: '#9CC07A', suave: '#2B3A28', decoracion: 'botanica' },
   // ---- inspirados en el tablero «diapo-inspo» (22 dic 2026) ----
-  rotativa: { nombre: 'Rotativa', desc: 'Rótulos condensados en mayúsculas, papel crema, marino y oliva, marcas de imprenta',
+  rotativa: { nombre: say('Press'), desc: say("Condensed capitals, cream paper, navy and olive, printer's marks"),
     'fuente-titulos': 'Anton', 'fuente-texto': 'Work Sans',
     fondo: '#EFEADD', tinta: '#191917', acento: '#263766', acento2: '#6E6B24', suave: '#DCD8BC', decoracion: 'imprenta' },
-  candela: { nombre: 'Candela', desc: 'Resplandor cálido difuminado, grano, serif fina y destellos',
+  candela: { nombre: say('Candle'), desc: say('Warm blurred glow, grain, thin serif and sparkles'),
     'fuente-titulos': 'Italiana', 'fuente-texto': 'Josefin Sans',
     fondo: '#F7EFE2', tinta: '#2D211A', acento: '#AE4518', acento2: '#C9802A', suave: '#F0DFC9', decoracion: 'halo' },
-  velada: { nombre: 'Velada', desc: 'Romántico y nocturno: ciruela, vino y verde agua, lunas y estrellas',
+  velada: { nombre: say('Evening'), desc: say('Romantic night: plum, wine and aqua green, moons and stars'),
     'fuente-titulos': 'Marcellus', 'fuente-texto': 'Spectral',
     fondo: '#2A1E27', tinta: '#F1E4DE', acento: '#DC8F95', acento2: '#86AFA9', suave: '#3A2A35', decoracion: 'celeste' },
 };
 const COLOR_KEYS = ['fondo', 'tinta', 'acento', 'acento2', 'suave'];
-const DECORACIONES = { ninguna: 'Ninguna', formas: 'Formas orgánicas', puntos: 'Puntos y anillos', lineas: 'Arcos y líneas',
-  geometrico: 'Geométrica', papel: 'Grano de papel', cuaderno: 'Hoja de libreta', riso: 'Risografía (tramas)',
-  collage: 'Collage (cinta y recortes)', marco: 'Marco clásico', botanica: 'Ramas y flores', destellos: 'Destellos Y2K', aurora: 'Degradado difuminado',
-  prensado: 'Flores prensadas', cenefa: 'Cenefa y cuadros', imprenta: 'Marcas de imprenta', halo: 'Resplandor con grano',
-  celeste: 'Lunas y estrellas' };
+const DECORACIONES = { ninguna: say('None'), formas: say('Organic shapes'), puntos: say('Dots and rings'), lineas: say('Arcs and lines'),
+  geometrico: say('Geometric'), papel: say('Paper grain'), cuaderno: say('Notebook sheet'), riso: say('Risograph (halftones)'),
+  collage: say('Collage (tape and cut-outs)'), marco: say('Classic frame'), botanica: say('Branches and flowers'), destellos: say('Y2K sparkles'), aurora: say('Blurred gradient'),
+  prensado: say('Pressed flowers'), cenefa: say('Border and checks'), imprenta: say("Printer's marks"), halo: say('Grainy glow'),
+  celeste: say('Moons and stars') };
 
 const DEFAULTS = { estilo: 'editorial', ...pickStyle('editorial'), numeros: 'si', semilla: '1', transicion: 'suave', margen: 'amplios' };
 // Margen obligatorio (px en el lienzo de 1280×720): horizontal; el vertical es ~0,72 de él
-const MARGENES = { estrechos: { nombre: 'Estrechos', x: 64 }, normales: { nombre: 'Normales', x: 88 }, amplios: { nombre: 'Amplios', x: 112 }, 'muy-amplios': { nombre: 'Muy amplios', x: 144 } };
+const MARGENES = { estrechos: { nombre: say('Narrow'), x: 64 }, normales: { nombre: say('Normal'), x: 88 }, amplios: { nombre: say('Wide'), x: 112 }, 'muy-amplios': { nombre: say('Very wide'), x: 144 } };
 const margins = (m) => { const x = (MARGENES[m.margen] || MARGENES.amplios).x; return { mx: x, my: Math.round(x * 0.72) }; };
 function pickStyle(id) {
   const e = ESTILOS[id] || ESTILOS.editorial;
@@ -154,8 +154,8 @@ const onColor = (bg, ink) => (contrast(bg, ink) >= 4.5 ? ink : contrast(bg, '#FF
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const PAL_MODOS = {
-  claro: { nombre: 'Claro' }, oscuro: { nombre: 'Oscuro' }, pastel: { nombre: 'Pastel' }, tierra: { nombre: 'Tierra' },
-  vibrante: { nombre: 'Vibrante' }, mono: { nombre: 'Monocromo' }, sorpresa: { nombre: 'Sorpresa' },
+  claro: { nombre: say('Light') }, oscuro: { nombre: say('Dark') }, pastel: { nombre: 'Pastel' }, tierra: { nombre: say('Earth') },
+  vibrante: { nombre: say('Vibrant') }, mono: { nombre: say('Monochrome') }, sorpresa: { nombre: say('Surprise') },
 };
 function paletteOk(p) {
   return contrast(p.tinta, p.fondo) >= 7 && contrast(p.tinta, p.suave) >= 5.5 &&
@@ -262,13 +262,13 @@ function splitFront(text) {
 }
 
 const LAYOUTS = {
-  portada: { nombre: 'Portada', v: 3 }, seccion: { nombre: 'Sección', v: 3 }, lista: { nombre: 'Lista', v: 3 },
-  texto: { nombre: 'Texto', v: 2 }, cita: { nombre: 'Cita', v: 3 }, datos: { nombre: 'Cifras', v: 2 },
-  tarjetas: { nombre: 'Tarjetas', v: 3 }, linea: { nombre: 'Línea de tiempo', v: 2 }, proceso: { nombre: 'Proceso', v: 2 },
-  imagen: { nombre: 'Imagen grande', v: 2 }, 'imagen-texto': { nombre: 'Imagen + texto', v: 3 },
-  galeria: { nombre: 'Galería (varias imágenes)', v: 4 },
-  columnas: { nombre: 'Columnas', v: 2 }, tabla: { nombre: 'Tabla', v: 1 }, ecuacion: { nombre: 'Ecuación', v: 2 },
-  cierre: { nombre: 'Cierre', v: 3 },
+  portada: { nombre: say('Front page'), v: 3 }, seccion: { nombre: say('Section'), v: 3 }, lista: { nombre: say('List'), v: 3 },
+  texto: { nombre: say('Text'), v: 2 }, cita: { nombre: say('Quote'), v: 3 }, datos: { nombre: say('Figures'), v: 2 },
+  tarjetas: { nombre: say('Cards'), v: 3 }, linea: { nombre: say('Timeline'), v: 2 }, proceso: { nombre: say('Process'), v: 2 },
+  imagen: { nombre: say('Big image'), v: 2 }, 'imagen-texto': { nombre: say('Image + text'), v: 3 },
+  galeria: { nombre: say('Gallery (several images)'), v: 4 },
+  columnas: { nombre: say('Columns'), v: 2 }, tabla: { nombre: say('Table'), v: 1 }, ecuacion: { nombre: say('Equation'), v: 2 },
+  cierre: { nombre: say('Closing'), v: 3 },
 };
 const LIST_RE = /^(\s*)([-*+•]|\d+[.)])\s+(.*)$/;
 const IMG_RE = /^\s*!\[([^\]]*)\]\(([^)]+)\)\s*(?:\{([^{}]*)\})?\s*$/;

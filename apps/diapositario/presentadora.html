@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' file: data:; img-src 'self' data: file: https: blob:">
-  <title>Diapositario · presentadora</title>
+  <title>Diapositario · presenter</title>
   <link rel="stylesheet" href="node_modules/katex/dist/katex.min.css">
   <link rel="stylesheet" href="slides.css">
   <style>
@@ -36,22 +36,24 @@
 </head>
 <body>
   <div id="wrap">
-    <div id="left"><div class="lbl" id="title">Ahora</div><div id="cur" class="box"></div></div>
+    <div id="left"><div class="lbl" id="title">Now</div><div id="cur" class="box"></div></div>
     <div id="right">
-      <div><div class="lbl">Siguiente</div><div id="next" class="box"></div></div>
+      <div><div class="lbl">Next</div><div id="next" class="box"></div></div>
       <div id="times"><span id="timer">00:00</span><span id="clock"></span></div>
-      <div class="lbl" style="margin:0">Notas</div>
+      <div class="lbl" style="margin:0">Notes</div>
       <div id="notes"></div>
     </div>
     <div id="bar">
       <button id="b-prev">◀</button><button id="b-next">▶</button>
-      <button id="b-start" class="primary">▶ Empezar a presentar</button>
-      <button id="b-reset">⟲ Cronómetro</button>
+      <button id="b-start" class="primary">▶ Start presenting</button>
+      <button id="b-reset">⟲ Timer</button>
       <span id="pos"></span>
     </div>
   </div>
   <script src="node_modules/katex/dist/katex.min.js"></script>
   <script src="node_modules/katex/dist/contrib/mhchem.min.js"></script>
+  <script src="es.js"></script>
+  <script src="i18n.js"></script>
   <script src="motor.js"></script>
   <script src="presentadora.js"></script>
 </body>

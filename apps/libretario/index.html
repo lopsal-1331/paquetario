@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy"
@@ -14,19 +14,20 @@
     <div class="brand"><span class="logo">❒</span> Libretario</div>
     <div class="crumb" id="crumb"></div>
     <div class="group">
-      <button id="theme-btn" class="ghost" title="Modo claro / oscuro (Ctrl+Shift+L)">☾</button>
-      <button id="btn-pdf" class="hidden" title="Exportar la libreta a PDF, una hoja por página (Ctrl+E)">PDF</button>
+      <button data-lang-button class="ghost"></button>
+      <button id="theme-btn" class="ghost" title="Light / dark mode (Ctrl+Shift+L)">☾</button>
+      <button id="btn-pdf" class="hidden" title="Export the notebook to PDF, one sheet per page (Ctrl+E)">PDF</button>
     </div>
   </header>
 
   <!-- ============ Estantería ============ -->
   <section id="estanteria">
     <div class="shelf-bar">
-      <button id="btn-nueva" class="primary">＋ Nueva libreta</button>
-      <button id="btn-estante" title="Una estantería es una carpeta para agrupar libretas">＋ Estantería</button>
-      <input id="buscar" type="search" placeholder="Buscar en todas las libretas…" spellcheck="false">
+      <button id="btn-nueva" class="primary">＋ New notebook</button>
+      <button id="btn-estante" title="A shelf is a folder to group notebooks">＋ Shelf</button>
+      <input id="buscar" type="search" placeholder="Search all the notebooks…" spellcheck="false">
       <span class="spacer"></span>
-      <button id="btn-root" class="ghost mini" title="Cambiar la carpeta de la biblioteca"></button>
+      <button id="btn-root" class="ghost mini" title="Change the library folder"></button>
     </div>
     <div id="resultados" class="hidden"></div>
     <div id="estantes"></div>
@@ -35,240 +36,240 @@
   <!-- ============ Libreta abierta ============ -->
   <section id="cuaderno" class="hidden">
     <div class="nb-bar">
-      <button id="btn-volver" class="ghost" title="Volver a la estantería (Esc)">‹ Estantería</button>
+      <button id="btn-volver" class="ghost" title="Back to the shelf (Esc)">‹ Shelf</button>
       <span class="sep"></span>
       <span class="label" id="pag-info">–</span>
-      <button id="btn-esquema" title="Esquema de la página: cómo se colocan el texto y las fotos">▦ <span id="esq-nombre">Auto</span> ▾</button>
-      <button id="btn-pag-nueva" title="Página nueva después de esta (N)">＋ Página</button>
-      <button id="btn-insertar" title="Insertar fórmula, tabla, código, casillas…">＋ Insertar ▾</button>
-      <button id="btn-simbolos" class="ghost" title="Símbolos: ★ ■ ▲ → ✓ ± … (clic: se escribe donde estás; clic derecho: copiar)">★ Símbolos</button>
-      <button id="btn-marca" title="Poner un marcador de color en esta página (luego arrástralo por el borde)">⚑ Marcador</button>
-      <button id="btn-foto" title="Pegar fotos en esta página (también puedes arrastrarlas o pegarlas con Ctrl+V)">▣ Foto</button>
-      <button id="btn-sobra" class="aviso hidden" title="El texto no cabe: pasa lo que sobra a una página nueva">↪ Pasar lo que sobra</button>
+      <button id="btn-esquema" title="Page layout: how text and photos are placed">▦ <span id="esq-nombre">Auto</span> ▾</button>
+      <button id="btn-pag-nueva" title="New page after this one (N)">＋ Page</button>
+      <button id="btn-insertar" title="Insert formula, table, code, checkboxes…">＋ Insert ▾</button>
+      <button id="btn-simbolos" class="ghost" title="Symbols: ★ ■ ▲ → ✓ ± … (click: written where you are; right click: copy)">★ Symbols</button>
+      <button id="btn-marca" title="Put a coloured bookmark on this page (then drag it along the edge)">⚑ Bookmark</button>
+      <button id="btn-foto" title="Add photos to this page (you can also drag them or paste them with Ctrl+V)">▣ Photo</button>
+      <button id="btn-sobra" class="aviso hidden" title="The text does not fit: move the rest to a new page">↪ Move the rest</button>
       <span class="spacer"></span>
-      <button id="btn-indice" class="ghost" title="Índice de la libreta (los títulos # de cada página)">☰ Índice</button>
-      <button id="btn-ajustes" class="ghost" title="Tamaño, encuadernación, dibujo de la tapa…">⚙ Libreta</button>
-      <button id="btn-vivo" class="ghost" title="Cómo se escribe: en un panel con la página maquetándose en directo, o directamente sobre la hoja (texto sin maquetar)">👁 En vivo</button>
-      <button id="btn-vista" class="ghost" title="Ver dos páginas o una (V)">◫ Doble</button>
-      <button id="btn-estilo" class="ghost" title="Mostrar / ocultar la barra de paletas, colores y letra (Ctrl+.)">🎨 ▴</button>
-      <button id="btn-mas" class="ghost" title="Más acciones de la página">⋯</button>
-      <button id="btn-ayuda" class="ghost">? Cómo se escribe</button>
+      <button id="btn-indice" class="ghost" title="Contents of the notebook (the # titles of each page)">☰ Contents</button>
+      <button id="btn-ajustes" class="ghost" title="Size, binding, cover pattern…">⚙ Notebook</button>
+      <button id="btn-vivo" class="ghost" title="How to write: in a panel, with the page laid out live, or directly on the sheet (plain text)">👁 Live</button>
+      <button id="btn-vista" class="ghost" title="Show two pages or one (V)">◫ Double</button>
+      <button id="btn-estilo" class="ghost" title="Show / hide the bar of palettes, colours and font (Ctrl+.)">🎨 ▴</button>
+      <button id="btn-mas" class="ghost" title="More page actions">⋯</button>
+      <button id="btn-ayuda" class="ghost">? How to write</button>
     </div>
     <div class="nb-estilo" id="nb-estilo">
       <div class="setting">
-        <button id="btn-paletas" title="Paletas de colores para toda la libreta (también las de tu tablero de Pinterest)">🎨 Paletas ▾ <b id="pin-badge" class="badge hidden"></b></button>
-        <button id="btn-azar" class="ghost" title="Una paleta al azar, con buen contraste (Ctrl+Shift+G)">🎲</button>
+        <button id="btn-paletas" title="Colour palettes for the whole notebook (also those of your Pinterest board)">🎨 Palettes ▾ <b id="pin-badge" class="badge hidden"></b></button>
+        <button id="btn-azar" class="ghost" title="A random palette, with good contrast (Ctrl+Shift+G)">🎲</button>
       </div>
       <div class="setting colores">
-        <span class="label">Colores</span>
-        <label class="sw" title="Color del papel"><input type="color" data-k="color-papel"><small>Papel</small></label>
-        <label class="sw" title="Color de los puntos (o de las líneas)"><input type="color" data-k="color-puntos"><small>Puntos</small></label>
-        <label class="sw" title="Color de la tinta (el texto)"><input type="color" data-k="tinta"><small>Tinta</small></label>
-        <label class="sw" title="Color de los títulos"><input type="color" data-k="titulos"><small>Títulos</small></label>
-        <label class="sw" title="Color del subrayador, los resaltados y los pósits"><input type="color" data-k="acento"><small>Subrayador</small></label>
-        <label class="sw" title="Color de la tapa"><input type="color" data-k="tapa"><small>Tapa</small></label>
+        <span class="label">Colours</span>
+        <label class="sw" title="Colour of the paper"><input type="color" data-k="color-papel"><small>Paper</small></label>
+        <label class="sw" title="Colour of the dots (or lines)"><input type="color" data-k="color-puntos"><small>Dots</small></label>
+        <label class="sw" title="Colour of the ink (the text)"><input type="color" data-k="tinta"><small>Ink</small></label>
+        <label class="sw" title="Colour of titles"><input type="color" data-k="titulos"><small>Titles</small></label>
+        <label class="sw" title="Colour of the highlighter, highlights and sticky notes"><input type="color" data-k="acento"><small>Highlighter</small></label>
+        <label class="sw" title="Colour of the cover"><input type="color" data-k="tapa"><small>Cover</small></label>
       </div>
       <div class="setting">
-        <span class="label">Letra</span>
-        <button id="e-letra" class="font-btn" title="Tipo de letra de la libreta (buscador)"></button>
-        <label class="rng" title="Tamaño de la letra"><small>Tamaño</small><input type="range" id="e-escala" min="0.6" max="1.6" step="0.02"><b id="e-escala-v"></b></label>
-        <label class="rng" title="Tamaño de la letra de las tablas (además, las que no caben se reducen solas; se quita en ⚙ Libreta)"><small>Tablas</small><input type="range" id="e-tablas" min="0.5" max="1.5" step="0.05"><b id="e-tablas-v"></b></label>
-        <button id="btn-codigo" class="ghost" title="Código en línea y bloques de código: fuente, tamaño y estilo de colores">{ } Código ▾</button>
-        <label class="rng" title="Tamaño de las fórmulas ($…$ y $$…$$), aparte del texto"><small>Fórmulas</small><input type="range" id="e-formulas" min="0.5" max="2" step="0.05"><b id="e-formulas-v"></b></label>
+        <span class="label">Font</span>
+        <button id="e-letra" class="font-btn" title="Font of the notebook (finder)"></button>
+        <label class="rng" title="Font size"><small>Size</small><input type="range" id="e-escala" min="0.6" max="1.6" step="0.02"><b id="e-escala-v"></b></label>
+        <label class="rng" title="Font size of tables (those that do not fit also shrink by themselves; turn it off in ⚙ Notebook)"><small>Tables</small><input type="range" id="e-tablas" min="0.5" max="1.5" step="0.05"><b id="e-tablas-v"></b></label>
+        <button id="btn-codigo" class="ghost" title="Inline code and code blocks: font, size and colour style">{ } Code ▾</button>
+        <label class="rng" title="Size of formulas ($…$ and $$…$$), apart from the text"><small>Formulas</small><input type="range" id="e-formulas" min="0.5" max="2" step="0.05"><b id="e-formulas-v"></b></label>
       </div>
       <div class="setting">
-        <span class="label">Hoja</span>
-        <select id="e-papel" title="Puntitos, cuadrícula, rayas o liso"></select>
-        <label class="rng" title="Separación entre los puntos (y entre renglones)"><small>Separación</small><input type="range" id="e-cuad" min="12" max="32" step="1"><b id="e-cuad-v"></b></label>
-        <label class="rng" title="Tamaño de los puntos (o grosor de las líneas)"><small>Puntos</small><input type="range" id="e-pt" min="0.3" max="3" step="0.1"><b id="e-pt-v"></b></label>
+        <span class="label">Sheet</span>
+        <select id="e-papel" title="Dots, grid, lines or plain"></select>
+        <label class="rng" title="Distance between dots (and between lines)"><small>Spacing</small><input type="range" id="e-cuad" min="12" max="32" step="1"><b id="e-cuad-v"></b></label>
+        <label class="rng" title="Size of the dots (or thickness of the lines)"><small>Dots</small><input type="range" id="e-pt" min="0.3" max="3" step="0.1"><b id="e-pt-v"></b></label>
       </div>
     </div>
     <div class="nb-cuerpo">
       <div id="mesa-w">
         <div id="mesa"><div id="libro"></div></div>
-        <button class="pasar" id="prev" title="Página anterior (←)">‹</button>
-        <button class="pasar" id="next" title="Página siguiente (→)">›</button>
+        <button class="pasar" id="prev" title="Previous page (←)">‹</button>
+        <button class="pasar" id="next" title="Next page (→)">›</button>
       </div>
-      <aside id="panel" class="hidden"><div id="panel-tirador" title="Arrastra para cambiar el ancho del editor (doble clic: ancho normal)"></div>
+      <aside id="panel" class="hidden"><div id="panel-tirador" title="Drag to change the width of the editor (double click: normal width)"></div>
         <div class="panel-head">
-          <b id="panel-tit">Página</b><span class="mini">· se maqueta mientras escribes</span>
+          <b id="panel-tit">Page</b><span class="mini">· laid out while you type</span>
           <span class="spacer"></span>
-          <button id="panel-cerrar" class="primary" title="Terminar de escribir (Esc)">✓ Listo</button>
+          <button id="panel-cerrar" class="primary" title="Finish writing (Esc)">✓ Done</button>
         </div>
-        <textarea id="panel-ta" spellcheck="true" lang="es" placeholder="Escribe aquí… (# título, - lista, [ ] casilla, ==rotulador==, $fórmula$)"></textarea>
-        <div class="panel-pie mini">Pulsa un trozo de la página para llevar el cursor allí · Ctrl+B/I/H · Ctrl+M fórmula $…$ · Tab sangría · mayúscula sola tras un punto (Ctrl+Z la quita) · Alt+→ página siguiente · Esc terminar</div>
+        <textarea id="panel-ta" spellcheck="true" lang="es" placeholder="Write here… (# title, - list, [ ] checkbox, ==highlighter==, $formula$)"></textarea>
+        <div class="panel-pie mini">Click any part of the page to take the cursor there · Ctrl+B/I/H · Ctrl+M formula $…$ · Tab indent · automatic capital after a full stop (Ctrl+Z undoes it) · Alt+→ next page · Esc finish</div>
       </aside>
     </div>
     <div class="nb-foot">
-      <input type="range" id="salto" min="0" max="0" step="1" title="Ir a una página">
+      <input type="range" id="salto" min="0" max="0" step="1" title="Go to a page">
       <span class="zoom-ctrl">
-        <button id="zoom-menos" class="ghost" title="Alejar (Ctrl −)">−</button>
-        <button id="zoom-v" class="ghost" title="Ajustar a la ventana (Ctrl 0)">Ajustada</button>
-        <button id="zoom-mas" class="ghost" title="Acercar (Ctrl +, o Ctrl + rueda del ratón)">+</button>
+        <button id="zoom-menos" class="ghost" title="Zoom out (Ctrl −)">−</button>
+        <button id="zoom-v" class="ghost" title="Fit to the window (Ctrl 0)">Fit</button>
+        <button id="zoom-mas" class="ghost" title="Zoom in (Ctrl +, or Ctrl + mouse wheel)">+</button>
       </span>
-      <span class="mini" id="foot-hint">Pulsa una página para escribir (ves el resultado al momento) · Esc para terminar · ← → para pasar</span>
+      <span class="mini" id="foot-hint">Click a page to write (you see the result at once) · Esc to finish · ← → to turn pages</span>
     </div>
   </section>
 
-  <footer id="status"><span id="status-msg">Listo</span><span id="status-n"></span></footer>
+  <footer id="status"><span id="status-msg">Ready</span><span id="status-n"></span></footer>
 
   <!-- ============ Ventanas ============ -->
   <div id="scrim" class="hidden"></div>
 
   <div id="dlg-nueva" class="dlg hidden">
-    <h3>Nueva libreta</h3>
+    <h3>New notebook</h3>
     <div class="dlg-grid">
-      <div class="dlg-prev"><div id="nueva-tapa" class="tapa"><span class="goma"></span><div class="etiqueta"><b>Libreta</b><small>0 páginas</small></div></div></div>
+      <div class="dlg-prev"><div id="nueva-tapa" class="tapa"><span class="goma"></span><div class="etiqueta"><b>Notebook</b><small>0 pages</small></div></div></div>
       <div class="dlg-fields">
-        <label>Nombre <input id="n-nombre" type="text" placeholder="Apuntes de…" spellcheck="false"></label>
-        <label>Estantería <select id="n-estante"></select></label>
-        <div class="f-row"><span>Tapa</span><span class="swatches" id="n-tapas"></span></div>
-        <div class="f-row"><span>Dibujo</span><span class="chips" id="n-dibujo"></span></div>
-        <div class="f-row"><span>Tamaño</span><span class="chips" id="n-tamano"></span></div>
-        <div class="f-row"><span>Papel</span><span class="chips" id="n-papel"></span></div>
-        <div class="f-row"><span>Paleta</span><span class="paletas-mini" id="n-paleta"></span></div>
-        <div class="f-row"><span>Letra</span><button id="n-letra" class="font-btn"></button></div>
-        <div class="f-row"><span>Portada</span><button id="n-foto">🖼 Foto de mi ordenador…</button><button id="n-foto-quitar" class="ghost hidden">Quitar</button></div>
+        <label>Name <input id="n-nombre" type="text" placeholder="Notes on…" spellcheck="false"></label>
+        <label>Shelf <select id="n-estante"></select></label>
+        <div class="f-row"><span>Cover</span><span class="swatches" id="n-tapas"></span></div>
+        <div class="f-row"><span>Pattern</span><span class="chips" id="n-dibujo"></span></div>
+        <div class="f-row"><span>Size</span><span class="chips" id="n-tamano"></span></div>
+        <div class="f-row"><span>Paper</span><span class="chips" id="n-papel"></span></div>
+        <div class="f-row"><span>Palette</span><span class="paletas-mini" id="n-paleta"></span></div>
+        <div class="f-row"><span>Font</span><button id="n-letra" class="font-btn"></button></div>
+        <div class="f-row"><span>Front page</span><button id="n-foto">🖼 Photo from my computer…</button><button id="n-foto-quitar" class="ghost hidden">Remove</button></div>
       </div>
     </div>
-    <div class="dlg-btns"><button class="ghost" data-close>Cancelar</button><button class="primary" id="n-crear">Crear libreta</button></div>
+    <div class="dlg-btns"><button class="ghost" data-close>Cancel</button><button class="primary" id="n-crear">Create notebook</button></div>
   </div>
 
   <div id="pop-esquemas" class="pop hidden"></div>
   <div id="pop-indice" class="pop hidden"></div>
   <div id="pop-marca" class="pop hidden"></div>
   <div id="pop-mas" class="pop menu hidden">
-    <button data-acc="antes">＋ Página antes de esta</button>
-    <button data-acc="duplicar">⧉ Duplicar página</button>
-    <button data-acc="izq">← Mover página atrás</button>
-    <button data-acc="der">→ Mover página adelante</button>
-    <button data-acc="unir">⤒ Unir con la siguiente</button>
+    <button data-acc="antes">＋ Page before this one</button>
+    <button data-acc="duplicar">⧉ Duplicate page</button>
+    <button data-acc="izq">← Move page back</button>
+    <button data-acc="der">→ Move page forward</button>
+    <button data-acc="unir">⤒ Join with the next one</button>
     <hr>
-    <button data-acc="borrar" class="peligro">🗑 Borrar esta página</button>
+    <button data-acc="borrar" class="peligro">🗑 Delete this page</button>
   </div>
   <div id="pop-ajustes" class="pop hidden">
-    <div class="aj-sec"><span class="label">Tamaño de la libreta</span><span class="chips" id="a-tamano"></span></div>
-    <div class="aj-sec"><span class="label">Encuadernación</span><span class="chips" id="a-enc"></span></div>
-    <div class="aj-sec"><span class="label">Foto de portada</span><span class="aj-row"><button id="a-foto">🖼 Elegir foto de mi ordenador…</button><button id="a-foto-quitar" class="ghost">Quitar</button></span>
-      <label class="check"><input type="checkbox" id="a-etiqueta"> Etiqueta con el nombre sobre la tapa</label></div>
-    <div class="aj-sec"><span class="label">Dibujo de la tapa (sin foto)</span><span class="chips" id="a-dibujo"></span></div>
-    <div class="aj-sec"><span class="label">Otra fuente del sistema</span><input id="a-letra-otra" list="fuentes" placeholder="escribe el nombre…" spellcheck="false"><datalist id="fuentes"></datalist></div>
+    <div class="aj-sec"><span class="label">Size of the notebook</span><span class="chips" id="a-tamano"></span></div>
+    <div class="aj-sec"><span class="label">Binding</span><span class="chips" id="a-enc"></span></div>
+    <div class="aj-sec"><span class="label">Cover photo</span><span class="aj-row"><button id="a-foto">🖼 Choose a photo from my computer…</button><button id="a-foto-quitar" class="ghost">Remove</button></span>
+      <label class="check"><input type="checkbox" id="a-etiqueta"> Label with the name on the cover</label></div>
+    <div class="aj-sec"><span class="label">Cover pattern (without photo)</span><span class="chips" id="a-dibujo"></span></div>
+    <div class="aj-sec"><span class="label">Another system font</span><input id="a-letra-otra" list="fuentes" placeholder="type its name…" spellcheck="false"><datalist id="fuentes"></datalist></div>
     <div class="aj-sec checks">
-      <label class="check"><input type="checkbox" id="a-cinta"> Cinta adhesiva en las fotos</label>
-      <label class="check"><input type="checkbox" id="a-numeros"> Números de página</label>
-      <label class="check"><input type="checkbox" id="a-justificar"> Texto justificado</label>
-      <label class="check" title="Como en Word: al empezar una línea o tras un punto. Ctrl+Z justo después la deshace. Vale para todas las libretas."><input type="checkbox" id="a-mayus"> Mayúscula automática al empezar frase</label>
-      <label class="check"><input type="checkbox" id="a-ajtablas"> Reducir sola la letra de las tablas que no caben</label>
+      <label class="check"><input type="checkbox" id="a-cinta"> Sticky tape on photos</label>
+      <label class="check"><input type="checkbox" id="a-numeros"> Page numbers</label>
+      <label class="check"><input type="checkbox" id="a-justificar"> Justified text</label>
+      <label class="check" title="As in Word: at the start of a line or after a full stop. Ctrl+Z right after undoes it. It applies to all the notebooks."><input type="checkbox" id="a-mayus"> Automatic capital at the start of a sentence</label>
+      <label class="check"><input type="checkbox" id="a-ajtablas"> Shrink the font of tables that do not fit</label>
     </div>
-    <div class="aj-sec acciones"><button id="a-renombrar">Renombrar…</button><button id="a-carpeta" class="ghost">Abrir carpeta</button></div>
+    <div class="aj-sec acciones"><button id="a-renombrar">Rename…</button><button id="a-carpeta" class="ghost">Open folder</button></div>
   </div>
 
   <div id="pop-paletas" class="pop hidden"></div>
   <div id="pop-simbolos" class="pop hidden"></div>
   <div id="pop-foto" class="pop hidden">
-    <div class="titulo"><b>Tamaño de la foto</b><span class="mini" id="foto-v"></span></div>
+    <div class="titulo"><b>Size of the photo</b><span class="mini" id="foto-v"></span></div>
     <input type="range" id="foto-tam" min="10" max="100" step="5">
-    <div class="aj-row"><button id="foto-auto" class="ghost">Automático</button><span class="mini">o escribe <code>![pie|50%](…)</code></span></div>
+    <div class="aj-row"><button id="foto-auto" class="ghost">Automatic</button><span class="mini">or write <code>![caption|50%](…)</code></span></div>
   </div>
   <div id="pop-codigo" class="pop hidden">
-    <div class="aj-sec"><span class="label">Código en línea <code class="mini">`así`</code></span>
+    <div class="aj-sec"><span class="label">Inline code <code class="mini">`like this`</code></span>
       <span class="aj-row"><button id="c-linea-f" class="font-btn"></button>
-      <label class="rng mini">Tamaño <input type="range" id="c-linea-x" min="0.6" max="1.8" step="0.05"><b id="c-linea-v"></b></label></span></div>
-    <div class="aj-sec"><span class="label">Bloques de código <code class="mini">```python</code></span>
+      <label class="rng mini">Size <input type="range" id="c-linea-x" min="0.6" max="1.8" step="0.05"><b id="c-linea-v"></b></label></span></div>
+    <div class="aj-sec"><span class="label">Code blocks <code class="mini">```python</code></span>
       <span class="aj-row"><button id="c-bloque-f" class="font-btn"></button>
-      <label class="rng mini">Tamaño <input type="range" id="c-bloque-x" min="0.6" max="1.8" step="0.05"><b id="c-bloque-v"></b></label></span></div>
-    <div class="aj-sec"><span class="label">Estilo de los bloques (colores a juego con la libreta)</span><span class="chips" id="c-estilo"></span></div>
-    <label class="check"><input type="checkbox" id="c-colorear"> Colorear la sintaxis (palabras clave, textos, números, comentarios…)</label>
-    <p class="mini">Escribe el lenguaje tras las comillas: <code>```python</code>, <code>```js</code>, <code>```c</code>, <code>```sql</code>…</p>
+      <label class="rng mini">Size <input type="range" id="c-bloque-x" min="0.6" max="1.8" step="0.05"><b id="c-bloque-v"></b></label></span></div>
+    <div class="aj-sec"><span class="label">Block style (colours that match the notebook)</span><span class="chips" id="c-estilo"></span></div>
+    <label class="check"><input type="checkbox" id="c-colorear"> Colour the syntax (keywords, strings, numbers, comments…)</label>
+    <p class="mini">Write the language after the backticks: <code>```python</code>, <code>```js</code>, <code>```c</code>, <code>```sql</code>…</p>
   </div>
   <div id="pop-letras" class="pop hidden">
-    <input id="letras-buscar" type="search" placeholder="Buscar fuente…" spellcheck="false">
-    <div class="letras-tabs"><button data-t="mano" class="on">A mano</button><button data-t="mono">Monoespaciadas</button><button data-t="todas">Todas</button></div>
+    <input id="letras-buscar" type="search" placeholder="Find a font…" spellcheck="false">
+    <div class="letras-tabs"><button data-t="mano" class="on">Handwritten</button><button data-t="mono">Monospaced</button><button data-t="todas">All</button></div>
     <div id="letras-lista"></div>
   </div>
   <div id="pop-tabla" class="pop hidden">
-    <div class="tabla-tit"><b>Tabla</b> <span id="tabla-dim" class="mini">3 × 3</span></div>
+    <div class="tabla-tit"><b>Table</b> <span id="tabla-dim" class="mini">3 × 3</span></div>
     <div id="tabla-rejilla"></div>
     <div class="tabla-campos">
-      <label>Filas <input type="number" id="tabla-filas" min="1" max="40" value="3"></label>
-      <label>Columnas <input type="number" id="tabla-cols" min="1" max="12" value="3"></label>
+      <label>Rows <input type="number" id="tabla-filas" min="1" max="40" value="3"></label>
+      <label>Columns <input type="number" id="tabla-cols" min="1" max="12" value="3"></label>
     </div>
-    <label class="check mini"><input type="checkbox" id="tabla-cab" checked> Primera fila como cabecera</label>
-    <button id="tabla-ok" class="primary">Insertar tabla</button>
+    <label class="check mini"><input type="checkbox" id="tabla-cab" checked> First row as header</label>
+    <button id="tabla-ok" class="primary">Insert table</button>
   </div>
   <div id="pop-insertar" class="pop menu hidden">
-    <button data-ins="mapa">✺ Mapa mental</button>
-    <button data-ins="arbol">⋔ Árbol</button>
-    <button data-ins="flujov">⇣ Flujo vertical</button>
-    <button data-ins="flujoh">⇢ Flujo horizontal</button>
-    <button data-ins="flujoc">↻ Flujo circular</button>
+    <button data-ins="mapa">✺ Mind map</button>
+    <button data-ins="arbol">⋔ Tree</button>
+    <button data-ins="flujov">⇣ Vertical flow</button>
+    <button data-ins="flujoh">⇢ Horizontal flow</button>
+    <button data-ins="flujoc">↻ Circular flow</button>
     <hr>
-    <button data-ins="ejercicio">✎ Ejercicio</button>
-    <button data-ins="ejemplo">◆ Ejemplo</button>
-    <button data-ins="solucion">✓ Solución</button>
-    <button data-ins="definicion">❖ Definición</button>
-    <button data-ins="teorema">★ Teorema</button>
-    <button data-ins="concepto">✦ Concepto</button>
-    <button data-ins="resumen">≡ Resumen</button>
-    <button data-ins="conclusion">∴ Conclusión</button>
-    <button data-ins="q">? Pregunta y respuesta</button>
-    <button data-ins="hip">Ⓗ Hipótesis</button>
-    <button data-ins="sup">Ⓢ Supuesto</button>
-    <button data-ins="quote">❝ Cita</button>
+    <button data-ins="ejercicio">✎ Exercise</button>
+    <button data-ins="ejemplo">◆ Example</button>
+    <button data-ins="solucion">✓ Solution</button>
+    <button data-ins="definicion">❖ Definition</button>
+    <button data-ins="teorema">★ Theorem</button>
+    <button data-ins="concepto">✦ Concept</button>
+    <button data-ins="resumen">≡ Summary</button>
+    <button data-ins="conclusion">∴ Conclusion</button>
+    <button data-ins="q">? Question and answer</button>
+    <button data-ins="hip">Ⓗ Hypothesis</button>
+    <button data-ins="sup">Ⓢ Assumption</button>
+    <button data-ins="quote">❝ Quote</button>
     <button data-ins="pros">✔ Pros</button>
-    <button data-ins="contras">✘ Contras</button>
-    <button data-ins="limitaciones">⚠ Limitaciones</button>
+    <button data-ins="contras">✘ Cons</button>
+    <button data-ins="limitaciones">⚠ Limitations</button>
     <hr>
-    <button data-ins="formula">∑ Fórmula (en su línea)</button>
-    <button data-ins="formula-linea">𝑥 Fórmula dentro del texto</button>
-    <button data-ins="tabla">▦ Tabla…</button>
-    <button data-ins="codigo">{ } Código</button>
+    <button data-ins="formula">∑ Formula (on its own line)</button>
+    <button data-ins="formula-linea">𝑥 Formula inside the text</button>
+    <button data-ins="tabla">▦ Table…</button>
+    <button data-ins="codigo">{ } Code</button>
     <hr>
-    <button data-ins="casillas">☑ Casillas</button>
-    <button data-ins="lista">• Lista</button>
-    <button data-ins="numerada">1. Lista numerada</button>
-    <button data-ins="posit">▢ Pósit</button>
-    <button data-ins="recuadro">⬚ Recuadro importante</button>
-    <button data-ins="separador">― Separador</button>
+    <button data-ins="casillas">☑ Checkboxes</button>
+    <button data-ins="lista">• List</button>
+    <button data-ins="numerada">1. Numbered list</button>
+    <button data-ins="posit">▢ Sticky note</button>
+    <button data-ins="recuadro">⬚ Important box</button>
+    <button data-ins="separador">― Separator</button>
   </div>
 
   <div id="pop-ayuda" class="pop hidden">
-    <h4>Cómo se escribe en la libreta</h4>
+    <h4>How to write in the notebook</h4>
     <table>
-      <tr><td><code># Título</code></td><td>título grande, subrayado con el rotulador</td></tr>
-      <tr><td><code>## Apartado</code> · <code>### Sub</code></td><td>apartados</td></tr>
-      <tr><td><code>- idea</code> · <code>1. paso</code></td><td>listas (sangra con Tab)</td></tr>
-      <tr><td><code>[ ] tarea</code> · <code>[x] hecha</code></td><td>casillas: se marcan pulsándolas</td></tr>
-      <tr><td><code>==resaltado==</code></td><td>rotulador fosforito (Ctrl+H)</td></tr>
-      <tr><td><code>**negrita**</code> · <code>*cursiva*</code> · <code>~~tachado~~</code></td><td>Ctrl+B · Ctrl+I</td></tr>
-      <tr><td><code>&gt; nota</code></td><td>pósit pegado en la página</td></tr>
-      <tr><td><code>!! importante</code></td><td>recuadro a trazos</td></tr>
-      <tr><td><code>-&gt; consecuencia</code></td><td>flecha</td></tr>
-      <tr><td><code>---</code></td><td>separador</td></tr>
-      <tr><td><code>$E = mc^2$</code></td><td>fórmula dentro del texto (LaTeX, Ctrl+M)</td></tr>
-      <tr><td><code>$$ \int_0^1 x\,dx $$</code></td><td>fórmula en su propia línea (puede ocupar varias)</td></tr>
-      <tr><td><code>| a | b |</code><br><code>|---|---|</code></td><td>tabla (la 1.ª fila es la cabecera)</td></tr>
-      <tr><td><code>%% marcador canto 30 rosa T2 %%</code></td><td>marcador que sobresale de la página (lo pone «⚑ Marcador»; se arrastra por el borde y un clic lo cambia). Borde: <code>canto</code>, <code>arriba</code> o <code>abajo</code>; posición de 0 a 100; color: amarillo, naranja, rosa, lila, azul, verde, rojo, gris o <code>#hex</code> (el editor ofrece arriba una fila de colores a juego con la paleta de la libreta, y los marcadores nuevos salen de ella); y un texto o símbolo opcional</td></tr>
-      <tr><td><code>:::mapa Tema</code><br><code>- idea</code><br><code>&nbsp;&nbsp;- detalle</code><br><code>:::</code></td><td>mini mapa mental (<code>:::arbol</code> = árbol vertical; <code>:::flujo</code> / <code>:::flujoh</code> = diagrama de flujo con cajas iguales, de arriba abajo o de izquierda a derecha; <code>:::flujoc</code> = flujo circular, pasos en un anillo y el último vuelve al primero: cada línea es un paso y lo sangrado bajo un paso son ramas); también puedes pegar un árbol dibujado con <code>├─ │ └─</code></td></tr>
-      <tr><td><code>--</code></td><td>guion largo —; entre dos, <code>-- inciso --</code> → —<i>inciso</i>— (en cursiva)</td></tr>
-      <tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd> dos veces</td><td>bloque de fórmula <code>$$|$$</code> con el cursor dentro</td></tr>
-      <tr><td><code>a/</code> en una fórmula</td><td>fracción <code>\frac{a}{|}</code>; tras un paréntesis, <code>(a+b)/</code> → <code>\frac{a+b}{|}</code></td></tr>
-      <tr><td><code>sin</code>, <code>alpha</code>… en una fórmula</td><td>se les pone la barra sola: <code>\sin</code>, <code>\alpha</code>, <code>\pi</code>, <code>\infty</code>… Y <code>text</code>, <code>textbf</code>, <code>frac</code>, <code>sqrt</code>, <code>mathbf</code>… además abren sus llaves: <code>\text{|}</code> (no dentro de <code>\text{}</code>). <kbd>Tab</kbd> sale del paréntesis, corchete o llave en que estés</td></tr>
-      <tr><td><code>![pie|50%](foto)</code></td><td>foto a la mitad del ancho (o pulsa la foto y usa el control de tamaño). Las fotos quedan en su sitio, entre el texto de arriba y el de abajo</td></tr>
-      <tr><td>★ Símbolos</td><td>estrellas, cuadrados, triángulos, flechas, marcas, letras griegas… en negro (no emojis). Clic: se escribe donde estás (o se copia si no estás escribiendo); clic derecho: copiar</td></tr>
-      <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>página nueva detrás de la actual (y te pone a escribir en ella)</td></tr>
-      <tr><td><kbd>Ctrl</kbd>+<kbd>.</kbd></td><td>ocultar / mostrar la barra de paletas, colores y letra (o el botón 🎨)</td></tr>
-      <tr><td>Autocompletado</td><td><code>( [ { $</code> se cierran solos. En fórmulas, <code>^</code> → <code>^{}</code>, <code>_</code> → <code>_{}</code>, <code>\frac</code> → <code>\frac{}{}</code>, <code>\sqrt</code> → <code>\sqrt{}</code>…; <kbd>Tab</kbd> salta al siguiente hueco o sale de la fórmula</td></tr>
-      <tr><td>Arrastrar la hoja</td><td>con zoom, mueve la vista (también con el botón central o con <kbd>Espacio</kbd> pulsado). El borde izquierdo del editor se arrastra para cambiar su ancho</td></tr>
-      <tr><td><kbd>Tab</kbd> en una tabla</td><td>pasa a la casilla siguiente (fila a fila; en la última crea una fila nueva). <kbd>Mayús</kbd>+<kbd>Tab</kbd> vuelve atrás. <kbd>Ctrl</kbd>+rueda sobre el editor cambia el tamaño de su letra</td></tr>
-      <tr><td><code>| A | &lt; |</code> · <code>| ^ | x |</code></td><td>celdas combinadas: <code>&lt;</code> se une con la celda de la izquierda, <code>^</code> con la de arriba</td></tr>
-      <tr><td><code>```python</code> … <code>```</code></td><td>bloque de código (con el lenguaje, se colorea); <code>`así`</code> en línea</td></tr>
-      <tr><td><code>:::ejercicio Título</code><br>…<br><code>:::</code></td><td>bloque de ejercicio numerado (también <code>ejemplo</code>, <code>solución</code>, <code>definición</code>, <code>teorema</code>, <code>concepto</code>, <code>resumen</code>, <code>conclusion</code>, <code>q</code> (pregunta en el título, respuesta dentro), <code>hip</code> (hipótesis), <code>sup</code> (supuesto), <code>quote</code> (cita; el título es el autor), <code>pros</code>, <code>contras</code>, <code>limitaciones</code>); el título es opcional</td></tr>
-      <tr><td><code>![pie](foto.jpg)</code></td><td>foto (arrástrala o pégala; el texto entre corchetes es el pie)</td></tr>
-      <tr><td><code>{collage}</code> en la 1.ª línea</td><td>fija el esquema de la página (o usa el botón ▦)</td></tr>
-      <tr><td><code>? pregunta</code> · <code>Resumen: …</code></td><td>para el esquema Cornell</td></tr>
+      <tr><td><code># Title</code></td><td>big title, underlined with the highlighter</td></tr>
+      <tr><td><code>## Section</code> · <code>### Sub</code></td><td>sections</td></tr>
+      <tr><td><code>- idea</code> · <code>1. step</code></td><td>lists (indent with Tab)</td></tr>
+      <tr><td><code>[ ] task</code> · <code>[x] done</code></td><td>checkboxes: click to tick them</td></tr>
+      <tr><td><code>==highlighted==</code></td><td>highlighter pen (Ctrl+H)</td></tr>
+      <tr><td><code>**bold**</code> · <code>*italics*</code> · <code>~~struck out~~</code></td><td>Ctrl+B · Ctrl+I</td></tr>
+      <tr><td><code>&gt; nota</code></td><td>sticky note on the page</td></tr>
+      <tr><td><code>!! important</code></td><td>dashed box</td></tr>
+      <tr><td><code>-&gt; consequence</code></td><td>arrow</td></tr>
+      <tr><td><code>---</code></td><td>separator</td></tr>
+      <tr><td><code>$E = mc^2$</code></td><td>formula inside the text (LaTeX, Ctrl+M)</td></tr>
+      <tr><td><code>$$ \int_0^1 x\,dx $$</code></td><td>formula on its own line (it can take several)</td></tr>
+      <tr><td><code>| a | b |</code><br><code>|---|---|</code></td><td>table (the first row is the header)</td></tr>
+      <tr><td><code>%% marcador canto 30 rosa T2 %%</code></td><td>bookmark that sticks out of the page (“⚑ Bookmark” puts it; drag it along the edge, click to change it). Edge: <code>canto</code>, <code>arriba</code> o <code>abajo</code>; position from 0 to 100; colour: amarillo (yellow), naranja (orange), rosa (pink), lila (lilac), azul (blue), verde (green), rojo (red), gris (grey) or <code>#hex</code> (the editor shows a row of colours that match the palette of the notebook, and new bookmarks use them); and an optional text or symbol</td></tr>
+      <tr><td><code>:::mapa Topic</code><br><code>- idea</code><br><code>&nbsp;&nbsp;- detalle</code><br><code>:::</code></td><td>small mind map (<code>:::arbol</code> = vertical tree; <code>:::flujo</code> / <code>:::flujoh</code> = flow chart with equal boxes, from top to bottom or from left to right; <code>:::flujoc</code> = circular flow, steps in a ring where the last one goes back to the first: each line is a step and what is indented under it are branches); you can also paste a tree drawn with <code>├─ │ └─</code></td></tr>
+      <tr><td><code>--</code></td><td>em dash —; between two, <code>-- aside --</code> → —<i>aside</i>— (in italics)</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd> twice</td><td>formula block <code>$$|$$</code> with the cursor inside</td></tr>
+      <tr><td><code>a/</code> in a formula</td><td>fraction <code>\frac{a}{|}</code>; after a bracket, <code>(a+b)/</code> → <code>\frac{a+b}{|}</code></td></tr>
+      <tr><td><code>sin</code>, <code>alpha</code>… in a formula</td><td>get their backslash by themselves: <code>\sin</code>, <code>\alpha</code>, <code>\pi</code>, <code>\infty</code>… Y <code>text</code>, <code>textbf</code>, <code>frac</code>, <code>sqrt</code>, <code>mathbf</code>… also open their braces: <code>\text{|}</code> (not inside <code>\text{}</code>). <kbd>Tab</kbd> leaves the bracket or brace you are in</td></tr>
+      <tr><td><code>![caption|50%](photo)</code></td><td>photo at half the width (or click the photo and use the size control). Photos stay in place, between the text above and below</td></tr>
+      <tr><td>★ Symbols</td><td>stars, squares, triangles, arrows, ticks, Greek letters… in black (not emojis). Click: written where you are (or copied if you are not writing); right click: copy</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>new page after the current one (and you start writing in it)</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>.</kbd></td><td>hide / show the bar of palettes, colours and font (or the 🎨 button)</td></tr>
+      <tr><td>Autocomplete</td><td><code>( [ { $</code> close by themselves. In formulas, <code>^</code> → <code>^{}</code>, <code>_</code> → <code>_{}</code>, <code>\frac</code> → <code>\frac{}{}</code>, <code>\sqrt</code> → <code>\sqrt{}</code>…; <kbd>Tab</kbd> jumps to the next gap or leaves the formula</td></tr>
+      <tr><td>Drag the sheet</td><td>when zoomed, moves the view (also with the middle button or holding <kbd>Space</kbd> ). Drag the left edge of the editor to change its width</td></tr>
+      <tr><td><kbd>Tab</kbd> in a table</td><td>goes to the next cell (row by row; in the last one it creates a new row). <kbd>Shift</kbd>+<kbd>Tab</kbd> goes back. <kbd>Ctrl</kbd>+wheel over the editor changes its font size</td></tr>
+      <tr><td><code>| A | &lt; |</code> · <code>| ^ | x |</code></td><td>merged cells: <code>&lt;</code> joins the cell on the left, <code>^</code> the one above</td></tr>
+      <tr><td><code>```python</code> … <code>```</code></td><td>code block (with the language, it is coloured); <code>`like this`</code> inline</td></tr>
+      <tr><td><code>:::ejercicio Title</code><br>…<br><code>:::</code></td><td>numbered exercise block (also <code>ejemplo</code>, <code>solución</code>, <code>definición</code>, <code>teorema</code>, <code>concepto</code>, <code>resumen</code>, <code>conclusion</code>, <code>q</code> (question in the title, answer inside), <code>hip</code> (hypothesis), <code>sup</code> (assumption), <code>quote</code> (quote; the title is the author), <code>pros</code>, <code>contras</code>, <code>limitaciones</code>); the title is optional</td></tr>
+      <tr><td><code>![caption](photo.jpg)</code></td><td>photo (drag it or paste it; the text in brackets is the caption)</td></tr>
+      <tr><td><code>{collage}</code> in the first line</td><td>sets the page layout (or use the ▦ button)</td></tr>
+      <tr><td><code>? question</code> · <code>Resumen: …</code></td><td>for the Cornell layout</td></tr>
     </table>
-    <p class="mini">Atajos: ← → pasar página · N página nueva · Enter escribir · Esc terminar / volver · Alt+→ seguir en la página siguiente mientras escribes · V una/doble página · Ctrl+E PDF</p>
+    <p class="mini">Shortcuts: ← → turn page · N new page · Enter write · Esc finish / back · Alt+→ go on in the next page while you write · V one/two pages · Ctrl+E PDF</p>
   </div>
 
   <div id="ctx" class="pop menu hidden"></div>
@@ -276,6 +277,8 @@
   <div id="print"></div>
 
   <script src="node_modules/katex/dist/katex.min.js"></script>
+  <script src="es.js"></script>
+  <script src="i18n.js"></script>
   <script src="motor.js"></script>
   <script src="ejemplo.js"></script>
   <script src="palettes.js"></script>

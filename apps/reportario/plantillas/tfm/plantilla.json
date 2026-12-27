@@ -16,5 +16,13 @@
     "indice": "si",
     "tamano": "11pt",
     "tipo": "Trabajo Fin de Máster"
+  },
+  "en": {
+    "nombre": "Long report (master's thesis)",
+    "grupo": "Academic",
+    "descripcion": "Chapters, formal title page, contents and headers: for a thesis or long reports. # is a chapter",
+    "defecto": {
+      "tipo": "Master's thesis"
+    }
   }
 }

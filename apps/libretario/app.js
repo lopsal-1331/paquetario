@@ -14,7 +14,7 @@ let sysFonts = [];
 const ratios = new Map(), loading = new Set();
 
 const TAPAS = ['#c96f53', '#b5473a', '#e3a64f', '#d98ba4', '#8a6fb0', '#4f7cac', '#5f9ea0', '#6d9a7c', '#a3824a', '#2f3e46', '#1f1f24', '#e9e1d3'];
-const DIBUJOS = { liso: 'Lisa', lunares: 'Lunares', rayas: 'Rayas', cuadros: 'Cuadros', puntos: 'Puntitos', ondas: 'Ondas' };
+const DIBUJOS = { liso: say('Plain'), lunares: say('Polka dots'), rayas: say('Stripes'), cuadros: say('Checks'), puntos: say('Small dots'), ondas: say('Waves') };
 
 /* ---------------------------------------------------------
    Utilidades
@@ -30,12 +30,12 @@ function persist() { clearTimeout(persistT); persistT = setTimeout(() => api.sav
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
 // Pequeño diálogo para pedir un texto (Electron no tiene prompt())
-function askText(title, value = '', ok = 'Aceptar') {
+function askText(title, value = '', ok = say('OK')) {
   return new Promise((resolve) => {
     const d = document.createElement('div');
     d.className = 'dlg';
     d.style.width = '420px';
-    d.innerHTML = `<h3>${esc(title)}</h3><input type="text" style="width:100%" spellcheck="false"><div class="dlg-btns"><button class="ghost">Cancelar</button><button class="primary">${esc(ok)}</button></div>`;
+    d.innerHTML = `<h3>${esc(title)}</h3><input type="text" style="width:100%" spellcheck="false"><div class="dlg-btns"><button class="ghost">${say('Cancel')}</button><button class="primary">${esc(ok)}</button></div>`;
     document.body.append(d);
     $('#scrim').classList.remove('hidden');
     const inp = $('input', d);
@@ -119,7 +119,7 @@ function tapaHTML(meta, name, pages, h = 200, dir = '') {
   const bg = foto ? `;background-image:url('${foto.replace(/'/g, '%27')}')` : '';
   return `<div class="tapa ${foto ? 'con-foto' : 'd-' + esc(c['tapa-dibujo'])} enc-${esc(c.encuadernacion)}" style="--tapa:${esc(c.tapa)};--letra:'${esc(c.letra)}';width:${w}px;height:${h}px${bg}">` +
     `<span class="goma" style="${dark ? '' : 'opacity:.8'}"></span>` +
-    (c.etiqueta === 'no' ? '' : `<div class="etiqueta"><b lang="es">${esc(name)}</b><small>${pages} ${pages === 1 ? 'página' : 'páginas'}</small></div>`) + `</div>`;
+    (c.etiqueta === 'no' ? '' : `<div class="etiqueta"><b lang="${LANG}">${esc(name)}</b><small>${pages} ${pages === 1 ? say('page') : say('pages')}</small></div>`) + `</div>`;
 }
 
 /* ---------------------------------------------------------
@@ -147,17 +147,17 @@ function renderShelf() {
   const cont = $('#estantes');
   const total = list.reduce((a, s) => a + s.libretas.length, 0);
   if (!total && list.length === 1) {
-    cont.innerHTML = '<div class="vacio">Aún no hay libretas. Crea la primera con «＋ Nueva libreta».</div>';
+    cont.innerHTML = ('<div class="vacio">' + say('There are no notebooks yet. Create the first one with “＋ New notebook”.') + '</div>');
     return;
   }
   cont.innerHTML = list.filter((s) => s.label || s.libretas.length).map((s) => `
     <div class="estante" data-dir="${esc(s.dir)}">
-      <div class="estante-head"><h2>${esc(s.label || 'Libretas sueltas')}</h2><span class="mini">${s.libretas.length} ${s.libretas.length === 1 ? 'libreta' : 'libretas'}</span>
-        ${s.label ? `<button class="ghost" data-acc="ren" title="Renombrar la estantería">✎</button><button class="ghost" data-acc="del" title="Llevar la estantería a la papelera">🗑</button>` : ''}</div>
+      <div class="estante-head"><h2>${esc(s.label || say('Loose notebooks'))}</h2><span class="mini">${s.libretas.length} ${s.libretas.length === 1 ? 'libreta' : 'libretas'}</span>
+        ${s.label ? `<button class="ghost" data-acc="ren" title="${say('Rename the shelf')}">✎</button><button class="ghost" data-acc="del" title="${say('Move the shelf to the trash')}">🗑</button>` : ''}</div>
       <div class="balda">
         ${s.libretas.map((l) => `<div class="libreta-item" draggable="true" data-file="${esc(l.file)}" title="${esc(l.name)}">${tapaHTML(l.meta, l.name, l.pages, 200, dirOf(l.file))}
-          <span class="meta">${esc(M.TAMANOS[l.meta.tamano]?.nombre || 'Bolsillo (A6)')}</span></div>`).join('')}
-        <div class="libreta-item nueva" data-new="${esc(s.dir)}" title="Nueva libreta en esta estantería"><div class="tapa" style="width:${Math.round(200 * 21 / 30)}px;height:200px">＋</div><span class="meta">Nueva</span></div>
+          <span class="meta">${esc(M.TAMANOS[l.meta.tamano]?.nombre || say('Pocket (A6)'))}</span></div>`).join('')}
+        <div class="libreta-item nueva" data-new="${esc(s.dir)}" title="${say('New notebook on this shelf')}"><div class="tapa" style="width:${Math.round(200 * 21 / 30)}px;height:200px">＋</div><span class="meta">${say('New')}</span></div>
       </div>
     </div>`).join('');
 }
@@ -169,10 +169,10 @@ $('#estantes').addEventListener('click', async (e) => {
   if (!b) return;
   const dir = b.closest('.estante').dataset.dir;
   if (b.dataset.acc === 'ren') {
-    const name = await askText('Renombrar estantería', dir.split('/').pop(), 'Renombrar');
+    const name = await askText(say('Rename shelf'), dir.split('/').pop(), say('Rename'));
     if (name && await guard(() => api.libRename({ from: dir, name }))) loadLib();
   } else if (b.dataset.acc === 'del') {
-    if (confirm(`¿Llevar la estantería «${dir.split('/').pop()}» y todas sus libretas a la papelera?`) && await guard(() => api.libTrash(dir))) loadLib();
+    if (confirm(`${say('Move the shelf “')}${dir.split('/').pop()}${say('” and all its notebooks to the trash?')}`) && await guard(() => api.libTrash(dir))) loadLib();
   }
 });
 $('#estantes').addEventListener('contextmenu', (e) => {
@@ -182,9 +182,9 @@ $('#estantes').addEventListener('contextmenu', (e) => {
   const file = it.dataset.file;
   const ctx = $('#ctx');
   const others = shelves().filter((s) => s.dir !== dirOf(file));
-  ctx.innerHTML = `<button data-a="abrir">Abrir</button><button data-a="ren">Renombrar…</button>` +
-    (others.length ? '<hr>' + others.map((s) => `<button data-a="mover" data-dir="${esc(s.dir)}">Mover a «${esc(s.label || 'Libretas sueltas')}»</button>`).join('') : '') +
-    `<hr><button data-a="del" class="peligro">🗑 A la papelera</button>`;
+  ctx.innerHTML = `<button data-a="abrir">${say('Open')}</button><button data-a="ren">${say('Rename…')}</button>` +
+    (others.length ? '<hr>' + others.map((s) => `<button data-a="mover" data-dir="${esc(s.dir)}">${say('Move to “')}${esc(s.label || say('Loose notebooks'))}${say('”')}</button>`).join('') : '') +
+    `<hr><button data-a="del" class="peligro">${say('🗑 To the trash')}</button>`;
   ctx.classList.remove('hidden');
   ctx.style.left = Math.min(e.clientX, innerWidth - ctx.offsetWidth - 8) + 'px';
   ctx.style.top = Math.min(e.clientY, innerHeight - ctx.offsetHeight - 8) + 'px';
@@ -195,7 +195,7 @@ $('#estantes').addEventListener('contextmenu', (e) => {
     if (b.dataset.a === 'abrir') openNotebook(file);
     if (b.dataset.a === 'ren') {
       const actual = lib && shelves().flatMap((s) => s.libretas).find((l) => l.file === file);
-      const name = await askText('Renombrar libreta', actual?.name || file.split('/').pop().replace(/\.md$/, ''), 'Renombrar');
+      const name = await askText(say('Rename notebook'), actual?.name || file.split('/').pop().replace(/\.md$/, ''), say('Rename'));
       const to = name && await guard(() => api.libRename({ from: file, name }));
       if (to) {   // el título entero (con ? : …) va en «titulo:» si el archivo no lo admite
         const txt = await guard(() => api.libRead(to));
@@ -208,7 +208,7 @@ $('#estantes').addEventListener('contextmenu', (e) => {
       }
     }
     if (b.dataset.a === 'mover' && await guard(() => api.libMove({ file, toDir: b.dataset.dir }))) loadLib();
-    if (b.dataset.a === 'del' && confirm('¿Llevar esta libreta a la papelera?') && await guard(() => api.libTrash(file))) loadLib();
+    if (b.dataset.a === 'del' && confirm(say('Move this notebook to the trash?')) && await guard(() => api.libTrash(file))) loadLib();
   };
 });
 // Arrastrar una libreta a otra estantería
@@ -231,10 +231,10 @@ $('#estantes').addEventListener('drop', async (e) => {
   if (!b || !file) return;
   e.preventDefault();
   const toDir = b.closest('.estante').dataset.dir;
-  if (toDir !== dirOf(file) && await guard(() => api.libMove({ file, toDir }))) { setStatus('Libreta movida.'); loadLib(); }
+  if (toDir !== dirOf(file) && await guard(() => api.libMove({ file, toDir }))) { setStatus(say('Notebook moved.')); loadLib(); }
 });
 $('#btn-estante').onclick = async () => {
-  const name = await askText('Nueva estantería', '', 'Crear');
+  const name = await askText(say('New shelf'), '', say('Create'));
   if (name && await guard(() => api.libNewFolder({ parent: lib.root, name }))) loadLib();
 };
 $('#btn-root').onclick = async () => { if (await guard(() => api.libChooseRoot())) { state = await api.loadState(); loadLib(); } };
@@ -260,8 +260,8 @@ const runSearch = debounce(async () => {
       hits.push({ file: l.file, name: l.name, i, html: (a ? '…' : '') + esc(snip.slice(0, j)) + '<mark>' + esc(snip.slice(j, j + q.length)) + '</mark>' + esc(snip.slice(j + q.length)) + '…' });
     });
   }
-  res.innerHTML = hits.length ? hits.slice(0, 80).map((h) => `<button class="res" data-file="${esc(h.file)}" data-i="${h.i}"><b>${esc(h.name)}</b><span class="mini">pág. ${h.i + 1}</span><br>${h.html}</button>`).join('')
-    : '<div class="vacio">Nada encontrado.</div>';
+  res.innerHTML = hits.length ? hits.slice(0, 80).map((h) => `<button class="res" data-file="${esc(h.file)}" data-i="${h.i}"><b>${esc(h.name)}</b><span class="mini">${say('p.')} ${h.i + 1}</span><br>${h.html}</button>`).join('')
+    : ('<div class="vacio">' + say('Nothing found.') + '</div>');
   res.classList.remove('hidden');
   $('#estantes').classList.add('hidden');
 }, 220);
@@ -289,12 +289,12 @@ function openNewDialog(dir) {
   const d = $('#dlg-nueva');
   $('#n-nombre').value = '';
   const sh = shelves();
-  $('#n-estante').innerHTML = sh.map((s) => `<option value="${esc(s.dir)}">${esc(s.label || 'Libretas sueltas (sin estantería)')}</option>`).join('');
+  $('#n-estante').innerHTML = sh.map((s) => `<option value="${esc(s.dir)}">${esc(s.label || say('Loose notebooks (no shelf)'))}</option>`).join('');
   $('#n-estante').value = dir || state.ultimaEstanteria || (sh[1] || sh[0]).dir;
   if (!$('#n-estante').value) $('#n-estante').value = sh[0].dir;
   const upd = () => {
     const prev = $('#nueva-tapa');
-    prev.outerHTML = tapaHTML(nueva, $('#n-nombre').value || 'Libreta', 1, 210).replace('class="tapa', 'id="nueva-tapa" class="tapa');
+    prev.outerHTML = tapaHTML(nueva, $('#n-nombre').value || say('Notebook'), 1, 210).replace('class="tapa', 'id="nueva-tapa" class="tapa');
     ajustarTitulos($('#dlg-nueva'));
   };
   nueva.tapa = TAPAS[Math.floor(Math.random() * TAPAS.length)];
@@ -344,7 +344,7 @@ $('#n-crear').onclick = async () => {
     const rel = await guard(() => api.imgSave({ md: `${dir}/${safeName(name)}.md`, from: fotoAbs }));
     if (rel) meta.portada = rel;
   }
-  const fecha = new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+  const fecha = new Date().toLocaleDateString(LANG === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   const text = M.serialize(meta, [`# ${name}\n${fecha}\n`]);
   const file = await guard(() => api.libNewNotebook({ dir, name, text }));
   if (!file) return;
@@ -359,7 +359,7 @@ $('#n-crear').onclick = async () => {
    --------------------------------------------------------- */
 async function openNotebook(file, page) {
   const txt = await guard(() => api.libRead(file));
-  if (txt == null) { setStatus('No se pudo abrir la libreta.', true); return; }
+  if (txt == null) { setStatus(say('Could not open the notebook.'), true); return; }
   await saveNow();
   const p = M.parse(txt);
   nb = { file, name: tituloLibreta(p.meta, p.pages, file.split('/').pop().replace(/\.md$/, '')), dir: dirOf(file), meta: p.meta, pages: p.pages };
@@ -375,7 +375,7 @@ async function openNotebook(file, page) {
   updateCrumb();
   autoDoble = calcAutoDoble();
   renderSpread();
-  setStatus(`${nb.name} · ${nb.pages.length} ${nb.pages.length === 1 ? 'página' : 'páginas'}`);
+  setStatus(`${nb.name} · ${nb.pages.length} ${nb.pages.length === 1 ? say('page') : say('pages')}`);
 }
 async function backToShelf() {
   commitEdit();
@@ -390,7 +390,7 @@ async function backToShelf() {
 $('#btn-volver').onclick = backToShelf;
 function updateCrumb() {
   const c = $('#crumb');
-  if (!nb) { c.innerHTML = 'Estantería'; return; }
+  if (!nb) { c.innerHTML = say('Shelf'); return; }
   const rel = nb.dir.startsWith(lib?.root || '\0') ? nb.dir.slice(lib.root.length + 1) : '';
   c.innerHTML = `${rel ? esc(rel.replace(/\//g, ' / ')) + ' / ' : ''}<b>${esc(nb.name)}</b>`;
 }
@@ -466,16 +466,16 @@ function pageHTML(i, lado) {
   if (i < 0) {   // interior de la tapa
     return `<div class="hoja contratapa lado-izq" style="width:${S.w * G}px;height:${S.h * G}px;background:color-mix(in oklab, var(--tapa) 82%, #000)">` +
       `<div class="rotulo-tapa" style="position:absolute;inset:${G * 3}px ${G * 2.5}px auto;padding:${G * .7}px;background:#fbf8f1;border-radius:6px;color:#2b2a30;text-align:center;font-size:${G * 1.1}px;line-height:1.2;box-shadow:0 1px 3px rgba(0,0,0,.3)">` +
-      `<div style="opacity:.55;font-size:.7em">Esta libreta es</div><b lang="es">${esc(nb.name)}</b></div></div>`;
+      `<div style="opacity:.55;font-size:.7em">${say('This notebook belongs to')}</div><b lang="${LANG}">${esc(nb.name)}</b></div></div>`;
   }
   if (i >= nb.pages.length) {
     const first = i === nb.pages.length;
-    return `<div class="hoja papel-${nb.cfg.papel} lado-${lado} enc-${nb.cfg.encuadernacion}${first ? ' fantasma' : ''}" style="width:${S.w * G}px;height:${S.h * G}px">${first ? '<div class="mas">＋ Página nueva</div>' : ''}</div>`;
+    return `<div class="hoja papel-${nb.cfg.papel} lado-${lado} enc-${nb.cfg.encuadernacion}${first ? ' fantasma' : ''}" style="width:${S.w * G}px;height:${S.h * G}px">${first ? ('<div class="mas">' + say('＋ New page') + '</div>') : ''}</div>`;
   }
   return M.renderPage(nb.pages[i], pageOpts(i, lado)).html;
 }
 function slotHTML(i, lado) {
-  return `<div class="slot ${lado}" data-i="${i}">${pageHTML(i, lado)}${i >= 0 && i < nb.pages.length ? '<div class="esquina" title="Pasar página"></div>' : ''}</div>`;
+  return `<div class="slot ${lado}" data-i="${i}">${pageHTML(i, lado)}${i >= 0 && i < nb.pages.length ? ('<div class="esquina" title="' + say('Turn page') + '"></div>') : ''}</div>`;
 }
 // el muelle va al mismo ritmo que la cuadrícula: cada anilla a la altura de una fila de puntos
 function lomoHTML() { return `<div class="lomo ${esc(nb.cfg.encuadernacion)}" style="--g:${nb.cfg.g}px;--base:${nb.cfg.base.toFixed(2)}px"></div>`; }
@@ -493,7 +493,7 @@ function renderSpread() {
   for (const sl of $$('.slot', libro)) {
     const i = +sl.dataset.i;
     if (i < 0 || i >= nb.pages.length) continue;
-    if (overflows($('.area', sl))) sl.insertAdjacentHTML('beforeend', '<button class="sobra" title="Pasa lo que no cabe a una página nueva">↪ No cabe · pasar lo que sobra</button>');
+    if (overflows($('.area', sl))) sl.insertAdjacentHTML('beforeend', ('<button class="sobra" title="' + say('Move what does not fit to a new page') + '">' + say('↪ Does not fit · move the rest') + '</button>'));
   }
   $$('.slot', libro).forEach((sl) => sl.classList.toggle('actual', +sl.dataset.i === cur));
   if (editing && vis.includes(editing.i)) attachEditor();
@@ -513,7 +513,7 @@ function fitBook() {
   // zoom (no transform: scale) para que el texto se dibuje nítido a cualquier tamaño
   libro.style.zoom = Math.max(0.3, fit * zoomF());
   const z = zoomF();
-  $('#zoom-v').textContent = Math.abs(z - 1) < 0.01 ? 'Ajustada' : Math.round(z * 100) + ' %';
+  $('#zoom-v').textContent = Math.abs(z - 1) < 0.01 ? say('Fit') : Math.round(z * 100) + ' %';
 }
 // fuera del propio aviso de tamaño (repintar dentro hace que el navegador se salte el siguiente)
 let rsT = 0;
@@ -569,7 +569,7 @@ window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, 
 function updateBar() {
   const n = nb.pages.length;
   const vis = spreadOf(cur).filter((i) => i >= 0 && i < n).map((i) => i + 1);
-  $('#pag-info').textContent = vis.length > 1 ? `Págs. ${vis[0]}–${vis[1]} de ${n}` : `Pág. ${vis[0] || cur + 1} de ${n}`;
+  $('#pag-info').textContent = vis.length > 1 ? `${say('Pages')} ${vis[0]}–${vis[1]} ${say('of')} ${n}` : `${say('Page¦2')} ${vis[0] || cur + 1} ${say('of')} ${n}`;
   const sp = M.splitPage(nb.pages[cur]);
   const r = M.renderPage(nb.pages[cur], pageOpts(cur, 'der'));
   $('#esq-nombre').textContent = (sp.esquema ? '' : 'Auto · ') + M.ESQUEMAS[r.esquema].nombre;
@@ -577,7 +577,7 @@ function updateBar() {
   $('#btn-sobra').classList.toggle('hidden', !(sl && $('.sobra', sl)) && !(editing && editing.over));
   $('#prev').disabled = cur <= 0;
   $('#next').disabled = spreadOf(cur).at(-1) >= n - 1 && cur >= n - 1;
-  $('#btn-vista').textContent = (state.vista || 'auto') === 'auto' ? `⇔ Auto · ${doble() ? 'doble' : 'una'}` : doble() ? '◫ Doble' : '▯ Una';
+  $('#btn-vista').textContent = (state.vista || 'auto') === 'auto' ? `⇔ Auto · ${doble() ? say('double') : say('single')}` : doble() ? say('◫ Double') : say('▯ Single');
   const sal = $('#salto');
   sal.max = n - 1; sal.value = cur;
   state.paginas[nb.file] = cur; persist();
@@ -653,7 +653,7 @@ $('#btn-vista').onclick = () => {
   state.vista = orden[(orden.indexOf(state.vista || 'auto') + 1) % 3]; persist();
   autoDoble = calcAutoDoble();
   renderSpread();
-  setStatus({ auto: 'Vista automática: dos páginas si caben bien, una si la ventana es estrecha o haces zoom.', doble: 'Siempre dos páginas.', una: 'Siempre una página.' }[state.vista]);
+  setStatus({ auto: say('Automatic view: two pages if they fit well, one if the window is narrow or you zoom in.'), doble: say('Always two pages.'), una: say('Always one page.') }[state.vista]);
 };
 
 /* ---------- Pulsar en la hoja ---------- */
@@ -754,7 +754,7 @@ function attachEditor() {
   if (vivo()) {
     sl?.classList.add('editando');
     $('#panel').classList.remove('hidden');
-    $('#panel-tit').textContent = `Página ${editing.i + 1}`;
+    $('#panel-tit').textContent = `${say('Page')} ${editing.i + 1}`;
     const ta = $('#panel-ta');
     if (ta.dataset.i !== String(editing.i) || ta.value !== nb.pages[editing.i]) {
       ta.value = nb.pages[editing.i]; ta.dataset.i = editing.i;
@@ -811,10 +811,10 @@ function renderSlot(i) {
   const sl = $(`.slot[data-i="${i}"]`);
   if (!sl) return;
   const lado = sl.classList.contains('izq') ? 'izq' : 'der';
-  sl.innerHTML = pageHTML(i, lado) + '<div class="esquina" title="Pasar página"></div>';
+  sl.innerHTML = pageHTML(i, lado) + ('<div class="esquina" title="' + say('Turn page') + '"></div>');
   M.snap(sl);
   renderMarcas();
-  if (overflows($('.area', sl))) sl.insertAdjacentHTML('beforeend', '<button class="sobra" title="Pasa lo que no cabe a una página nueva">↪ No cabe · pasar lo que sobra</button>');
+  if (overflows($('.area', sl))) sl.insertAdjacentHTML('beforeend', ('<button class="sobra" title="' + say('Move what does not fit to a new page') + '">' + say('↪ Does not fit · move the rest') + '</button>'));
   updateBar();
 }
 let liveT = 0;
@@ -865,8 +865,8 @@ function seguirCursor(el) {
 $('#btn-vivo').onclick = () => {
   commitEdit();
   state.escritura = vivo() ? 'hoja' : 'vivo'; persist();
-  $('#btn-vivo').textContent = vivo() ? '👁 En vivo' : '✎ Sobre la hoja';
-  setStatus(vivo() ? 'Escribes en el panel y la página se ve terminada al momento.' : 'Escribes directamente sobre la hoja; se maqueta al terminar (Esc).');
+  $('#btn-vivo').textContent = vivo() ? say('👁 Live') : say('✎ On the sheet');
+  setStatus(vivo() ? say('You write in the panel and see the finished page at once.') : say('You write directly on the sheet; it is laid out when you finish (Esc).'));
 };
 function editorKeys(e) {
   const ta = e.target;
@@ -998,7 +998,7 @@ function insertImages(i, paths) {
   }
   scheduleSave();
   renderSpread();
-  setStatus(paths.length === 1 ? 'Foto añadida a la página.' : `${paths.length} fotos añadidas a la página.`);
+  setStatus(paths.length === 1 ? say('Photo added to the page.') : `${paths.length} ${say('photos added to the page.')}`);
 }
 $('#btn-foto').onclick = async () => {
   const i = editing?.i ?? cur;
@@ -1076,7 +1076,7 @@ $('#pop-mas').onclick = async (e) => {
       }
       break;
     case 'borrar':
-      if (P[i].trim() && !confirm(`¿Borrar la página ${i + 1}?`)) return;
+      if (P[i].trim() && !confirm(`${say('Delete page')} ${i + 1}?`)) return;
       if (P.length === 1) P[0] = ''; else P.splice(i, 1);
       cur = Math.min(i, P.length - 1);
       break;
@@ -1101,7 +1101,7 @@ function splitOverflow(i) {
   let lo = 0, hi = textIdx.length;
   while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); if (fits(build(mid), i)) lo = mid; else hi = mid - 1; }
   if (lo >= textIdx.length) { renderSpread(); return; }
-  if (lo === 0) { setStatus('Las fotos ya ocupan toda la página: prueba otro esquema (▦) o pasa alguna foto a otra página.', true); return; }
+  if (lo === 0) { setStatus(say('The photos already fill the page: try another layout (▦) or move a photo to another page.'), true); return; }
   // mejor cortar en una línea en blanco o antes de un título, si está cerca
   for (let k = lo; k > Math.max(1, lo - 4); k--) {
     const l = lines[textIdx[k]] ?? '';
@@ -1157,7 +1157,7 @@ function splitOverflow(i) {
   else nb.pages.splice(i + 1, 0, rest);
   scheduleSave();
   renderSpread();
-  setStatus(`Lo que no cabía ha pasado a la página ${i + 2}.`);
+  setStatus(`${say('What did not fit is now in page')} ${i + 2}.`);
 }
 $('#btn-sobra').onclick = () => splitOverflow(editing?.i ?? cur);
 
@@ -1185,9 +1185,9 @@ $('#btn-esquema').onclick = (e) => {
   const sp = M.splitPage(nb.pages[i]);
   const auto = M.renderPage(M.setEsquema(nb.pages[i], null), pageOpts(i, 'der')).esquema;
   const hasImg = sp.imgs.length > 0;
-  pop.innerHTML = `<div class="titulo"><b>Esquema de la página ${i + 1}</b><span class="mini">${hasImg ? `${sp.imgs.length} ${sp.imgs.length === 1 ? 'foto' : 'fotos'}` : 'sin fotos'}</span></div>` +
-    `<button class="esq-op ${!sp.esquema ? 'on' : ''}" data-e="">${miniHTML(auto)}<span>Automático</span><small>ahora: ${esc(M.ESQUEMAS[auto].nombre)}</small></button>` +
-    Object.entries(M.ESQUEMAS).map(([k, v]) => `<button class="esq-op ${sp.esquema === k ? 'on' : ''} ${v.fotos && !hasImg ? 'no' : ''}" data-e="${k}" title="${esc(v.desc)}${v.fotos && !hasImg ? ' — añade fotos a la página para usarlo' : ''}">${miniHTML(k)}<span>${esc(v.nombre)}</span></button>`).join('');
+  pop.innerHTML = `<div class="titulo"><b>${say('Page layout')} ${i + 1}</b><span class="mini">${hasImg ? `${sp.imgs.length} ${sp.imgs.length === 1 ? 'foto' : 'fotos'}` : say('no photos')}</span></div>` +
+    `<button class="esq-op ${!sp.esquema ? 'on' : ''}" data-e="">${miniHTML(auto)}<span>${say('Automatic')}</span><small>${say('now:')} ${esc(M.ESQUEMAS[auto].nombre)}</small></button>` +
+    Object.entries(M.ESQUEMAS).map(([k, v]) => `<button class="esq-op ${sp.esquema === k ? 'on' : ''} ${v.fotos && !hasImg ? 'no' : ''}" data-e="${k}" title="${esc(v.desc)}${v.fotos && !hasImg ? (' ' + say('— add photos to the page to use it')) : ''}">${miniHTML(k)}<span>${esc(v.nombre)}</span></button>`).join('');
   pop.onclick = (ev) => {
     const b = ev.target.closest('.esq-op');
     if (!b) return;
@@ -1207,7 +1207,7 @@ $('#btn-indice').onclick = (e) => {
     const hs = sp.lines.filter((l) => /^#{1,2}\s/.test(l.t.trim()));
     const first = sp.lines.find((l) => l.t.trim());
     const items = hs.length ? hs : first ? [first] : [];
-    if (!items.length) return `<button data-i="${i}"><b>${i + 1}</b><span class="mini">${sp.imgs.length ? `${sp.imgs.length} foto(s)` : 'en blanco'}</span></button>`;
+    if (!items.length) return `<button data-i="${i}"><b>${i + 1}</b><span class="mini">${sp.imgs.length ? `${sp.imgs.length} ${say('photo(s)')}` : say('blank')}</span></button>`;
     return items.map((l, j) => `<button data-i="${i}" class="${/^##\s/.test(l.t.trim()) ? 'sub' : ''}"><b>${j ? '' : i + 1}</b><span>${esc(plain(l.t).slice(0, 60))}</span></button>`).join('');
   }).join('');
   pop.onclick = (ev) => { const b = ev.target.closest('button[data-i]'); if (b) { closePops(); go(+b.dataset.i); } };
@@ -1294,7 +1294,7 @@ function randomPaleta() {
   const papel = dark ? oklch(r(0.22, 0.3), r(0.01, 0.04), h) : oklch(r(0.955, 0.985), r(0.008, 0.035), h);
   const tinta = dark ? oklch(0.94, 0.015, h) : oklch(r(0.24, 0.32), r(0.02, 0.07), h2);
   return {
-    nombre: 'Al azar', papel, tinta,
+    nombre: say('Random'), papel, tinta,
     puntos: M.mix(papel, tinta, dark ? 0.26 : 0.28),
     titulos: dark ? oklch(r(0.82, 0.9), r(0.08, 0.14), h3) : oklch(r(0.4, 0.5), r(0.1, 0.16), h3),
     acento: dark ? oklch(r(0.5, 0.6), r(0.1, 0.15), h2) : oklch(r(0.86, 0.92), r(0.08, 0.14), (h3 + r(-40, 40) + 360) % 360),
@@ -1324,13 +1324,13 @@ function renderPaletas() {
   const pins = ps.items.flatMap((it, a) => it.paletas.map((p, b) =>
     palCard(p, `i${a}_${b}`, `<img class="pin-mini" src="${it.thumb}" alt="">`).replace('class="pal ', `class="pal ${it.nuevo ? 'nuevo ' : ''}`))).join('');
   pop.innerHTML =
-    `<h4>📌 Tu Pinterest <span class="mini">«${esc(tablero)}» · ${pinBusy ? 'buscando pines nuevos…' : 'actualizado ' + haceCuanto(ps.lastSync) + ' · se revisa cada semana'}</span><span class="spacer"></span>` +
-    `<button data-acc="pin-sync" ${pinBusy ? 'disabled' : ''} title="Leer ahora el tablero">↻</button><button data-acc="pin-board" title="Cambiar el tablero">Tablero…</button></h4>` +
-    (pins ? `<div class="pal-grid">${pins}</div>` : `<p class="mini">${pinBusy ? 'Leyendo el tablero…' : 'Aún no hay pines leídos. Pulsa ↻.'}</p>`) +
-    `<h4>Paletas</h4><div class="pal-grid">${M.PALETAS.map((p, k) => palCard(p, 'p' + k)).join('')}</div>` +
-    `<h4>Generadas <span class="spacer"></span><button data-acc="otras">🎲 Otras</button></h4><div class="pal-grid">${generadas.map((p, k) => palCard(p, 'g' + k)).join('')}</div>` +
-    `<h4>Mis paletas <span class="spacer"></span><button data-acc="guardar">💾 Guardar la actual</button></h4>` +
-    (mias.length ? `<div class="pal-grid">${mias.map((p, k) => palCard(p, 'm' + k, '<span class="x" data-del="' + k + '" title="Borrar">×</span>')).join('')}</div>` : '<p class="mini">Ajusta los colores a tu gusto y guárdalos aquí para usarlos en otras libretas.</p>');
+    `<h4>${say('📌 Your Pinterest')} <span class="mini">${say('“')}${esc(tablero)}${say('”')} · ${pinBusy ? say('looking for new pins…') : (say('updated') + ' ') + haceCuanto(ps.lastSync) + (' ' + say('· checked every week'))}</span><span class="spacer"></span>` +
+    `<button data-acc="pin-sync" ${pinBusy ? 'disabled' : ''} title="${say('Read the board now')}">↻</button><button data-acc="pin-board" title="${say('Change the board')}">${say('Board…')}</button></h4>` +
+    (pins ? `<div class="pal-grid">${pins}</div>` : `<p class="mini">${pinBusy ? say('Reading the board…') : say('No pins have been read yet. Press ↻.')}</p>`) +
+    `<h4>${say('Palettes')}</h4><div class="pal-grid">${M.PALETAS.map((p, k) => palCard(p, 'p' + k)).join('')}</div>` +
+    `<h4>${say('Generated')} <span class="spacer"></span><button data-acc="otras">${say('🎲 Others')}</button></h4><div class="pal-grid">${generadas.map((p, k) => palCard(p, 'g' + k)).join('')}</div>` +
+    `<h4>${say('My palettes')} <span class="spacer"></span><button data-acc="guardar">${say('💾 Save the current one')}</button></h4>` +
+    (mias.length ? `<div class="pal-grid">${mias.map((p, k) => palCard(p, 'm' + k, '<span class="x" data-del="' + k + ('" title="' + say('Delete') + '">×</span>'))).join('')}</div>` : ('<p class="mini">' + say('Adjust the colours as you like and save them here to use them in other notebooks.') + '</p>'));
 }
 $('#pop-paletas').addEventListener('click', async (e) => {
   const del = e.target.closest('[data-del]');
@@ -1338,19 +1338,19 @@ $('#pop-paletas').addEventListener('click', async (e) => {
   const acc = e.target.closest('[data-acc]')?.dataset.acc;
   if (acc === 'otras') { generadas = Array.from({ length: 6 }, randomPaleta); renderPaletas(); return; }
   if (acc === 'guardar') {
-    const nombre = await askText('Nombre de la paleta', nb.name, 'Guardar');
+    const nombre = await askText(say('Name of the palette'), nb.name, say('Save'));
     if (!nombre) return;
     const c = nb.cfg;
     (state.paletas = state.paletas || []).push({ nombre, papel: c.paper.fondo, puntos: c.paper.punto, tinta: c.tinta, titulos: c.titulos, acento: c.acento, tapa: c.tapa });
-    persist(); renderPaletas(); setStatus(`Paleta «${nombre}» guardada.`);
+    persist(); renderPaletas(); setStatus(`${say('Palette “')}${nombre}${say('” saved.')}`);
     return;
   }
   if (acc === 'pin-sync') { syncPinterest(); return; }
   if (acc === 'pin-board') {
     const ps = pinState();
-    const url = await askText('Enlace del tablero público de Pinterest', ps.board, 'Usar');
+    const url = await askText(say('Link of the public Pinterest board'), ps.board, say('Use'));
     if (!url) return;
-    try { if (!/pinterest\./.test(new URL(url).hostname)) throw 0; } catch { setStatus('Ese enlace no es de Pinterest.', true); return; }
+    try { if (!/pinterest\./.test(new URL(url).hostname)) throw 0; } catch { setStatus(say('That is not a Pinterest link.'), true); return; }
     ps.board = url; ps.items = SERIE.items(); ps.lastSync = 0; persist(); syncPinterest();
     return;
   }
@@ -1369,9 +1369,9 @@ const SEMANA = 7 * 24 * 3600 * 1000;
 const pinState = () => (state.pinterest ||= { board: PIN_BOARD, lastSync: 0, items: SERIE.items() });
 let pinBusy = false;
 function haceCuanto(t) {
-  if (!t) return 'nunca';
+  if (!t) return say('never');
   const d = Math.floor((Date.now() - t) / 86400000);
-  return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`;
+  return d <= 0 ? say('today') : d === 1 ? say('yesterday') : say('{n} days ago').replace('{n}', d);
 }
 function rgbToOklab(r, g, b) {
   const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -1436,7 +1436,7 @@ function paletasDePin(cols) {
   }
   if (cols[0].L < 0.42) {
     const papel = oklch(cl(osc.L, 0.2, 0.3), Math.min(osc.C, 0.05), osc.H), tinta = oklch(0.94, Math.min(cla.C, 0.03), cla.H);
-    out.push({ nombre: 'Pinterest · oscura', papel, tinta, puntos: M.mix(papel, tinta, 0.26),
+    out.push({ nombre: say('Pinterest · dark'), papel, tinta, puntos: M.mix(papel, tinta, 0.26),
       titulos: oklch(0.83, cl(v1.C, 0.08, 0.14), v1.H), acento: oklch(0.55, cl(v2.C, 0.08, 0.14), v2.H),
       tapa: oklch(cl(v1.L, 0.42, 0.62), cl(v1.C, 0.06, 0.16), v1.H) });
   }
@@ -1458,7 +1458,7 @@ function pinBadge() {
   $('#pin-badge').textContent = n; $('#pin-badge').classList.toggle('hidden', !n);
 }
 async function syncPinterest({ quiet = false } = {}) {
-  if (!pinState().board) { if (!quiet) setStatus('Pon primero el enlace de un tablero público de Pinterest.'); return; }
+  if (!pinState().board) { if (!quiet) setStatus(say('First add the link of a public Pinterest board.')); return; }
   if (pinBusy) return;
   const ps = pinState();
   pinBusy = true;
@@ -1470,8 +1470,8 @@ async function syncPinterest({ quiet = false } = {}) {
     ps.items = [...nuevos, ...ps.items];
     ps.lastSync = Date.now();
     persist();
-    if (nuevos.length) setStatus(`📌 ${nuevos.length} pin${nuevos.length > 1 ? 'es' : ''} nuevo${nuevos.length > 1 ? 's' : ''} de Pinterest → 🎨 Paletas`);
-    else if (!quiet) setStatus('📌 Pinterest: no hay pines nuevos.');
+    if (nuevos.length) setStatus(`📌 ${nuevos.length} ${nuevos.length > 1 ? say('new pins') : say('new pin')} ${say('from Pinterest → 🎨 Palettes')}`);
+    else if (!quiet) setStatus(say('📌 Pinterest: there are no new pins.'));
   } catch (err) {
     if (!quiet) setStatus('📌 Pinterest: ' + String(err.message || err).replace(/^Error invoking remote method[^:]*: (Error: )?/, ''), true);
   } finally {
@@ -1486,11 +1486,11 @@ $('#btn-paletas').onclick = (e) => {
     if (ps.items.some((x) => x.nuevo)) { ps.items.forEach((x) => (x.nuevo = false)); persist(); setTimeout(pinBadge, 1500); }
   }
 };
-$('#btn-azar').onclick = () => { if (nb) { applyPaleta(randomPaleta()); setStatus('Paleta al azar aplicada (Ctrl+Shift+G para otra).'); } };
+$('#btn-azar').onclick = () => { if (nb) { applyPaleta(randomPaleta()); setStatus(say('Random palette applied (Ctrl+Shift+G for another).')); } };
 
 $('#a-renombrar').onclick = async () => {
   closePops();
-  const name = await askText('Renombrar libreta', nb.name, 'Renombrar');
+  const name = await askText(say('Rename notebook'), nb.name, say('Rename'));
   if (!name || name === nb.name) return;
   await saveNow();
   const to = await guard(() => api.libRename({ from: nb.file, name }));
@@ -1504,17 +1504,17 @@ $('#a-foto').onclick = async () => {
   const f = await guard(() => api.imgChoose());
   if (!f) return;
   const rel = await guard(() => api.imgSave({ md: nb.file, from: f }));
-  if (rel) { setMeta('portada', rel); $('#a-foto-quitar').classList.remove('hidden'); setStatus('Foto de portada puesta: se ve en la estantería.'); }
+  if (rel) { setMeta('portada', rel); $('#a-foto-quitar').classList.remove('hidden'); setStatus(say('Cover photo set: you can see it on the shelf.')); }
 };
 $('#a-foto-quitar').onclick = () => { delete nb.meta.portada; setMeta('etiqueta', nb.meta.etiqueta || 'si'); $('#a-foto-quitar').classList.add('hidden'); };
 $('#a-carpeta').onclick = () => api.openPath(nb.dir);
 
 /* ---------- PDF: una hoja por página, del tamaño de la libreta ---------- */
 async function exportPDF() {
-  if (!nb) { setStatus('Abre una libreta primero.'); return; }
+  if (!nb) { setStatus(say('Open a notebook first.')); return; }
   commitEdit();
   await saveNow();
-  setStatus('Preparando el PDF…');
+  setStatus(say('Preparing the PDF…'));
   // antes de maquetar, la proporción de todas las fotos (si no, el esquema automático no acierta)
   const urls = [...new Set(nb.pages.flatMap((p) => M.splitPage(p).imgs.map((im) => imgURL(im.src))))].filter((u) => !ratios.has(u));
   await Promise.all(urls.map((u) => new Promise((res) => {
@@ -1539,9 +1539,9 @@ async function exportPDF() {
   if (out) {
     const m = $('#status-msg');
     m.className = '';
-    m.innerHTML = `PDF guardado: ${esc(tilde(out))} · <a href="#" id="open-pdf">abrir</a>`;
+    m.innerHTML = `${say('PDF saved:')} ${esc(tilde(out))} · <a href="#" id="open-pdf">${say('open')}</a>`;
     $('#open-pdf').onclick = (ev) => { ev.preventDefault(); api.openPath(out); };
-  } else setStatus('Exportación cancelada.');
+  } else setStatus(say('Export cancelled.'));
 }
 $('#btn-pdf').onclick = exportPDF;
 
@@ -1592,8 +1592,8 @@ function renderFontList() {
   if (q) list = (fontPick.tab === 'todas' ? sysFonts : list).filter((f) => fold(f).includes(q));
   const box = $('#letras-lista');
   fontObs.disconnect();
-  box.innerHTML = list.length ? list.map((f) => `<button data-f="${esc(f)}" class="${f === fontPick.current ? 'on' : ''}"><span class="muestra">${fontPick.tab === 'mono' ? 'def f(x): return 0 != 1' : 'Apuntes á ñ 123'}</span><span class="nombre">${esc(f)}</span></button>`).join('')
-    : '<p class="mini" style="padding:8px">Ninguna fuente con ese nombre.</p>';
+  box.innerHTML = list.length ? list.map((f) => `<button data-f="${esc(f)}" class="${f === fontPick.current ? 'on' : ''}"><span class="muestra">${fontPick.tab === 'mono' ? 'def f(x): return 0 != 1' : say('Notes á ñ 123')}</span><span class="nombre">${esc(f)}</span></button>`).join('')
+    : ('<p class="mini" style="padding:8px">' + say('No font with that name.') + '</p>');
   $$('button', box).forEach((b) => fontObs.observe(b));
   $('.on', box)?.scrollIntoView({ block: 'center' });
 }
@@ -1610,7 +1610,7 @@ $('#letras-lista').onclick = (e) => {
 };
 
 /* ---------- Código: fuente, tamaño y estilo ---------- */
-const ESTILOS_CODIGO = { libreta: 'Libreta (fondo suave)', invertido: 'Invertido (oscuro)', recuadro: 'Recuadro', 'sin-fondo': 'Sin fondo' };
+const ESTILOS_CODIGO = { libreta: say('Notebook (soft background)'), invertido: say('Inverted (dark)'), recuadro: say('Box'), 'sin-fondo': say('No background') };
 function syncCodigo() {
   const c = { ...M.DEFAULTS, ...nb.meta };
   for (const [k, id] of [['codigo-linea', '#c-linea-f'], ['codigo-bloque', '#c-bloque-f']]) { $(id).textContent = c[k]; $(id).style.fontFamily = `'${c[k]}', monospace`; }
@@ -1632,20 +1632,20 @@ $('#c-colorear').onchange = (e) => setMeta('colorear-codigo', e.target.checked ?
 const PLANTILLAS = {
   formula: '$$ \\frac{a}{b} = \\sqrt{x^2 + y^2} $$',
   'formula-linea': '$E = mc^2$',
-  tabla: '| Concepto | Valor |\n|---|---|\n| uno | 1 |\n| dos | 2 |',
-  codigo: '```python\ndef saludo(nombre):\n    # comentario\n    return f"Hola, {nombre}"\n```',
-  casillas: '[ ] tarea\n[ ] otra tarea',
-  lista: '- idea\n- otra idea',
-  numerada: '1. primero\n2. segundo',
+  tabla: say("| Concept | Value |\n|---|---|\n| one | 1 |\n| two | 2 |"),
+  codigo: say("```python\ndef greet(name):\n    # comment\n    return f\"Hello, {name}\"\n```"),
+  casillas: say("[ ] task\n[ ] another task"),
+  lista: say("- idea\n- another idea"),
+  numerada: say("1. first\n2. second"),
   posit: '> nota',
-  recuadro: '!! importante',
+  recuadro: say('!! important'),
   separador: '---',
-  mapa: ':::mapa Tema central\n- Idea 1\n  - detalle\n  - detalle\n- Idea 2\n- Idea 3\n  - detalle\n:::',
-  arbol: ':::arbol Raíz\n- Rama 1\n  - hoja\n  - hoja\n- Rama 2\n- Rama 3\n:::',
-  flujov: ':::flujo\nInicio\nLeer sensores\n¿Obstáculo?\n  - Sí: girar\n  - No: avanzar\nRepetir\n:::',
-  flujoh: ':::flujoh\nEntrada\nProceso\nSalida\n:::',
-  flujoc: ':::flujoc Ciclo\nPlanificar\nHacer\nVerificar\nActuar\n:::',
-  ejercicio: ':::ejercicio \nEnunciado…\n:::',
+  mapa: say(":::mapa Main topic\n- Idea 1\n  - detail\n  - detail\n- Idea 2\n- Idea 3\n  - detail\n:::"),
+  arbol: say(":::arbol Root\n- Branch 1\n  - leaf\n  - leaf\n- Branch 2\n- Branch 3\n:::"),
+  flujov: say(":::flujo\nStart\nRead sensors\nObstacle?\n  - Yes: turn\n  - No: go on\nRepeat\n:::"),
+  flujoh: say(":::flujoh\nInput\nProcess\nOutput\n:::"),
+  flujoc: say(":::flujoc Cycle\nPlan\nDo\nCheck\nAct\n:::"),
+  ejercicio: say(":::ejercicio \nStatement…\n:::"),
   ejemplo: ':::ejemplo \n…\n:::',
   solucion: ':::solución\n…\n:::',
   definicion: ':::definición \n…\n:::',
@@ -1656,7 +1656,7 @@ const PLANTILLAS = {
   q: ':::q ¿…?\n…\n:::',
   hip: ':::hip \n…\n:::',
   sup: ':::sup \n…\n:::',
-  quote: ':::quote Autor\n…\n:::',
+  quote: say(":::quote Author\n…\n:::"),
   pros: ':::pros\n- \n:::',
   contras: ':::contras\n- \n:::',
   limitaciones: ':::limitaciones\n- \n:::',
@@ -1680,7 +1680,7 @@ async function insertSnippet(t, enLinea = false, sel = null) {
   else ta.setSelectionRange(pos + ins.length, pos + ins.length);
   ta.focus();
   ta.dispatchEvent(new Event('input'));
-  setStatus(vivo() ? 'Insertado.' : 'Insertado. Se verá maquetado al terminar de escribir (Esc).');
+  setStatus(vivo() ? say('Inserted.') : say('Inserted. It will be laid out when you finish writing (Esc).'));
 }
 $('#pop-insertar').onclick = async (e) => {
   const b = e.target.closest('[data-ins]');
@@ -1699,7 +1699,7 @@ function marcarRejilla(f, c) {
     el.classList.toggle('on', r < f && k < c);
     el.classList.toggle('cab', cab && r === 0);
   });
-  $('#tabla-dim').textContent = `${f} × ${c}` + (cab ? ' (1 de cabecera)' : '');
+  $('#tabla-dim').textContent = `${f} × ${c}` + (cab ? (' ' + say('(1 header)')) : '');
 }
 function openTablaPicker() {
   const g = $('#tabla-rejilla');
@@ -1778,7 +1778,7 @@ async function createExample() {
   const dir = await guard(() => api.libNewFolder({ parent: lib.root, name: 'General' }));
   if (!dir) return;
   const E = window.EJEMPLO;
-  const file = await guard(() => api.libNewNotebook({ dir, name: 'Primera libreta', text: '---\n---\n' }));
+  const file = await guard(() => api.libNewNotebook({ dir, name: say('First notebook'), text: '---\n---\n' }));
   if (!file) return;
   const names = {};
   for (const [k, svg] of Object.entries(E.imagenes)) {
@@ -1793,7 +1793,7 @@ async function createExample() {
   if (state.panelW) setPanelW(state.panelW, false);
   toggleEstilo(!state.estiloOculto, false);
   applyTheme(state.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
-  $('#btn-vivo').textContent = vivo() ? '👁 En vivo' : '✎ Sobre la hoja';
+  $('#btn-vivo').textContent = vivo() ? say('👁 Live') : say('✎ On the sheet');
   sysFonts = await api.systemFonts().catch(() => []);
   // fuentes recién descargadas que Chromium aún no conoce: se cargan desde su archivo
   await ensureFont(M.DEFAULTS.letra);
@@ -1848,7 +1848,7 @@ $('#panel-tirador').addEventListener('dblclick', () => setPanelW(400));
    Al empezar una línea (tras «# », «- », «1. », «> », «:::ejercicio »…) o tras . ! ? … y un espacio, la primera
    letra va en mayúscula. No en código, fórmulas, directivas (%% { |) ni tras abreviaturas (etc., p. ej., pág.).
    Ctrl+Z justo después la vuelve a minúscula. Se quita en ⚙ Libreta (vale para todas). */
-const ABREVIATURAS = new Set(['etc', 'ej', 'p', 'pág', 'págs', 'pag', 'fig', 'figs', 'núm', 'num', 'nº', 'aprox', 'vs', 'sr', 'sra', 'srta', 'dr', 'dra', 'prof', 'cap', 'vol', 'art', 'ed', 'cf', 'ss', 'pp', 'min', 'máx', 'max', 'mín', 'apdo', 'avda', 'eq', 'ec', 'obs', 'tel', 'ud', 'uds', 'izq', 'dcha', 'approx', 'resp', 'sig', 'sigs', 'tb', 'tmb', 'vid', 'op', 'cit', 'id', 'ib', 'ibid', 'al']);
+const ABREVIATURAS = new Set(['etc', 'eg', 'ie', 'mr', 'mrs', 'ms', 'ej', 'p', 'pág', 'págs', 'pag', 'fig', 'figs', 'núm', 'num', 'nº', 'aprox', 'vs', 'sr', 'sra', 'srta', 'dr', 'dra', 'prof', 'cap', 'vol', 'art', 'ed', 'cf', 'ss', 'pp', 'min', 'máx', 'max', 'mín', 'apdo', 'avda', 'eq', 'ec', 'obs', 'tel', 'ud', 'uds', 'izq', 'dcha', 'approx', 'resp', 'sig', 'sigs', 'tb', 'tmb', 'vid', 'op', 'cit', 'id', 'ib', 'ibid', 'al']);
 const mayusActiva = () => state.mayusculas !== false;
 let ultimaMayus = null;   // { ta, pos, letra } de la última mayúscula puesta sola
 // escribe como si se tecleara (así no se pierde el historial de Ctrl+Z del cuadro de texto)
@@ -2066,22 +2066,22 @@ $('#btn-estilo').onclick = () => toggleEstilo();
 
 /* ---------- Pestaña de símbolos ---------- */
 const SIMBOLOS = {
-  'Formas': '★ ☆ ✦ ✧ ✱ ✶ ■ □ ▪ ▫ ◼ ◻ ▲ △ ▼ ▽ ▶ ▷ ◀ ◁ ► ◄ ◆ ◇ ❖ ● ○ ◉ ◎ ◐ ◑ ⬤ ◯ ♦ ♢ ♠ ♣ ♥ ♡ ⬟ ⬢ ⬡ ⯃',
-  'Flechas': '→ ← ↑ ↓ ↔ ↕ ⇒ ⇐ ⇔ ⇑ ⇓ ↗ ↘ ↙ ↖ ⟶ ⟵ ⟹ ↦ ↪ ↩ ↺ ↻ ➜ ➝ ➞ ↰ ↱ ⇄ ⇆',
-  'Marcas': '✓ ✔ ✗ ✘ ☐ ☑ ☒ • · ‣ ◦ … † ‡ § ¶ № ° ′ ″ ‰ © ® ™ ※ ⁂ ✎ ✐ ⌘ ⚑ ⚐ ♪ ♫ ☼ ☾ ⚠ ⓘ',
-  'Números': '① ② ③ ④ ⑤ ⑥ ⑦ ⑧ ⑨ ⑩ ❶ ❷ ❸ ❹ ❺ ❻ ❼ ❽ ❾ ❿ ½ ⅓ ¼ ¾ ² ³ ¹ ⁿ ₀ ₁ ₂',
-  'Mates': '± ∓ × ÷ · ≈ ≠ ≡ ≤ ≥ ≪ ≫ ∝ ∞ √ ∑ ∏ ∫ ∮ ∂ ∇ ∆ ∈ ∉ ⊂ ⊆ ∪ ∩ ∅ ∀ ∃ ¬ ∧ ∨ ⊕ ⊗ ⊥ ∥ ∠ ℝ ℕ ℤ ℚ ℂ',
-  'Griego': 'α β γ δ ε ζ η θ λ μ ν ξ π ρ σ τ φ χ ψ ω Γ Δ Θ Λ Ξ Π Σ Φ Ψ Ω',
+  [say('Shapes')]: '★ ☆ ✦ ✧ ✱ ✶ ■ □ ▪ ▫ ◼ ◻ ▲ △ ▼ ▽ ▶ ▷ ◀ ◁ ► ◄ ◆ ◇ ❖ ● ○ ◉ ◎ ◐ ◑ ⬤ ◯ ♦ ♢ ♠ ♣ ♥ ♡ ⬟ ⬢ ⬡ ⯃',
+  [say('Arrows')]: '→ ← ↑ ↓ ↔ ↕ ⇒ ⇐ ⇔ ⇑ ⇓ ↗ ↘ ↙ ↖ ⟶ ⟵ ⟹ ↦ ↪ ↩ ↺ ↻ ➜ ➝ ➞ ↰ ↱ ⇄ ⇆',
+  [say('Marks')]: '✓ ✔ ✗ ✘ ☐ ☑ ☒ • · ‣ ◦ … † ‡ § ¶ № ° ′ ″ ‰ © ® ™ ※ ⁂ ✎ ✐ ⌘ ⚑ ⚐ ♪ ♫ ☼ ☾ ⚠ ⓘ',
+  [say('Numbers')]: '① ② ③ ④ ⑤ ⑥ ⑦ ⑧ ⑨ ⑩ ❶ ❷ ❸ ❹ ❺ ❻ ❼ ❽ ❾ ❿ ½ ⅓ ¼ ¾ ² ³ ¹ ⁿ ₀ ₁ ₂',
+  [say('Maths')]: '± ∓ × ÷ · ≈ ≠ ≡ ≤ ≥ ≪ ≫ ∝ ∞ √ ∑ ∏ ∫ ∮ ∂ ∇ ∆ ∈ ∉ ⊂ ⊆ ∪ ∩ ∅ ∀ ∃ ¬ ∧ ∨ ⊕ ⊗ ⊥ ∥ ∠ ℝ ℕ ℤ ℚ ℂ',
+  [say('Greek')]: 'α β γ δ ε ζ η θ λ μ ν ξ π ρ σ τ φ χ ψ ω Γ Δ Θ Λ Ξ Π Σ Φ Ψ Ω',
 };
 // variación «texto» (U+FE0E) para los que algunas fuentes pintan como emoji de colores
 const VS_TEXTO = new Set('▶ ◀ ▪ ▫ ◼ ◻ ♠ ♣ ♥ ♦ ✔ ☑ ↔ ↕ ↗ ↘ ↙ ↖ ↪ ↩ ⤴ ⤵ ⚠ ✳ ☼ ❖ ✱ ©  ® ™ ⬛ ⬜'.split(' '));
 const simTexto = (c) => (VS_TEXTO.has(c) ? c + '\uFE0E' : c);
 function pintarSimbolos() {
   const rec = (state.simRecientes || []).slice(0, 10);
-  const grupos = (rec.length ? [['Recientes', rec]] : []).concat(Object.entries(SIMBOLOS).map(([g, t]) => [g, t.split(' ').filter(Boolean)]));
+  const grupos = (rec.length ? [[say('Recent'), rec]] : []).concat(Object.entries(SIMBOLOS).map(([g, t]) => [g, t.split(' ').filter(Boolean)]));
   $('#pop-simbolos').innerHTML = grupos.map(([g, cs]) => `<div class="sim-grupo"><small>${g}</small><div class="sim-rejilla">` +
     cs.map((c) => `<button class="sim" data-c="${esc(c)}" title="${esc(c)}">${esc(simTexto(c))}</button>`).join('') + '</div></div>').join('') +
-    '<div class="sim-pie">Clic: se escribe donde estás (si no, se copia) · clic derecho: copiar</div>';
+    ('<div class="sim-pie">' + say('Click: written where you are (otherwise copied) · right click: copy') + '</div>');
 }
 function usarSimbolo(c, copiar) {
   state.simRecientes = [c, ...(state.simRecientes || []).filter((x) => x !== c)].slice(0, 10); persist();
@@ -2092,9 +2092,9 @@ function usarSimbolo(c, copiar) {
     ta.setRangeText(t, a, b, 'end');
     ta.focus();
     ta.dispatchEvent(new Event('input'));
-    setStatus(`«${c}» escrito.`);
+    setStatus(`${say('“')}${c}${say('” written.')}`);
   } else {
-    navigator.clipboard.writeText(t).then(() => setStatus(`«${c}» copiado: pégalo con Ctrl+V.`), () => setStatus('No se pudo copiar.', true));
+    navigator.clipboard.writeText(t).then(() => setStatus(`${say('“')}${c}${say('” copied: paste it with Ctrl+V.')}`), () => setStatus(say('Could not copy.'), true));
   }
 }
 $('#btn-simbolos').onclick = (e) => { pintarSimbolos(); openPop($('#pop-simbolos'), e.currentTarget); };
@@ -2120,7 +2120,7 @@ function ponerTamFoto(tam) {
   const v = lines.join('\n');
   if (ta) { const s0 = ta.selectionStart; ta.value = v; ta.setSelectionRange(Math.min(s0, v.length), Math.min(s0, v.length)); ta.dispatchEvent(new Event('input')); }
   else { nb.pages[i] = v; scheduleSave(); renderSpread(); }
-  $('#foto-v').textContent = tam ? tam + ' %' : 'automático';
+  $('#foto-v').textContent = tam ? tam + ' %' : say('automatic');
 }
 $('#libro').addEventListener('click', (e) => {
   const f = e.target.closest('.foto');
@@ -2130,7 +2130,7 @@ $('#libro').addEventListener('click', (e) => {
   const { lines } = lineaFoto(fotoSel.i, fotoSel.l);
   const m = (lines[fotoSel.l] || '').match(/\|\s*(\d{1,3})\s*%?\s*\]/);
   $('#foto-tam').value = m ? +m[1] : 100;
-  $('#foto-v').textContent = m ? m[1] + ' %' : 'automático';
+  $('#foto-v').textContent = m ? m[1] + ' %' : say('automatic');
   setTimeout(() => { const nf = $(`.slot[data-i="${fotoSel.i}"] .foto[data-l="${fotoSel.l}"]`) || f; closePops(); openPop($('#pop-foto'), nf); }, 60);
 });
 $('#foto-tam').oninput = (e) => ponerTamFoto(+e.target.value);
@@ -2151,7 +2151,7 @@ function reajustarTrasFuentes() {
         const i = +sl.dataset.i;
         if (i < 0 || i >= nb.pages.length) continue;
         const ya = $('.sobra', sl), sobra = overflows($('.area', sl));
-        if (sobra && !ya) sl.insertAdjacentHTML('beforeend', '<button class="sobra" title="Pasa lo que no cabe a una página nueva">↪ No cabe · pasar lo que sobra</button>');
+        if (sobra && !ya) sl.insertAdjacentHTML('beforeend', ('<button class="sobra" title="' + say('Move what does not fit to a new page') + '">' + say('↪ Does not fit · move the rest') + '</button>'));
         else if (!sobra && ya) ya.remove();
       }
       updateBar();
@@ -2218,7 +2218,7 @@ function marcaPos(m, lado, frente, impresa = false) {
 }
 function marcaHTML(m, i, k, lado, frente, impresa = false) {
   const { cls, st } = marcaPos(m, lado, frente, impresa);
-  const tit = impresa ? '' : frente ? 'Arrastra para moverlo · clic para cambiarlo' : `Ir a la página ${i + 1}${m.texto ? ' · ' + m.texto : ''}`;
+  const tit = impresa ? '' : frente ? say('Drag to move it · click to change it') : `${say('Go to page')} ${i + 1}${m.texto ? ' · ' + m.texto : ''}`;
   return `<div class="${cls}" data-i="${i}" data-k="${k}" style="${st}"${tit ? ` title="${esc(tit)}"` : ''}><span>${esc(m.texto || '')}</span></div>`;
 }
 const textoPagina = (i) => (editing?.i === i && edTA() ? edTA().value : nb.pages[i]);
@@ -2303,13 +2303,13 @@ function abrirMarca(i, k, ancla = null) {
   if (!m) return;
   const nombres = Object.entries(M.COLORES_MARCA);
   const libreta = coloresMarcaLibreta();
-  pop.innerHTML = `<div class="titulo"><b>Marcador · página ${i + 1}</b></div>` +
-    `<div class="mk-fila"><span title="Colores a juego con la paleta de esta libreta">Libreta</span><div class="swatches mk-color" data-fila="libreta"></div></div>` +
-    `<div class="mk-fila"><span>Clásicos</span><div class="swatches mk-color" data-fila="clasicos"></div></div>` +
-    `<div class="mk-fila"><span>Borde</span><div class="chips" id="mk-lado"></div></div>` +
+  pop.innerHTML = `<div class="titulo"><b>${say('Bookmark · page')} ${i + 1}</b></div>` +
+    `<div class="mk-fila"><span title="${say('Colours that match the palette of this notebook')}">${say('Notebook')}</span><div class="swatches mk-color" data-fila="libreta"></div></div>` +
+    `<div class="mk-fila"><span>${say('Classic')}</span><div class="swatches mk-color" data-fila="clasicos"></div></div>` +
+    `<div class="mk-fila"><span>${say('Edge')}</span><div class="chips" id="mk-lado"></div></div>` +
     `<input type="text" id="mk-texto" maxlength="16" placeholder="En blanco, unas letras o un símbolo" value="${esc(m.texto || '')}">` +
     `<div class="mk-simbolos">${SIMBOLOS_MARCA.map((s) => `<button data-s="${esc(s)}" title="Poner ${esc(s)}">${esc(s)}</button>`).join('')}</div>` +
-    `<div class="mk-acciones"><button id="mk-blanco">En blanco</button><button id="mk-quitar" class="peligro">Quitar marcador</button></div>`;
+    `<div class="mk-acciones"><button id="mk-blanco">${say('Blank')}</button><button id="mk-quitar" class="peligro">${say('Remove bookmark')}</button></div>`;
   const aplicar = () => { guardarMarcas(i, lista); renderMarcas(); };
   // dos filas de muestras (la de la libreta y la de siempre) y un solo «otro color», al final
   const filas = { libreta, clasicos: nombres.map(([, c]) => c) };
@@ -2330,7 +2330,7 @@ function abrirMarca(i, k, ancla = null) {
   });
   $('.mk-color input', pop).oninput = (e) => { m.color = e.target.value.toLowerCase(); aplicar(); marcarOn(); };
   marcarOn();
-  chips($('#mk-lado', pop), { canto: 'Canto', arriba: 'Arriba', abajo: 'Abajo' }, m.lado, (v) => { m.lado = v; aplicar(); });
+  chips($('#mk-lado', pop), { canto: say('Side'), arriba: say('Top'), abajo: say('Bottom') }, m.lado, (v) => { m.lado = v; aplicar(); });
   const inp = $('#mk-texto', pop);
   inp.oninput = () => { m.texto = inp.value.replace(/%%/g, '%').trim(); aplicar(); };
   inp.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === 'Escape') { ev.stopPropagation(); closePops(); } };
@@ -2361,7 +2361,7 @@ $('#btn-marca').onclick = () => {
   guardarMarcas(i, lista);
   renderMarcas();
   abrirMarca(i, lista.length - 1);
-  setStatus('Marcador puesto: arrástralo por el borde de la página; clic para cambiar el color o escribir en él.');
+  setStatus(say('Bookmark set: drag it along the edge of the page; click to change its colour or write on it.'));
 };
 // En el PDF: solo la punta, por dentro de la hoja y pegada al borde
 function marcasImpresas(pr) {
