@@ -459,7 +459,7 @@ function ponerColores(p) {   // p: { papel: '#hex' }
 }
 function colorTex(rel, nombre, h) { const t = D.T.get(rel), n = M.ponerColor(valor(t), nombre, h); if (n === valor(t)) return; if (t.ed && D.activa === rel) t.ed.todo(n); else { t.texto = n; if (t.ed) t.ed.poner(n); alCambiar(t); } }
 const NOMBRE = { principal: 'Títulos y fondos', secundario: 'Filetes y citas', claro: 'Acento claro', gris: 'Secundario', fondo: 'Fondo de cajas' };
-let generadas = [], pinBusy = false; const PIN = '', pinState = () => (state.pinterest ||= { board: PIN, lastSync: 0, items: [] });
+let generadas = [], pinBusy = false; const PIN = '', pinState = () => (state.pinterest ||= { board: PIN, lastSync: 0, items: SERIE.items() });
 const palCard = (p, k, x = '') => { const c = coloresDoc(), on = M.PAPELES.every((r) => (c[r] || '').toLowerCase() === p[r].toLowerCase()); return `<button class="pal ${on ? 'on' : ''}" data-k="${k}"><span class="pal-h"><i style="inset:0 0 auto 0;height:21px;background:${p.principal}"></i><i style="left:0;right:0;top:21px;height:3px;background:${p.secundario}"></i><i style="left:7px;top:8px;width:34px;height:4px;background:${p.claro};border-radius:2px"></i><i style="left:7px;top:30px;width:26px;height:3px;background:${p.gris}"></i><i style="left:7px;right:7px;top:37px;height:15px;background:${p.fondo};border-left:3px solid ${p.secundario}"></i></span><small>${esc(p.nombre)}</small>${x}</button>`; };
 function pintarPaletas() {
   const p = $('#pop-paletas'), c = coloresDoc(), ps = pinState(), mias = state.paletas || []; if (!generadas.length) generadas = Array.from({ length: 6 }, paletaAlAzar);
@@ -473,7 +473,7 @@ $('#pop-paletas').addEventListener('click', async (e) => {
   const del = e.target.closest('[data-del]'), a = e.target.dataset.a, k = e.target.closest('.pal')?.dataset.k, s = $('#pop-paletas').scrollTop, otra = () => { pintarPaletas(); $('#pop-paletas').scrollTop = s; }; if (del) { state.paletas.splice(+del.dataset.del, 1); persist(); otra(); return; }
   if (a === 'azar') { ponerColores(paletaAlAzar()); otra(); } if (a === 'otras') { generadas = []; otra(); } if (a === 'original') { ponerMeta(Object.fromEntries(Object.keys(D.meta).filter((x) => /^color[-:]/.test(x)).map((x) => [x, '']))); otra(); } if (a === 'pin') syncPinterest();
   if (a === 'guardar') { const c = coloresDoc(), n = await askText('Nombre de la paleta', '', 'Guardar'); if (n) { (state.paletas ||= []).push({ ...M.PALETAS[0], ...c, nombre: n }); persist(); otra(); } }
-  if (a === 'tablero') { const u = await askText('Enlace del tablero público', pinState().board, 'Usar'); if (u) { Object.assign(pinState(), { board: u, items: [], lastSync: 0 }); persist(); syncPinterest(); } }
+  if (a === 'tablero') { const u = await askText('Enlace del tablero público', pinState().board, 'Usar'); if (u) { Object.assign(pinState(), { board: u, items: SERIE.items(), lastSync: 0 }); persist(); syncPinterest(); } }
   if (k) { const x = k[0] === 'i' ? (([i, j]) => pinState().items[i].paletas[j])(k.slice(1).split('_').map(Number)) : { p: M.PALETAS, g: generadas, m: state.paletas }[k[0]][+k.slice(1)]; ponerColores(x); otra(); }
 });
 function pinBadge() { const n = pinState().items.filter((x) => x.nuevo).length; $('#pin-badge').textContent = n; $('#pin-badge').classList.toggle('hidden', !n); }
@@ -542,6 +542,6 @@ document.addEventListener('keydown', (e) => {
 /* ---------- Arranque ---------- */
 const listo = (async () => {
   if (!window.Visor) await new Promise((r) => window.addEventListener('visor', r, { once: true })); state = (await api.loadState()) || {}; ponerTema(state.theme || 'dark'); ponerFs(state.fs || 15); if (state.panelW) ponerPanel(state.panelW, false); $('#cuerpo').classList.toggle('izq', !!state.izq); $('#v-seguir').checked = state.seguir !== false; Visor.alPulsar = pulsarPdf; Visor.alZoom = pintaZoom;
-  const s = await api.snips(); if (s) Editor.cargarSnips(s.texto); await cargarLib(); leerPlantillas(); pinBadge(); if (Date.now() - pinState().lastSync > 7 * 864e5) syncPinterest(true); setStatus(''); $('#status-der').textContent = 'F1: ayuda'; return true;
+  const s = await api.snips(); if (s) Editor.cargarSnips(s.texto); await cargarLib(); leerPlantillas(); pinBadge(); SERIE.refresh(pinState()); if (Date.now() - pinState().lastSync > 7 * 864e5) syncPinterest(true); setStatus(''); $('#status-der').textContent = 'F1: ayuda'; return true;
 })();
 window.listo = listo;

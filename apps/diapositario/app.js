@@ -542,7 +542,7 @@ function quickPalette() {
 /* ---------- Pinterest ---------- */
 const PIN_BOARD = '';
 const WEEK = 7 * 24 * 3600 * 1000;
-const pinState = () => (state.pinterest ||= { board: PIN_BOARD, lastSync: 0, items: [] });
+const pinState = () => (state.pinterest ||= { board: PIN_BOARD, lastSync: 0, items: SERIE.items() });
 const loadImg = (s) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = s; });
 function imagePalette(img, k = 7) {
   const S = 90, sc = Math.min(1, S / Math.max(img.width, img.height));
@@ -642,7 +642,7 @@ $('#pin-board').onclick = async () => {
   const url = await ask('Enlace del tablero público de Pinterest', ps.board);
   if (!url || url === ps.board) return;
   try { if (!/pinterest\./.test(new URL(url).hostname)) throw 0; } catch { setStatus('Ese enlace no es de Pinterest.'); return; }
-  ps.board = url; ps.items = []; ps.lastSync = 0; persist(); syncPinterest();
+  ps.board = url; ps.items = SERIE.items(); ps.lastSync = 0; persist(); syncPinterest();
 };
 function pinsSeen() {
   if (palTab !== 'pin') return;
@@ -1248,5 +1248,5 @@ $('#lib-expand').onclick = () => toggleLib(false);
   if (state.lastFile && folderOf(state.lastFile)) await openDeck(state.lastFile);
   else afterSwitch();
   pinBadge();
-  if (Date.now() - pinState().lastSync > WEEK) syncPinterest({ quiet: true });   // revisión semanal del tablero
+  SERIE.refresh(pinState()); if (Date.now() - pinState().lastSync > WEEK) syncPinterest({ quiet: true });   // revisión semanal del tablero
 })();
