@@ -20,3 +20,5 @@ compilado con LaTeX. Hermana del Libretario, Novelario, Esquemario y Diapositari
 
 Pruebas (nunca tocan los reportes reales): `node pruebas/motor.js` · `node pruebas/plantillas.js <salida> [ids] [--columnas=2]` ·
 `pruebas/app.sh <salida> teclas|reporte|tex|plantillas ['js previo']` (tex y plantillas necesitan `window.HW=…` / `window.IMPORTAR=[…]`).
+
+**Plantillas privadas**: las que no deban ir al repositorio van en `~/.local/share/reportario/plantillas/<id>/`, con la misma forma que las de serie (y `_comun/` para sus `.cls`). Prueba: `privadas`.

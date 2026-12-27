@@ -14,6 +14,9 @@ const DATA_DIR = process.env.REPORTARIO_DATA || path.join(process.env.XDG_DATA_H
 const CACHE = process.env.REPORTARIO_DATA ? path.join(DATA_DIR, 'cache') : path.join(process.env.XDG_CACHE_HOME || path.join(HOME, '.cache'), 'reportario');
 const STATE = path.join(DATA_DIR, 'estado.json');
 const DE_SERIE = path.join(__dirname, 'plantillas'), COMUN = path.join(DE_SERIE, '_comun');
+// Private templates: same layout as the built-in ones (<id>/ and _comun/), but outside the repository
+const PRIVADAS = path.join(DATA_DIR, 'plantillas'), COMUN_PRIV = path.join(PRIVADAS, '_comun');
+const enComun = (f) => { const n = path.basename(f), x = path.join(COMUN, n), y = path.join(COMUN_PRIV, n); return !fs.existsSync(x) && fs.existsSync(y) ? y : x; };
 const FICHA = '.reportario.json';   // marca una carpeta como reporte
 if (process.env.REPORTARIO_DATA) app.setPath('userData', path.join(DATA_DIR, 'electron'));
 
@@ -208,7 +211,7 @@ ipcMain.handle('shell:open', (_e, p) => { puede(p); return shell.openPath(p); })
 ipcMain.handle('shell:mostrar', (_e, p) => { puede(p); shell.showItemInFolder(p); });
 
 /* ---------- Plantillas ---------- */
-const dirPlantilla = (id) => { id = String(id || ''); if (id.startsWith('mia:')) { const d = path.join(misPlantillas(), safeName(id.slice(4))); if (fs.existsSync(path.join(d, 'plantilla.json'))) return d; } else if (/^[\w-]+$/.test(id) && fs.existsSync(path.join(DE_SERIE, id, 'plantilla.json'))) return path.join(DE_SERIE, id); return path.join(DE_SERIE, 'clasico'); };
+const dirPlantilla = (id) => { id = String(id || ''); if (id.startsWith('mia:')) { const d = path.join(misPlantillas(), safeName(id.slice(4))); if (fs.existsSync(path.join(d, 'plantilla.json'))) return d; } else if (/^[\w-]+$/.test(id)) { const d = [DE_SERIE, PRIVADAS].map((x) => path.join(x, id)).find((x) => fs.existsSync(path.join(x, 'plantilla.json'))); if (d) return d; } return path.join(DE_SERIE, 'clasico'); };
 function plantilla(id) {
   const d = dirPlantilla(id), j = readJSON(path.join(d, 'plantilla.json'), {}), mia = d.startsWith(misPlantillas());
   const tex = leerTxt(path.join(d, 'plantilla.tex')) ?? leerTxt(path.join(COMUN, 'plantilla.tex')), mini = path.join(d, 'miniatura.png');
@@ -217,14 +220,14 @@ function plantilla(id) {
 ipcMain.handle('pl:lista', () => {
   const de = (d, pre) => (fs.existsSync(d) ? fs.readdirSync(d).filter((n) => n !== '_comun' && fs.existsSync(path.join(d, n, 'plantilla.json'))).map((n) => plantilla(pre + n)) : []);
   const O = ['Académicas', 'Modernas', 'Cálidas', 'Cortas'];
-  return [...de(misPlantillas(), 'mia:').map((p) => ({ ...p, grupo: 'Mías' })), ...de(DE_SERIE, '').sort((a, b) => O.indexOf(a.grupo) - O.indexOf(b.grupo))];
+  return [...de(misPlantillas(), 'mia:').map((p) => ({ ...p, grupo: 'Mías' })), ...[...de(DE_SERIE, ''), ...de(PRIVADAS, '').filter((p) => p.dir.startsWith(PRIVADAS))].sort((a, b) => O.indexOf(a.grupo) - O.indexOf(b.grupo))];
 });
 ipcMain.handle('pl:leer', (_e, id) => plantilla(id));
 const AUX = /\.(aux|log|out|toc|lof|lot|bbl|blg|bcf|run\.xml|fls|fdb_latexmk|synctex\.gz|synctex|nav|snm|vrb)$|^\.|^__MACOSX$/i;
 // archivos que un reporte necesita de su plantilla: { nombre: ruta }
 function piezas(id) {
   const d = dirPlantilla(id), j = readJSON(path.join(d, 'plantilla.json'), {}), out = {};
-  for (const f of ['reportario.sty', ...(j.archivosComunes || [])]) out[f] = path.join(COMUN, path.basename(f));
+  for (const f of ['reportario.sty', ...(j.archivosComunes || [])]) out[f] = enComun(f);
   const ir = (sub) => { for (const e of fs.readdirSync(path.join(d, sub), { withFileTypes: true })) { const r = path.join(sub, e.name); if (AUX.test(e.name) || (!sub && /^(plantilla\.(json|tex)|miniatura\.png|ejemplo\.(md|bib)|original)$/.test(e.name))) continue; if (e.isDirectory()) ir(r); else out[r] = path.join(d, r); } };
   ir(''); return out;
 }
@@ -322,7 +325,7 @@ ipcMain.handle('tex:compilar', async (_e, { file, dir, principal, ficheros, limp
   const limpiar = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) limpiar(f); else if (!quiere.has(f)) fs.rmSync(f); } }; limpiar(src);
   for (const [r, t] of Object.entries(ficheros)) { const f = path.join(src, r); if (!dentro(f, src)) throw new Error('Ruta no válida'); if (leerTxt(f) !== t) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); } if (path.dirname(r) !== '.') fs.mkdirSync(path.join(out, path.dirname(r)), { recursive: true }); }
   for (const s of listar(dir, /\.tex$/i, 200, 3)) if (s.includes('/')) fs.mkdirSync(path.join(out, path.dirname(s)), { recursive: true });   // \include escribe su .aux ahí
-  const job = trabajo(principal), busca = `${src}:${dir}:${COMUN}:`;
+  const job = trabajo(principal), busca = `${src}:${dir}:${COMUN}:${COMUN_PRIV}:`;
   const env = { ...process.env, TEXINPUTS: busca, BIBINPUTS: busca, BSTINPUTS: busca, max_print_line: '1000', openin_any: 'a' };
   const args = ['-norc', motorTex(ficheros[principal] || ''), '-synctex=1', '-interaction=nonstopmode', '-file-line-error', '-no-shell-escape', '-f', `-jobname=${job}`, `-outdir=${out}`, path.join(src, principal)];
   let salida = '';
