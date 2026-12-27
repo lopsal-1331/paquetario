@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { FILES, blocked, publish } from './publish.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.dirname(HERE);
@@ -65,7 +66,7 @@ async function main() {
   if (!fotos.length) throw new Error('No se pudo descargar ninguna imagen');
   if (args.has('--prueba')) return log('Modo prueba: no llamo a Claude.');
 
-  const FILES = ['motor.js', 'slides.css', 'README.md'];
+  const why = process.env.DIAPO_PUBLISH === '1' ? blocked(APP) : 'DIAPO_PUBLISH is not set';
   for (const f of FILES) fs.copyFileSync(path.join(APP, f), path.join(dir, 'copia', f));
   const restore = (why) => { for (const f of FILES) fs.copyFileSync(path.join(dir, 'copia', f), path.join(APP, f)); log(`Restaurada la copia: ${why}`); };
 
@@ -97,6 +98,11 @@ async function main() {
   try { resumen = fs.readFileSync(path.join(dir, 'NOTAS.md'), 'utf8').split('\n').find((l) => l.trim()).replace(/^#+\s*/, ''); } catch {}
   fs.appendFileSync(path.join(HERE, 'HISTORIAL.md'), `- ${dia}: ${resumen} (${nuevos.length} pin(es); detalles en inspiracion/${dia}/NOTAS.md)\n`);
   log('Hecho: ' + resumen);
-  notify('Diapositario: estilos nuevos', resumen);
+  let subido = '';
+  if (process.env.DIAPO_PUBLISH === '1') {
+    try { if (why) throw new Error(why); if (publish(APP, dia)) subido = ' Subidos a GitHub.'; } catch (e) { subido = ' Sin subir a GitHub: ' + e.message; }
+    log('GitHub:' + (subido || ' nada que subir.'));
+  }
+  notify('Diapositario: estilos nuevos', resumen + subido);
 }
 main().catch((e) => { log('Error: ' + e.message); process.exit(1); });
