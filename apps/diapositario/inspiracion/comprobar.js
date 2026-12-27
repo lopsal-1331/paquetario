@@ -3,6 +3,9 @@
 const fs = require('fs'), path = require('path'), os = require('os');
 const { execSync } = require('child_process');
 global.window = {};
+// every text of the engine needs its Spanish version in es.js
+const ES = require(path.join(__dirname, '..', 'es.js')), missing = new Set();
+global.say = (k) => { if (!Object.hasOwn(ES, k)) missing.add(k); return k.split('¦')[0]; };
 require(path.join(__dirname, '..', 'motor.js'));
 const M = window.Motor;
 let local = new Set();
@@ -22,4 +25,5 @@ for (const id of ids) {
   if (!ok) bad++;
   console.log(`${ok ? '✓' : '✗'} ${id.padEnd(12)} texto/fondo ${c('tinta', 'fondo')} (≥7) · texto/suave ${c('tinta', 'suave')} (≥5,5) · acento/fondo ${c('acento', 'fondo')} (≥3) · acento2/fondo ${c('acento2', 'fondo')} (≥2,2) · decoración ${M.DECORACIONES[e.decoracion] ? e.decoracion : '✗ ' + e.decoracion} · ${fonts.join(' / ')}`);
 }
+if (missing.size) { bad++; console.log('✗ missing in es.js: ' + [...missing].join(' | ')); }
 process.exit(bad ? 1 : 0);

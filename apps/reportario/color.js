@@ -60,7 +60,7 @@ function paletaDesde(h1, c1, h2, c2, nombre) {
   let S = 0.58, secundario = oklch(S, Math.min(Math.max(c2, 0.07), 0.19), h2); while (contraste(secundario, '#ffffff') < 4.5 && S > 0.3) secundario = oklch((S -= 0.02), Math.min(Math.max(c2, 0.07), 0.17), h2);
   return { nombre, principal, secundario, claro: oklch(0.82, Math.min(Math.max(c2 * 0.6, 0.05), 0.1), h2), gris: oklch(0.5, 0.02, h1), fondo: oklch(0.97, Math.min(c2 * 0.12, 0.018), h2) };
 }
-function paletaAlAzar() { const r = (a, b) => a + Math.random() * (b - a), h = r(0, 360), h2 = (h + [0, 25, -30, 120, 150, 180, 210][Math.floor(Math.random() * 7)] + r(-12, 12) + 360) % 360; return paletaDesde(h, r(0.03, 0.1), h2, r(0.09, 0.18), 'Al azar'); }
+function paletaAlAzar() { const r = (a, b) => a + Math.random() * (b - a), h = r(0, 360), h2 = (h + [0, 25, -30, 120, 150, 180, 210][Math.floor(Math.random() * 7)] + r(-12, 12) + 360) % 360; return paletaDesde(h, r(0.03, 0.1), h2, r(0.09, 0.18), say('Random')); }
 function paletasDePin(cols) {
   if (!cols.length) return []; const hd = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b)), osc = [...cols].sort((a, b) => a.L - b.L)[0];
   const viv = cols.filter((c) => c.C > 0.035).sort((a, b) => b.C * Math.sqrt(b.w) - a.C * Math.sqrt(a.w)), v1 = viv[0] || cols[0], v2 = viv.find((c) => hd(c.H, v1.H) > 35);

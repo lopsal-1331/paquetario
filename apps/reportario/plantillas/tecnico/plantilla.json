@@ -14,5 +14,13 @@
     "portada": "cabecera",
     "tablas": "color",
     "tipo": "Informe técnico"
+  },
+  "en": {
+    "nombre": "Technical report",
+    "grupo": "Modern",
+    "descripcion": "Colour band, sans serif font and section numbers in blocks",
+    "defecto": {
+      "tipo": "Technical report"
+    }
   }
 }

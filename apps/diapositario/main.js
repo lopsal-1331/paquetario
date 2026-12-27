@@ -11,6 +11,7 @@ const SELFTEST = process.env.DIAPO_SELFTEST;   // carpeta de salida de la autopr
 const FONT_ROOT = path.join(process.env.XDG_DATA_HOME || path.join(HOME, '.local/share'), 'fonts');
 const FONT_DIR = path.join(FONT_ROOT, 'diapositario');
 const FONT_DIRS = [FONT_DIR, path.join(FONT_ROOT, 'esquemario')];   // también las que instalaste desde el Esquemario
+const say = require('./i18n.js')(DATA_DIR, 'DIAPO');   // interface language
 const STATE = path.join(DATA_DIR, 'estado.json');
 
 
@@ -111,7 +112,7 @@ ipcMain.handle('lib:list', () => {
 
 ipcMain.handle('lib:choose-root', async () => {
   const r = await dialog.showOpenDialog(win, {
-    title: 'Carpeta de la biblioteca de presentaciones', defaultPath: libRoot(),
+    title: say('Folder of the presentation library'), defaultPath: libRoot(),
     properties: ['openDirectory', 'createDirectory'],
   });
   if (r.canceled || !r.filePaths[0]) return null;
@@ -123,7 +124,7 @@ ipcMain.handle('lib:choose-root', async () => {
 
 ipcMain.handle('lib:read', (_e, file) => (inside(file) && fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null));
 ipcMain.handle('lib:write', (_e, { file, text }) => {
-  if (!inside(file)) throw new Error('Fuera de la biblioteca');
+  if (!inside(file)) throw new Error(say('Outside the library'));
   fs.writeFileSync(file, text);
   return true;
 });
@@ -132,7 +133,7 @@ ipcMain.handle('lib:new-subject', (_e, name) => {
   name = safeName(name);
   if (!name) return null;
   const dir = path.join(libRoot(), name);
-  if (fs.existsSync(dir)) throw new Error('Ya existe una carpeta con ese nombre');
+  if (fs.existsSync(dir)) throw new Error(say('There is already a folder with that name'));
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 });
@@ -141,7 +142,7 @@ ipcMain.handle('lib:new-topic', (_e, { dir, name, text }) => {
   name = safeName(name);
   if (!name || !inside(path.join(dir, 'x'))) return null;
   const file = path.join(dir, name + '.md');
-  if (fs.existsSync(file)) throw new Error('Ya existe una presentación con ese nombre');
+  if (fs.existsSync(file)) throw new Error(say('There is already a presentation with that name'));
   fs.writeFileSync(file, text);
   return file;
 });
@@ -152,7 +153,7 @@ ipcMain.handle('lib:rename', (_e, { from, name }) => {
   const isFile = from.endsWith('.md');
   const to = path.join(path.dirname(from), name + (isFile ? '.md' : ''));
   if (to === from) return from;
-  if (fs.existsSync(to)) throw new Error('Ya existe ese nombre');
+  if (fs.existsSync(to)) throw new Error(say('That name already exists'));
   fs.renameSync(from, to);
   return to;
 });
@@ -161,18 +162,18 @@ ipcMain.handle('lib:new-folder', (_e, { parent, name }) => {
   name = safeName(name);
   if (!name || !inside(path.join(parent, 'x'))) return null;
   const dir = path.join(parent, name);
-  if (fs.existsSync(dir)) throw new Error('Ya existe una carpeta con ese nombre');
+  if (fs.existsSync(dir)) throw new Error(say('There is already a folder with that name'));
   fs.mkdirSync(dir);
   return dir;
 });
 
 // Mueve un tema (.md) o una subcarpeta a otra carpeta de la biblioteca
 ipcMain.handle('lib:move', (_e, { file, toDir }) => {
-  if (!inside(file) || !inside(path.join(toDir, 'x'))) throw new Error('Fuera de la biblioteca');
+  if (!inside(file) || !inside(path.join(toDir, 'x'))) throw new Error(say('Outside the library'));
   const to = path.join(toDir, path.basename(file));
   if (to === file) return file;
-  if (path.resolve(toDir + path.sep).startsWith(path.resolve(file) + path.sep)) throw new Error('No se puede mover una carpeta dentro de sí misma');
-  if (fs.existsSync(to)) throw new Error('Ya hay algo con ese nombre en la carpeta de destino');
+  if (path.resolve(toDir + path.sep).startsWith(path.resolve(file) + path.sep)) throw new Error(say('A folder cannot be moved into itself'));
+  if (fs.existsSync(to)) throw new Error(say('There is already something with that name in the destination folder'));
   fs.renameSync(file, to);
   return to;
 });
@@ -187,7 +188,7 @@ ipcMain.handle('lib:trash', async (_e, p) => {
 ipcMain.handle('pdf:export', async (_e, { suggested, dir }) => {
   if (SELFTEST) return writePDF(path.join(SELFTEST, (suggested || 'diapositivas') + '.pdf'));
   const r = await dialog.showSaveDialog(win, {
-    title: 'Exportar PDF',
+    title: say('Export PDF'),
     defaultPath: path.join(dir && inside(path.join(dir, 'x')) ? dir : libRoot(), (suggested || 'diapositivas') + '.pdf'),
     filters: [{ name: 'PDF', extensions: ['pdf'] }],
   });
@@ -262,7 +263,7 @@ ipcMain.handle('fonts:google-install', async (_e, { family, styles }) => {
   const url = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family).replace(/%20/g, '+')}:${q}`;
   const css = await (await fetch(url)).text();
   const urls = [...new Set([...css.matchAll(/url\((https:[^)]+\.ttf)\)/g)].map((m) => m[1]))];
-  if (!urls.length) throw new Error('Google Fonts no devolvió archivos para ' + family);
+  if (!urls.length) throw new Error((say('Google Fonts returned no files for') + ' ') + family);
   const dir = path.join(FONT_DIR, family.replace(/[^\w\- ]/g, ''));
   fs.mkdirSync(dir, { recursive: true });
   const files = [];
@@ -282,10 +283,10 @@ const unXml = (t) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 ipcMain.handle('pin:fetch', async (_e, { board, known = [] }) => {
   const u = new URL(board);
-  if (!/(^|\.)pinterest\.[a-z.]+$/.test(u.hostname)) throw new Error('No es un enlace de Pinterest');
+  if (!/(^|\.)pinterest\.[a-z.]+$/.test(u.hostname)) throw new Error(say('It is not a Pinterest link'));
   const rss = `https://${u.hostname}${u.pathname.replace(/\/+$/, '').replace(/\.rss$/, '')}.rss`;
   const res = await fetch(rss, { headers: { 'User-Agent': PIN_UA } });
-  if (!res.ok) throw new Error(`Pinterest respondió ${res.status} (¿el tablero es público?)`);
+  if (!res.ok) throw new Error(`${say('Pinterest answered')} ${res.status} ${say('(is the board public?)')}`);
   const xml = await res.text();
   const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]) => {
     const tag = (t) => unXml((it.match(new RegExp(`<${t}>([\\s\\S]*?)</${t}>`)) || [, ''])[1]).trim();
@@ -310,8 +311,8 @@ ipcMain.handle('pin:fetch', async (_e, { board, known = [] }) => {
 
 ipcMain.handle('fonts:import-file', async () => {
   const r = await dialog.showOpenDialog(win, {
-    title: 'Añadir fuente desde archivo',
-    filters: [{ name: 'Fuentes', extensions: ['ttf', 'otf', 'woff', 'woff2'] }],
+    title: say('Add a font from a file'),
+    filters: [{ name: say('Fonts'), extensions: ['ttf', 'otf', 'woff', 'woff2'] }],
     properties: ['openFile', 'multiSelections'],
   });
   if (r.canceled) return [];
@@ -335,19 +336,19 @@ function uniqueIn(dir, name) {
 }
 // { md, name, data(base64) } o { md, from(ruta) } → ruta relativa «imagenes/x.png»
 ipcMain.handle('img:save', (_e, { md, name, data, from }) => {
-  if (!inside(md)) throw new Error('Fuera de la biblioteca');
+  if (!inside(md)) throw new Error(say('Outside the library'));
   const dir = path.join(path.dirname(md), 'imagenes');
   fs.mkdirSync(dir, { recursive: true });
   const fname = uniqueIn(dir, from ? path.basename(from) : name || 'pegada.png');
-  if (!IMG_EXT.test(fname)) throw new Error('No parece una imagen');
+  if (!IMG_EXT.test(fname)) throw new Error(say('It does not look like an image'));
   if (from) fs.copyFileSync(from, path.join(dir, fname));
   else fs.writeFileSync(path.join(dir, fname), Buffer.from(data, 'base64'));
   return 'imagenes/' + fname;
 });
 ipcMain.handle('img:pick', async (_e, { md }) => {
   const r = await dialog.showOpenDialog(win, {
-    title: 'Insertar imagen', properties: ['openFile', 'multiSelections'],
-    filters: [{ name: 'Imágenes', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif'] }],
+    title: say('Insert image'), properties: ['openFile', 'multiSelections'],
+    filters: [{ name: say('Images'), extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif'] }],
   });
   if (r.canceled) return [];
   const dir = path.join(path.dirname(md), 'imagenes');
@@ -360,7 +361,7 @@ ipcMain.handle('win:fullscreen', (_e, on) => { win.setFullScreen(!!on); return t
 ipcMain.handle('presenter:open', () => {
   if (presenter && !presenter.isDestroyed()) { presenter.focus(); return true; }
   presenter = new BrowserWindow({
-    width: 1200, height: 760, title: 'Diapositario · presentadora', backgroundColor: '#16151a', show: !SELFTEST,
+    width: 1200, height: 760, title: say('Diapositario · presenter'), backgroundColor: '#16151a', show: !SELFTEST,
     icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
   });

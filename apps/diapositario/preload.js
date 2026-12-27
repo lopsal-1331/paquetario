@@ -37,3 +37,4 @@ contextBridge.exposeInMainWorld('api', {
   filePath: (f) => webUtils.getPathForFile(f),
   fileURL: (p) => pathToFileURL(p).href,
 });
+contextBridge.exposeInMainWorld('language', { now: ipcRenderer.sendSync('lang:get'), set: (l) => ipcRenderer.invoke('lang:set', l) });

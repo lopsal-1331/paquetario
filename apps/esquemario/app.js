@@ -491,20 +491,20 @@ async function renderDocs(docs) {
 
 async function render() {
   if (!current) {
-    $('#pages').innerHTML = '<div class="empty-lib" style="font-size:14px;margin-top:80px">Elige un tema a la izquierda, o crea una asignatura con ＋.</div>';
+    $('#pages').innerHTML = ('<div class="empty-lib" style="font-size:14px;margin-top:80px">' + say('Choose a topic on the left, or create a subject with ＋.') + '</div>');
     $('#status-pages').textContent = '';
     return;
   }
   const { total, warnings, sections } = await renderDocs([{ text: src.value, subject: current.subject }]);
-  $('#status-pages').textContent = total === 1 ? '1 página' : `${total} páginas`;
+  $('#status-pages').textContent = total === 1 ? say('1 page') : `${total} ${say('pages')}`;
   const msg = $('#status-msg');
   if (!sections) {
-    setStatus('Empieza una página con «# Título» y una caja con «## Título».');
+    setStatus(say('Start a page with “# Title” and a box with “## Title”.'));
   } else if (warnings) {
-    msg.textContent = `⚠ ${warnings} caja(s) no caben en una página: pártelas en dos o baja el tamaño de letra.`;
+    msg.textContent = `⚠ ${warnings} ${say('box(es) do not fit in a page: split them or use a smaller font.')}`;
     msg.className = 'warn';
   } else if (msg.className === 'warn') {
-    setStatus('Listo');
+    setStatus(say('Ready'));
   }
 }
 
@@ -564,7 +564,7 @@ async function saveNow() {
 
 function updateTitle() {
   const f = $('#filename');
-  f.textContent = current ? current.path : 'ningún tema abierto';
+  f.textContent = current ? current.path : say('no topic open');
   f.classList.toggle('dirty', savePending);
   document.title = current ? `${current.name} · ${current.subject} — Esquemario` : 'Esquemario';
 }
@@ -608,14 +608,14 @@ async function loadLib() {
   const nodeHTML = (n, isSubj) => `
     <div class="node ${isSubj ? 'subj' : 'folder'}${open.has(n.dir) ? ' open' : ''}" data-dir="${esc(n.dir)}" data-name="${esc(n.name)}"${isSubj ? '' : ' draggable="true"'}>
       <div class="row"><span class="tw">▸</span>${isSubj ? '' : '<span class="ficon">▤</span>'}<span class="name">${esc(n.name)}</span>
-        <button class="add-folder" title="Nueva subcarpeta">⊞</button><button class="add" title="Nuevo tema">＋</button></div>
+        <button class="add-folder" title="${say('New subfolder')}">⊞</button><button class="add" title="${say('New topic')}">＋</button></div>
       <div class="temas">${children(n).map((c) => (c.tema ? topicHTML(c.tema) : nodeHTML(c.folder, false))).join('') ||
-        '<div class="empty-lib" style="padding:4px 8px">Vacía · ＋ tema · ⊞ subcarpeta</div>'}</div>
+        ('<div class="empty-lib" style="padding:4px 8px">' + say('Empty · ＋ topic · ⊞ subfolder') + '</div>')}</div>
     </div>`;
   $('#tree').innerHTML = lib.subjects.length ? lib.subjects.map((s) => nodeHTML(s, true)).join('')
-    : '<div class="empty-lib">Aún no hay asignaturas.<br>Pulsa ＋ para crear la primera.</div>';
+    : ('<div class="empty-lib">' + say('There are no subjects yet.') + '<br>' + say('Press ＋ to create the first one.') + '</div>');
   $('#btn-root').textContent = '📁 ' + tilde(lib.root);
-  $('#btn-root').title = 'Carpeta de la biblioteca: ' + lib.root + '\nClic para cambiarla';
+  $('#btn-root').title = (say('Library folder:') + ' ') + lib.root + ("\n" + say('Click to change it'));
 }
 
 async function openTopic(file) {
@@ -665,7 +665,7 @@ function markOpen(dir) {
 }
 
 async function newSubject() {
-  const name = await ask('Nueva asignatura', '');
+  const name = await ask(say('New subject'), '');
   if (!name) return;
   await guard(async () => {
     const dir = await window.api.libNewSubject(name);
@@ -676,7 +676,7 @@ async function newSubject() {
 }
 
 async function newFolder(parent) {
-  const name = await ask(`Nueva subcarpeta en ${folderLabel(parent)}`, '');
+  const name = await ask(`${say('New subfolder in')} ${folderLabel(parent)}`, '');
   if (!name) return;
   await guard(async () => {
     const dir = await window.api.libNewFolder({ parent, name });
@@ -692,7 +692,7 @@ function topicTemplate(subjName, num, title, meta) {
   return `---\ncaja: ${m.caja}\ntitulo: ${m.titulo}\nnegrita: ${m.negrita}\n` +
     `fuente-titulos: ${m['fuente-titulos']}\nfuente-texto: ${m['fuente-texto']}\nletra: ${m.letra}\n` +
     `subrayar-negrita: ${m['subrayar-negrita']}\nformato: ${m.formato}\n---\n\n` +
-    `# ${num} ${title}\nSubtítulo del tema\n[${subjName.toUpperCase()}]\n\n## Primera caja\n- \n`;
+    `# ${num} ${title}\n${say('Subtitle of the topic')}\n[${subjName.toUpperCase()}]\n\n## ${say('First box')}\n- \n`;
 }
 
 async function newTopic(dir) {
@@ -700,7 +700,7 @@ async function newTopic(dir) {
   if (!node || !subj) return;
   const nums = node.temas.map((t) => parseInt(t.name, 10)).filter((n) => !isNaN(n));
   const next = String((nums.length ? Math.max(...nums) : 0) + 1).padStart(2, '0');
-  const name = await ask(`Nuevo tema en ${folderLabel(dir)}`, `${next} `);
+  const name = await ask(`${say('New topic in')} ${folderLabel(dir)}`, `${next} `);
   if (!name) return;
   // hereda colores y fuentes: del tema abierto si es de esta asignatura, si no del último tema de la carpeta/asignatura
   let meta = {};
@@ -720,11 +720,11 @@ async function newTopic(dir) {
 }
 
 // kind: 'topic' | 'folder' | 'subject'
-const KIND = { topic: 'tema', folder: 'carpeta', subject: 'asignatura' };
+const KIND = { topic: say('topic'), folder: say('folder'), subject: say('subject') };
 const movedPath = (p, from, to) => (p === from ? to : p.startsWith(from + '/') ? to + p.slice(from.length) : p);
 
 async function renameItem(path, oldName, kind) {
-  const name = await ask(`Renombrar ${KIND[kind]}`, oldName);
+  const name = await ask(`${say('Rename')} ${KIND[kind]}`, oldName);
   if (!name || name === oldName) return;
   await saveNow();
   await guard(async () => {
@@ -738,16 +738,16 @@ async function renameItem(path, oldName, kind) {
 }
 
 async function trashItem(path, name, kind) {
-  const what = { topic: `el tema «${name}»`, folder: `la carpeta «${name}» y todo lo que contiene`,
-    subject: `la asignatura «${name}» y todos sus temas` }[kind];
-  if (!confirm(`¿Mover ${what} a la papelera?`)) return;
+  const what = { topic: `${say('the topic “')}${name}${say('”')}`, folder: `${say('the folder “')}${name}${say('” and everything in it')}`,
+    subject: `${say('the subject “')}${name}${say('” and all its topics')}` }[kind];
+  if (!confirm(`${say('Move')} ${what} ${say('to the trash?')}`)) return;
   await saveNow();
   await guard(async () => {
     await window.api.libTrash(path);
     if (current && (current.file === path || current.file.startsWith(path + '/'))) { current = null; src.value = ''; }
     await loadLib();
     afterSwitch();
-    setStatus(`Movido a la papelera: ${name}`);
+    setStatus(`${say('Moved to the trash:')} ${name}`);
   });
 }
 
@@ -788,17 +788,17 @@ async function moveItem(path, toDir) {
     markOpen(toDir);
     await loadLib();
     if (reopen) await openTopic(reopen);
-    setStatus(`Movido «${path.split('/').pop().replace(/\.md$/, '')}» a ${folderLabel(toDir)}`);
+    setStatus(`${say('Moved “')}${path.split('/').pop().replace(/\.md$/, '')}${say('”')} ${say('to')} ${folderLabel(toDir)}`);
   });
 }
 
 function moveMenu(e, path) {
   const targets = allFolders().filter((n) => canMove(path, n.dir));
-  if (!targets.length) { setStatus('No hay otra carpeta: crea una asignatura con ＋ o una subcarpeta con ⊞.'); return; }
+  if (!targets.length) { setStatus(say('There is no other folder: create a subject with ＋ or a subfolder with ⊞.')); return; }
   setTimeout(() => showCtx(e, [
     ...targets.map((n) => ({ label: '→ ' + esc(folderLabel(n.dir)), run: () => moveItem(path, n.dir) })),
-    { label: '＋ Nueva asignatura…', run: async () => {
-      const name = await ask('Nueva asignatura', '');
+    { label: say('＋ New subject…'), run: async () => {
+      const name = await ask(say('New subject'), '');
       if (!name) return;
       await guard(async () => { const dir = await window.api.libNewSubject(name); await loadLib(); await moveItem(path, dir); });
     } },
@@ -848,23 +848,23 @@ $('#tree').addEventListener('contextmenu', (e) => {
   if (topic) {
     const { file, name } = topic.dataset;
     showCtx(e, [
-      { label: 'Abrir', run: () => openTopic(file) },
-      { label: 'Renombrar…', run: () => renameItem(file, name, 'topic') },
-      { label: 'Mover a…', run: () => moveMenu(e, file) },
-      { label: 'Exportar PDF del tema', run: async () => { await openTopic(file); exportTopic(); } },
-      { label: 'Mover a la papelera', danger: true, run: () => trashItem(file, name, 'topic') },
+      { label: say('Open'), run: () => openTopic(file) },
+      { label: say('Rename…'), run: () => renameItem(file, name, 'topic') },
+      { label: say('Move to…'), run: () => moveMenu(e, file) },
+      { label: say('Export topic PDF'), run: async () => { await openTopic(file); exportTopic(); } },
+      { label: say('Move to trash'), danger: true, run: () => trashItem(file, name, 'topic') },
     ]);
   } else if (node) {
     const { dir, name } = node.dataset;
     const kind = node.classList.contains('subj') ? 'subject' : 'folder';
     showCtx(e, [
-      { label: 'Nuevo tema…', run: () => newTopic(dir) },
-      { label: 'Nueva subcarpeta…', run: () => newFolder(dir) },
-      { label: `Exportar PDF de la ${KIND[kind]}`, run: () => exportSubject(dir) },
-      { label: 'Renombrar…', run: () => renameItem(dir, name, kind) },
-      ...(kind === 'folder' ? [{ label: 'Mover a…', run: () => moveMenu(e, dir) }] : []),
-      { label: 'Abrir la carpeta', run: () => window.api.openPath(dir) },
-      { label: 'Mover a la papelera', danger: true, run: () => trashItem(dir, name, kind) },
+      { label: say('New topic…'), run: () => newTopic(dir) },
+      { label: say('New subfolder…'), run: () => newFolder(dir) },
+      { label: `${say('Export PDF of the')} ${KIND[kind]}`, run: () => exportSubject(dir) },
+      { label: say('Rename…'), run: () => renameItem(dir, name, kind) },
+      ...(kind === 'folder' ? [{ label: say('Move to…'), run: () => moveMenu(e, dir) }] : []),
+      { label: say('Open the folder'), run: () => window.api.openPath(dir) },
+      { label: say('Move to trash'), danger: true, run: () => trashItem(dir, name, kind) },
     ]);
   }
 });
@@ -882,46 +882,46 @@ $('#btn-root').onclick = async () => {
 function pdfDone(p) {
   const msg = $('#status-msg');
   msg.className = '';
-  msg.innerHTML = `PDF guardado: ${esc(tilde(p))} · <a href="#" id="open-pdf" style="color:var(--ui-accent)">abrir</a>`;
+  msg.innerHTML = `${say('PDF saved:')} ${esc(tilde(p))} · <a href="#" id="open-pdf" style="color:var(--ui-accent)">${say('open')}</a>`;
   $('#open-pdf').onclick = (e) => { e.preventDefault(); window.api.openPath(p); };
 }
 const cleanName = (s) => s.replace(/[\/\\:*?"<>|]/g, '').trim();
 
 async function exportTopic() {
-  if (!current) { setStatus('Abre un tema primero.'); return; }
+  if (!current) { setStatus(say('Open a topic first.')); return; }
   await saveNow();
   await render();
-  setStatus('Generando PDF…');
+  setStatus(say('Making the PDF…'));
   const p = await window.api.exportPDF({ suggested: cleanName(`${current.subject} - ${current.name}`) });
-  if (p) pdfDone(p); else setStatus('Listo');
+  if (p) pdfDone(p); else setStatus(say('Ready'));
 }
 
 async function exportSubject(dir = current?.dir) {
   const node = dir && findFolder(dir), subj = dir && subjectOf(dir);
-  if (!node || !subj) { setStatus('Abre un tema o elige una asignatura (clic derecho).'); return; }
+  if (!node || !subj) { setStatus(say('Open a topic or choose a subject (right click).')); return; }
   const temas = allTopics(node);
-  if (!temas.length) { setStatus('Esa carpeta no tiene temas.'); return; }
+  if (!temas.length) { setStatus(say('That folder has no topics.')); return; }
   await saveNow();
-  setStatus(`Maquetando ${temas.length} temas…`);
+  setStatus(`${say('Laying out')} ${temas.length} ${say('topics…')}`);
   const docs = [];
   for (const t of temas) docs.push({ text: (await window.api.libRead(t.file)) || '', subject: subj.name });
   const { total } = await renderDocs(docs);
-  setStatus(`Generando PDF (${total} páginas)…`);
-  const p = await window.api.exportPDF({ suggested: cleanName(`Esquemas_${folderLabel(node.dir).replace(/ › /g, '-').replace(/\s+/g, '_')}`) });
+  setStatus(`${say('Making the PDF (')}${total} ${say('pages)…')}`);
+  const p = await window.api.exportPDF({ suggested: cleanName(`${say('Outlines_')}${folderLabel(node.dir).replace(/ › /g, '-').replace(/\s+/g, '_')}`) });
   await render();                          // volver a la vista del tema abierto
-  if (p) pdfDone(p); else setStatus('Listo');
+  if (p) pdfDone(p); else setStatus(say('Ready'));
 }
 
 /* ---------------------------------------------------------
    Editor: insertar, atajos, ir a la caja
    --------------------------------------------------------- */
 const SNIPPETS = {
-  page: '\n# 02 Nuevo tema\nSubtítulo del tema\n[BLOQUE]\n\n## Primera caja\n- \n',
-  card: '\n## Título de la caja\n- \n',
-  wide: '\n## Título de la caja {ancha}\n\n',
-  table: '| Columna | Columna |\n|---|---|\n| | |\n',
-  flow: '=> Paso 1 -> Paso 2 -> Paso 3\n',
-  note: '> Nota importante\n',
+  page: ("\n" + say("# 02 New topic\nSubtitle of the topic\n[BLOCK]\n\n## First box\n-") + " \n"),
+  card: ("\n" + say("## Title of the box\n-") + " \n"),
+  wide: ("\n" + say('## Title of the box {ancha}') + "\n\n"),
+  table: (say("| Column | Column |\n|---|---|\n| | |") + "\n"),
+  flow: (say('=> Step 1 -> Step 2 -> Step 3') + "\n"),
+  note: (say('> Important note') + "\n"),
   math: '$$\nx = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}\n$$\n',
   col: '---\n',
 };
@@ -1088,11 +1088,11 @@ function swatches(el, colors) {
   el.onclick = (e) => { const c = e.target.dataset.c; if (c) setFromHex(c); };
 }
 
-const SLOT_NAMES = { caja: 'Color de caja y subrayado', titulo: 'Color de los títulos', negrita: 'Color de la negrita' };
+const SLOT_NAMES = { caja: say('Colour of boxes and underline'), titulo: say('Colour of titles'), negrita: say('Colour of bold text') };
 
 function openColor(slot, anchor) {
   closePops();
-  if (!current) { setStatus('Abre un tema primero.'); return; }
+  if (!current) { setStatus(say('Open a topic first.')); return; }
   cSlot = slot;
   const pop = $('#color-pop');
   $('.pop-title', pop).textContent = SLOT_NAMES[slot];
@@ -1122,14 +1122,14 @@ function rememberColor() {
 function renderCombos() {
   const list = $('#combo-list');
   if (!state.combos.length) {
-    list.innerHTML = '<div class="mini">Aún no hay combinaciones guardadas.</div>';
+    list.innerHTML = ('<div class="mini">' + say('There are no saved combinations yet.') + '</div>');
     return;
   }
   list.innerHTML = state.combos.map((c, i) => `
     <div class="combo" data-i="${i}">
       <i style="background:${c.caja}"></i><i style="background:${c.titulo}"></i><i style="background:${c.negrita}"></i>
       <span class="mini">${c.caja} · ${c.titulo} · ${c.negrita}</span>
-      <button class="del" data-del="${i}" title="Borrar">✕</button>
+      <button class="del" data-del="${i}" title="${say('Delete')}">✕</button>
     </div>`).join('');
 }
 $('#combo-list').addEventListener('click', (e) => {
@@ -1230,7 +1230,7 @@ function currentCombo() {
   return { caja: m.caja.toUpperCase(), titulo: m.titulo.toUpperCase(), negrita: m.negrita.toUpperCase() };
 }
 function applyCombo(c, { remember = true } = {}) {
-  if (!current) { setStatus('Abre un tema primero.'); return; }
+  if (!current) { setStatus(say('Open a topic first.')); return; }
   const prev = currentCombo();
   if (remember && !sameCombo(prev, c)) { genHistory.push(prev); if (genHistory.length > 30) genHistory.shift(); }
   setMeta('caja', c.caja, { relayout: false });
@@ -1240,18 +1240,18 @@ function applyCombo(c, { remember = true } = {}) {
 function miniCard(c) {
   const sobre = luminance(c.titulo) > 0.45 ? '#1f2328' : '#ffffff';
   return `<div class="gen-card" style="--g-caja:${c.caja};--g-titulo:${c.titulo};--g-negrita:${c.negrita};--g-sobre:${sobre}">
-    <b class="h">Título de caja<i class="pill">01</i></b>
-    <span class="t">Texto con <strong>negrita</strong> y <u>subrayado</u></span></div>`;
+    <b class="h">${say('Box title')}<i class="pill">01</i></b>
+    <span class="t">${say('Text with')} <strong>${say('bold')}</strong> ${say('and')} <u>${say('underline')}</u></span></div>`;
 }
 function renderGen(fresh = true) {
   if (fresh) genItems = Array.from({ length: 4 }, () => genCombo(genMode));
   const saved = (c) => state.combos.some((x) => sameCombo(x, c));
   $('#gen-list').innerHTML = genItems.map((c, i) => `
-    <div class="combo gen" data-g="${i}" title="${c.caja} · ${c.titulo} · ${c.negrita} — clic para aplicar">
+    <div class="combo gen" data-g="${i}" title="${c.caja} · ${c.titulo} · ${c.negrita} ${say('— click to apply')}">
       ${miniCard(c)}
-      <button class="save${saved(c) ? ' on' : ''}" data-save="${i}" title="Guardar en ★">${saved(c) ? '★' : '☆'}</button>
+      <button class="save${saved(c) ? ' on' : ''}" data-save="${i}" title="${say('Save in ★')}">${saved(c) ? '★' : '☆'}</button>
     </div>`).join('') +
-    (genHistory.length ? '<button id="gen-undo" class="ghost">↶ Volver a la anterior</button>' : '');
+    (genHistory.length ? ('<button id="gen-undo" class="ghost">' + say('↶ Back to the previous one') + '</button>') : '');
 }
 $('#gen-list').addEventListener('click', (e) => {
   if (e.target.id === 'gen-undo') {
@@ -1281,7 +1281,7 @@ $('#gen-btn').onclick = () => renderGen();
 function quickRandom() {
   const c = genCombo(genMode);
   applyCombo(c);
-  setStatus(`🎲 ${c.modo}: ${c.caja} · ${c.titulo} · ${c.negrita}  (Ctrl+Shift+G otra · ★ Combinaciones para volver atrás o guardarla)`);
+  setStatus(`🎲 ${c.caja} · ${c.titulo} · ${c.negrita}  ${say('(Ctrl+Shift+G for another · ★ Combinations to go back or save it)')}`);
 }
 
 /* ---------- Pestañas del panel de combinaciones ---------- */
@@ -1419,7 +1419,7 @@ async function pinFromItem(it) {
 
 let pinBusy = false;
 async function syncPinterest({ quiet = false } = {}) {
-  if (!pinState().board) { if (!quiet) setStatus('Pon primero el enlace de un tablero público de Pinterest.'); return; }
+  if (!pinState().board) { if (!quiet) setStatus(say('First add the link of a public Pinterest board.')); return; }
   if (pinBusy) return;
   const ps = pinState();
   pinBusy = true; renderPins();
@@ -1431,8 +1431,8 @@ async function syncPinterest({ quiet = false } = {}) {
     ps.items = [...nuevos, ...ps.items].slice(0, 80);
     ps.lastSync = Date.now();
     persist();
-    if (nuevos.length) setStatus(`📌 ${nuevos.length} pin${nuevos.length > 1 ? 'es' : ''} nuevo${nuevos.length > 1 ? 's' : ''} de Pinterest con combinaciones → ★ Combinaciones`);
-    else if (!quiet) setStatus('📌 Pinterest: no hay pines nuevos.');
+    if (nuevos.length) setStatus(`📌 ${nuevos.length} ${nuevos.length > 1 ? say('new pins') : say('new pin')} ${say('from Pinterest with combinations → ★ Combinations')}`);
+    else if (!quiet) setStatus(say('📌 Pinterest: there are no new pins.'));
   } catch (err) {
     if (!quiet) setStatus('📌 Pinterest: ' + (err.message || err).replace(/^Error invoking remote method[^:]*: (Error: )?/, ''));
     console.error(err);
@@ -1444,31 +1444,31 @@ function pinBadge() {
   $('#pin-badge').textContent = n; $('#pin-badge').classList.toggle('hidden', !n);
 }
 function agoText(t) {
-  if (!t) return 'nunca';
+  if (!t) return say('never');
   const d = Math.floor((Date.now() - t) / 86400000);
-  return d === 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`;
+  return d === 0 ? say('today') : d === 1 ? say('yesterday') : say('{n} days ago').replace('{n}', d);
 }
 function renderPins() {
   const ps = pinState();
   pinBadge();
-  if (!ps.board) $('#pin-info').textContent = 'Pon primero el enlace de un tablero público de Pinterest.';
+  if (!ps.board) $('#pin-info').textContent = say('First add the link of a public Pinterest board.');
   const name = ps.board && decodeURIComponent(new URL(ps.board).pathname.replace(/\/+$/, '').split('/').pop());
-  if (ps.board) $('#pin-info').textContent = pinBusy ? 'Buscando pines nuevos…' : `«${name}» · actualizado ${agoText(ps.lastSync)} · cada semana`;
+  if (ps.board) $('#pin-info').textContent = pinBusy ? say('Looking for new pins…') : `${say('“')}${name}${say('” · updated')} ${agoText(ps.lastSync)} ${say('· every week')}`;
   $('#pin-sync').disabled = pinBusy;
   if (!ps.items.length) {
-    $('#pin-list').innerHTML = `<div class="mini">${pinBusy ? '' : 'Aún no hay pines. Pulsa ↻ para leer el tablero.'}</div>`;
+    $('#pin-list').innerHTML = `<div class="mini">${pinBusy ? '' : say('There are no pins yet. Press ↻ to read the board.')}</div>`;
     return;
   }
   const saved = (c) => state.combos.some((x) => sameCombo(x, c));
   $('#pin-list').innerHTML = ps.items.map((p, i) => `
     <div class="pin${p.nuevo ? ' nuevo' : ''}">
-      <a href="${/^https:\/\//.test(p.link) ? esc(p.link).replace(/"/g, '&quot;') : '#'}" target="_blank" title="Abrir el pin en Pinterest"><img src="${p.thumb}" alt=""></a>
+      <a href="${/^https:\/\//.test(p.link) ? esc(p.link).replace(/"/g, '&quot;') : '#'}" target="_blank" title="${say('Open the pin in Pinterest')}"><img src="${p.thumb}" alt=""></a>
       <div class="pin-combos">
-        <div class="pin-dots" title="Colores del pin">${p.paleta.map((h) => `<i style="background:${h}"></i>`).join('')}</div>
+        <div class="pin-dots" title="${say('Colours of the pin')}">${p.paleta.map((h) => `<i style="background:${h}"></i>`).join('')}</div>
         ${p.combos.map((c, j) => `
-          <div class="combo" data-p="${i}" data-j="${j}" title="${c.caja} · ${c.titulo} · ${c.negrita} — clic para aplicar">
+          <div class="combo" data-p="${i}" data-j="${j}" title="${c.caja} · ${c.titulo} · ${c.negrita} ${say('— click to apply')}">
             ${miniCard(c)}
-            <button class="save${saved(c) ? ' on' : ''}" data-psave="${i}:${j}" title="Guardar en ★">${saved(c) ? '★' : '☆'}</button>
+            <button class="save${saved(c) ? ' on' : ''}" data-psave="${i}:${j}" title="${say('Save in ★')}">${saved(c) ? '★' : '☆'}</button>
           </div>`).join('')}
       </div>
     </div>`).join('');
@@ -1487,9 +1487,9 @@ $('#pin-list').addEventListener('click', (e) => {
 $('#pin-sync').onclick = () => syncPinterest();
 $('#pin-board').onclick = async () => {
   const ps = pinState();
-  const url = await ask('Enlace del tablero público de Pinterest', ps.board);
+  const url = await ask(say('Link of the public Pinterest board'), ps.board);
   if (!url || url === ps.board) return;
-  try { if (!/pinterest\./.test(new URL(url).hostname)) throw 0; } catch { setStatus('Ese enlace no es de Pinterest.'); return; }
+  try { if (!/pinterest\./.test(new URL(url).hostname)) throw 0; } catch { setStatus(say('That is not a Pinterest link.')); return; }
   ps.board = url; ps.items = SERIE.items(); ps.lastSync = 0; persist();
   showComboTab('pin'); syncPinterest();
 };
@@ -1504,7 +1504,7 @@ function pinsSeen() {
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   $('#theme-btn').textContent = t === 'light' ? '☀' : '☾';
-  $('#theme-btn').title = (t === 'light' ? 'Pasar a modo oscuro' : 'Pasar a modo claro') + ' (Ctrl+Shift+L)';
+  $('#theme-btn').title = (t === 'light' ? say('Switch to dark mode') : say('Switch to light mode')) + ' (Ctrl+Shift+L)';
 }
 function toggleTheme() {
   state.theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
@@ -1541,29 +1541,29 @@ function renderFontList() {
   kbd = -1;
   if (fTab === 'local') {
     const fams = localFamilies().filter((f) => !q || norm(f).includes(q));
-    $('#font-note').textContent = `${fams.length} fuentes · las mismas que ve Obsidian, más las que añadas aquí`;
+    $('#font-note').textContent = `${fams.length} ${say('fonts · the ones Obsidian sees, plus those you add here')}`;
     list.innerHTML = fams.map((f) =>
       `<div class="font-item${f === current ? ' sel' : ''}" data-f="${esc(f)}" style="font-family:'${f.replace(/'/g, "\\'")}', sans-serif"><span>${esc(f)}</span></div>`).join('');
   } else {
-    if (!gCatalog) { list.innerHTML = '<div class="font-item"><small>Cargando catálogo…</small></div>'; return; }
+    if (!gCatalog) { list.innerHTML = ('<div class="font-item"><small>' + say('Loading the catalogue…') + '</small></div>'); return; }
     const have = new Set(localFamilies());
     let fams = gCatalog.filter((f) => !q || norm(f.family).includes(q));
     const n = fams.length;
     fams = fams.slice(0, 250);
-    $('#font-note').textContent = `${n} fuentes en Google Fonts${n > 250 ? ' · escribe para filtrar' : ''} · clic para instalar y usar`;
+    $('#font-note').textContent = `${n} ${say('fonts in Google Fonts')}${n > 250 ? (' ' + say('· type to filter')) : ''} ${say('· click to install and use')}`;
     list.innerHTML = fams.map((f) => `
       <div class="font-item" data-g="${esc(f.family)}"${have.has(f.family) ? ` style="font-family:'${f.family.replace(/'/g, "\\'")}'"` : ''}>
-        <span>${esc(f.family)}</span><small>${have.has(f.family) ? '✓ instalada' : esc(f.category || '')}</small>
+        <span>${esc(f.family)}</span><small>${have.has(f.family) ? say('✓ installed') : esc(f.category || '')}</small>
       </div>`).join('');
   }
 }
 
 function openFont(slot, anchor) {
   closePops();
-  if (!current) { setStatus('Abre un tema primero.'); return; }
+  if (!current) { setStatus(say('Open a topic first.')); return; }
   fSlot = slot;
   const pop = $('#font-pop');
-  $('.pop-title', pop).textContent = slot === 'fuente-titulos' ? 'Fuente de los títulos' : 'Fuente del texto';
+  $('.pop-title', pop).textContent = slot === 'fuente-titulos' ? say('Font of the titles') : say('Font of the text');
   $('#font-search').value = '';
   showPop(pop, anchor);
   renderFontList();
@@ -1581,18 +1581,18 @@ async function chooseFont(name) {
 
 async function installGoogle(family) {
   const meta = gCatalog.find((f) => f.family === family);
-  setStatus(`Instalando ${family}…`);
-  $('#font-note').textContent = `Descargando ${family}…`;
+  setStatus(`${say('Installing')} ${family}…`);
+  $('#font-note').textContent = `${say('Downloading')} ${family}…`;
   try {
     const files = await window.api.googleInstall({ family, styles: meta ? meta.styles : ['400', '700'] });
     installed.push(...files);
     await registerFonts(files);
-    setStatus(`${family} instalada en ~/.local/share/fonts/esquemario (también la verá Obsidian al reiniciarlo)`);
+    setStatus(`${family} ${say('installed in ~/.local/share/fonts/esquemario (Obsidian will see it too after a restart)')}`);
     await chooseFont(family);
     renderFontList();
   } catch (e) {
-    setStatus(`No se pudo instalar ${family}: ${e.message}`);
-    $('#font-note').textContent = 'Error al descargar. ¿Hay conexión?';
+    setStatus(`${say('Could not install')} ${family}: ${e.message}`);
+    $('#font-note').textContent = say('The download failed. Are you online?');
   }
 }
 
@@ -1624,7 +1624,7 @@ $$('#font-pop .tabs [data-tab]').forEach((b) => b.addEventListener('click', asyn
   renderFontList();
   if (fTab === 'google' && !gCatalog) {
     try { gCatalog = await window.api.googleCatalog(); gCatalog.sort((a, b) => (a.popularity || 1e9) - (b.popularity || 1e9)); }
-    catch { $('#font-list').innerHTML = '<div class="font-item"><small>No se pudo cargar el catálogo (¿sin conexión?)</small></div>'; return; }
+    catch { $('#font-list').innerHTML = ('<div class="font-item"><small>' + say('Could not load the catalogue (offline?)') + '</small></div>'); return; }
     renderFontList();
   }
   $('#font-search').focus();
@@ -1634,7 +1634,7 @@ $('#font-file').addEventListener('click', async () => {
   if (!files.length) return;
   installed.push(...files);
   await registerFonts(files);
-  setStatus(`Añadida: ${[...new Set(files.map((f) => f.family))].join(', ')}`);
+  setStatus(`${say('Added:')} ${[...new Set(files.map((f) => f.family))].join(', ')}`);
   await chooseFont(files[0].family);
   fTab = 'local';
   $$('#font-pop .tabs [data-tab]').forEach((x) => x.classList.toggle('on', x.dataset.tab === 'local'));
@@ -1820,8 +1820,8 @@ $('#lib-expand').onclick = () => toggleLib(false);
 
   await loadLib();
   if (!lib.subjects.length) {                 // primera vez: asignatura de ejemplo
-    const dir = await window.api.libNewSubject('Ejemplo');
-    await window.api.libNewTopic({ dir, name: '01 Biomimética', text: window.EJEMPLO });
+    const dir = await window.api.libNewSubject(say('Example'));
+    await window.api.libNewTopic({ dir, name: say('01 Biomimetics'), text: window.EJEMPLO });
     state.openSubjects = [dir];
     await loadLib();
     state.lastFile = allTopics(lib.subjects[0])[0].file;

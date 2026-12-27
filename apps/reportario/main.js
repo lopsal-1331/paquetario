@@ -6,12 +6,13 @@ const os = require('os');
 const zlib = require('zlib');
 const crypto = require('crypto');
 const { execFile, spawn } = require('child_process');
-const Motor = require('./motor.js');
 
 const HOME = os.homedir();
 const SELFTEST = process.env.REPORTARIO_SELFTEST;   // carpeta de salida de la autoprueba
 const DATA_DIR = process.env.REPORTARIO_DATA || path.join(process.env.XDG_DATA_HOME || path.join(HOME, '.local/share'), 'reportario');
 const CACHE = process.env.REPORTARIO_DATA ? path.join(DATA_DIR, 'cache') : path.join(process.env.XDG_CACHE_HOME || path.join(HOME, '.cache'), 'reportario');
+const say = require('./i18n.js')(DATA_DIR, 'REPORTARIO');   // interface language
+const Motor = require('./motor.js');
 const STATE = path.join(DATA_DIR, 'estado.json');
 const DE_SERIE = path.join(__dirname, 'plantillas'), COMUN = path.join(DE_SERIE, '_comun');
 // Private templates: same layout as the built-in ones (<id>/ and _comun/), but outside the repository
@@ -89,7 +90,7 @@ const permitidas = new Set();
 function externos() { return (readJSON(STATE, {}).externos || []).filter((f) => typeof f === 'string'); }
 function puede(p) {
   if (dentro(p, libRoot()) || [...permitidas].some((d) => dentro(p, d)) || externos().some((f) => dentro(p, path.dirname(f)))) return true;
-  throw new Error('Esa ruta no está en la biblioteca ni la has abierto tú');
+  throw new Error(say('That path is not in the library and you have not opened it'));
 }
 const thumbDe = (f) => { const t = path.join(CACHE, 'miniaturas', clave(f) + '.png'); try { return { thumb: t, thumbT: fs.statSync(t).mtimeMs }; } catch { return {}; } };
 function reporteDe(dir) {   // carpeta de reporte → lo que se ve en la estantería
@@ -122,41 +123,41 @@ ipcMain.handle('lib:list', () => {
   return { root, tree: carpeta(root, ''), externos: ext };
 });
 ipcMain.handle('lib:choose-root', async () => {
-  const r = await dialog.showOpenDialog(win, { title: 'Carpeta de los reportes', defaultPath: libRoot(), properties: ['openDirectory', 'createDirectory'] });
+  const r = await dialog.showOpenDialog(win, { title: say('Folder of the reports'), defaultPath: libRoot(), properties: ['openDirectory', 'createDirectory'] });
   if (r.canceled || !r.filePaths[0]) return null;
   const st = readJSON(STATE, {}); st.libRoot = r.filePaths[0]; escribir(STATE, JSON.stringify(st, null, 2)); return st.libRoot;
 });
 ipcMain.handle('lib:new-folder', (_e, name) => {
   name = safeName(name); if (!name || name === '_PLANTILLAS') return null;
-  const d = path.join(libRoot(), name); if (fs.existsSync(d)) throw new Error('Ya existe esa asignatura'); fs.mkdirSync(d, { recursive: true }); return d;
+  const d = path.join(libRoot(), name); if (fs.existsSync(d)) throw new Error(say('That subject already exists')); fs.mkdirSync(d, { recursive: true }); return d;
 });
 ipcMain.handle('dlg:carpeta', async (_e, title) => {
-  const r = await dialog.showOpenDialog(win, { title: title || 'Elige una carpeta', defaultPath: path.join(HOME, 'ESTUDIOS/MASTER'), properties: ['openDirectory', 'createDirectory'] });
+  const r = await dialog.showOpenDialog(win, { title: title || say('Choose a folder'), defaultPath: path.join(HOME, 'ESTUDIOS/MASTER'), properties: ['openDirectory', 'createDirectory'] });
   if (r.canceled) return null; permitidas.add(r.filePaths[0]); return r.filePaths[0];
 });
 ipcMain.handle('lib:nuevo', (_e, { dir, name, meta, cuerpo }) => {
-  puede(dir); name = safeName(name); if (!name) throw new Error('Ponle un nombre');
-  const d = path.join(dir, name); if (fs.existsSync(d) && fs.readdirSync(d).length) throw new Error('Ya existe una carpeta con ese nombre');
+  puede(dir); name = safeName(name); if (!name) throw new Error(say('Give it a name'));
+  const d = path.join(dir, name); if (fs.existsSync(d) && fs.readdirSync(d).length) throw new Error(say('There is already a folder with that name'));
   fs.mkdirSync(path.join(d, 'imagenes'), { recursive: true });
   const base = Motor.slug(name) || 'reporte', file = path.join(d, base + '.md');
-  fs.writeFileSync(file, Motor.escribir(meta, cuerpo)); fs.writeFileSync(path.join(d, 'referencias.bib'), '% Referencias en BibTeX. Se citan en el texto con [@clave].\n');
+  fs.writeFileSync(file, Motor.escribir(meta, cuerpo)); fs.writeFileSync(path.join(d, 'referencias.bib'), say("% References in BibTeX. Cite them in the text with [@key].\n"));
   fs.writeFileSync(path.join(d, FICHA), JSON.stringify({ texto: base + '.md' }));
   ponerEstilo(d, meta.plantilla); return file;
 });
 ipcMain.handle('lib:rename', (_e, { file, name }) => {   // reporte: se renombra su carpeta
   puede(file); name = safeName(name); if (!name) return null;
   const esMd = file.endsWith('.md'), de = esMd ? path.dirname(file) : file, a = path.join(path.dirname(de), name); if (a === de) return file;
-  if (fs.existsSync(a)) throw new Error('Ya existe ese nombre'); fs.renameSync(de, a);
+  if (fs.existsSync(a)) throw new Error(say('That name already exists')); fs.renameSync(de, a);
   const nuevo = esMd ? path.join(a, path.basename(file)) : a; moverMini(file, nuevo); return nuevo;
 });
 const moverMini = (a, b) => { const x = thumbDe(a).thumb; if (x) fs.copyFileSync(x, path.join(CACHE, 'miniaturas', clave(b) + '.png')); };
 ipcMain.handle('lib:move', (_e, { file, toDir }) => {
   puede(file); puede(toDir); const d = path.dirname(file), a = path.join(toDir, path.basename(d)); if (a === d) return file;
-  if (fs.existsSync(a)) throw new Error('Ya hay un reporte con ese nombre allí');
+  if (fs.existsSync(a)) throw new Error(say('There is already a report with that name there'));
   try { fs.renameSync(d, a); } catch (e) { if (e.code !== 'EXDEV') throw e; fs.cpSync(d, a, { recursive: true }); fs.rmSync(d, { recursive: true }); }
   const n = path.join(a, path.basename(file)); moverMini(file, n); return n;
 });
-ipcMain.handle('lib:trash', async (_e, file) => { puede(file); if (!file.endsWith('.md') || !fs.existsSync(path.join(path.dirname(file), FICHA))) throw new Error('Solo se tiran reportes de la app'); await shell.trashItem(path.dirname(file)); return true; });
+ipcMain.handle('lib:trash', async (_e, file) => { puede(file); if (!file.endsWith('.md') || !fs.existsSync(path.join(path.dirname(file), FICHA))) throw new Error(say('Only reports made with the app can be sent to the trash')); await shell.trashItem(path.dirname(file)); return true; });
 ipcMain.handle('lib:buscar', (_e, q) => {
   q = q.toLowerCase(); const out = [];
   const ver = (c) => { for (const d of c.docs) { const { cuerpo } = Motor.leer(leerTxt(d.file) || ''); const ls = cuerpo.split('\n'); let n = 0; if (d.name.toLowerCase().includes(q)) out.push({ file: d.file, name: d.name, linea: 0, texto: '' }); ls.forEach((l, i) => { if (n < 4 && l.toLowerCase().includes(q)) { n++; out.push({ file: d.file, name: d.name, linea: i, texto: l.trim().slice(0, 200) }); } }); } c.folders.forEach(ver); };
@@ -165,9 +166,9 @@ ipcMain.handle('lib:buscar', (_e, q) => {
 // Guardar como…: copia la carpeta entera del reporte donde se elija
 ipcMain.handle('doc:guardar-como', async (_e, { file, a: destinoPrueba }) => {
   puede(file); const dir = path.dirname(file); let a = SELFTEST && destinoPrueba;
-  if (!a) { const r = await dialog.showSaveDialog(win, { title: 'Guardar el reporte como… (se crea una carpeta con todo)', buttonLabel: 'Guardar aquí', defaultPath: path.join(path.dirname(dir), path.basename(dir) + ' (copia)') }); if (r.canceled || !r.filePath) return null; a = r.filePath; }
-  if (dentro(a, dir)) throw new Error('No se puede guardar dentro de sí mismo');
-  if (fs.existsSync(a)) throw new Error('Ya existe algo con ese nombre: elige otro');
+  if (!a) { const r = await dialog.showSaveDialog(win, { title: say('Save the report as… (a folder with everything is created)'), buttonLabel: say('Save here'), defaultPath: path.join(path.dirname(dir), path.basename(dir) + ' (copia)') }); if (r.canceled || !r.filePath) return null; a = r.filePath; }
+  if (dentro(a, dir)) throw new Error(say('It cannot be saved inside itself'));
+  if (fs.existsSync(a)) throw new Error(say('There is already something with that name: choose another'));
   fs.cpSync(dir, a, { recursive: true }); permitidas.add(a); const n = path.join(a, path.basename(file)); moverMini(file, n); return n;
 });
 
@@ -186,24 +187,24 @@ function principalDe(file) {   // si es un trozo (\input), busca el .tex que lo 
   return file;
 }
 ipcMain.handle('doc:elegir', async () => {
-  const r = await dialog.showOpenDialog(win, { title: 'Abrir un .tex (se edita el original)', defaultPath: path.join(HOME, 'ESTUDIOS/MASTER'), properties: ['openFile'], filters: [{ name: 'LaTeX y reportes', extensions: ['tex', 'md'] }] });
+  const r = await dialog.showOpenDialog(win, { title: say('Open a .tex (the original is edited)'), defaultPath: path.join(HOME, 'ESTUDIOS/MASTER'), properties: ['openFile'], filters: [{ name: say('LaTeX and reports'), extensions: ['tex', 'md'] }] });
   if (r.canceled) return null; permitidas.add(path.dirname(r.filePaths[0])); return r.filePaths[0];
 });
 ipcMain.handle('doc:permitir', (_e, f) => { if (/\.tex$/i.test(f) && fs.existsSync(f)) { permitidas.add(path.dirname(f)); return true; } return false; });
 ipcMain.handle('doc:abrir', (_e, f) => {
-  puede(f); if (!fs.existsSync(f)) throw new Error('Ese archivo ya no existe');
+  puede(f); if (!fs.existsSync(f)) throw new Error(say('That file no longer exists'));
   if (f.endsWith('.md')) {
-    const dir = path.dirname(f); if (!fs.existsSync(path.join(dir, FICHA))) throw new Error('Ese .md no es un reporte del Reportario');
+    const dir = path.dirname(f); if (!fs.existsSync(path.join(dir, FICHA))) throw new Error(say('That .md is not a Reportario report'));
     const { meta, cuerpo } = Motor.leer(leerTxt(f)); ponerEstilo(dir, meta.plantilla);
     return { tipo: 'md', file: f, dir, meta, cuerpo, mtime: fs.statSync(f).mtimeMs, archivos: listar(dir, /\.(sty|cls|bib)$|(^|\/)preambulo\.tex$/i, 60, 1), plantilla: plantilla(meta.plantilla) };
   }
   const main = principalDe(f), dir = path.dirname(main); permitidas.add(dir);
   return { tipo: 'tex', file: main, abierto: path.relative(dir, f), dir, archivos: listar(dir, /\.(tex|cls|sty|bib)$/i, 200).filter((x) => !/-blx\.bib$/.test(x)), datos: listar(dir, /\.(dat|csv|txt)$/i, 40) };
 });
-ipcMain.handle('doc:leer', (_e, f) => { puede(f); if (!EDITABLES.test(f)) throw new Error('No es un archivo de texto'); const t = leerTxt(f); return t === null ? null : { texto: t.replace(/\r\n/g, '\n'), mtime: fs.statSync(f).mtimeMs }; });
+ipcMain.handle('doc:leer', (_e, f) => { puede(f); if (!EDITABLES.test(f)) throw new Error(say('It is not a text file')); const t = leerTxt(f); return t === null ? null : { texto: t.replace(/\r\n/g, '\n'), mtime: fs.statSync(f).mtimeMs }; });
 ipcMain.handle('doc:mtime', (_e, f) => { puede(f); try { return fs.statSync(f).mtimeMs; } catch { return 0; } });
 ipcMain.handle('doc:guardar', (_e, { file, texto, mtime, forzar }) => {
-  puede(file); if (!EDITABLES.test(file)) throw new Error('No es un archivo de texto');
+  puede(file); if (!EDITABLES.test(file)) throw new Error(say('It is not a text file'));
   if (!forzar && mtime && fs.existsSync(file) && Math.abs(fs.statSync(file).mtimeMs - mtime) > 1.5) return { conflicto: true };   // lo ha cambiado otro programa
   fs.mkdirSync(path.dirname(file), { recursive: true }); escribir(file, texto); return { mtime: fs.statSync(file).mtimeMs };
 });
@@ -214,13 +215,15 @@ ipcMain.handle('shell:mostrar', (_e, p) => { puede(p); shell.showItemInFolder(p)
 const dirPlantilla = (id) => { id = String(id || ''); if (id.startsWith('mia:')) { const d = path.join(misPlantillas(), safeName(id.slice(4))); if (fs.existsSync(path.join(d, 'plantilla.json'))) return d; } else if (/^[\w-]+$/.test(id)) { const d = [DE_SERIE, PRIVADAS].map((x) => path.join(x, id)).find((x) => fs.existsSync(path.join(x, 'plantilla.json'))); if (d) return d; } return path.join(DE_SERIE, 'clasico'); };
 function plantilla(id) {
   const d = dirPlantilla(id), j = readJSON(path.join(d, 'plantilla.json'), {}), mia = d.startsWith(misPlantillas());
+  if (LANG !== 'es' && !mia && j.en) Object.assign(j, j.en, { defecto: { ...j.defecto, ...j.en.defecto } });   // built-in templates have their texts in English too
+  delete j.en;
   const tex = leerTxt(path.join(d, 'plantilla.tex')) ?? leerTxt(path.join(COMUN, 'plantilla.tex')), mini = path.join(d, 'miniatura.png');
   return { ...j, id: mia ? 'mia:' + path.basename(d) : path.basename(d), mia, dir: d, tex, miniatura: fs.existsSync(mini) ? mini : null, miniT: fs.existsSync(mini) ? fs.statSync(mini).mtimeMs : 0 };
 }
 ipcMain.handle('pl:lista', () => {
   const de = (d, pre) => (fs.existsSync(d) ? fs.readdirSync(d).filter((n) => n !== '_comun' && fs.existsSync(path.join(d, n, 'plantilla.json'))).map((n) => plantilla(pre + n)) : []);
-  const O = ['Académicas', 'Modernas', 'Cálidas', 'Cortas'];
-  return [...de(misPlantillas(), 'mia:').map((p) => ({ ...p, grupo: 'Mías' })), ...[...de(DE_SERIE, ''), ...de(PRIVADAS, '').filter((p) => p.dir.startsWith(PRIVADAS))].sort((a, b) => O.indexOf(a.grupo) - O.indexOf(b.grupo))];
+  const G = ['Académicas', 'Modernas', 'Cálidas', 'Cortas', 'Academic', 'Modern', 'Warm', 'Short'], O = { indexOf: (g) => (G.indexOf(g) < 0 ? -1 : G.indexOf(g) % 4) };
+  return [...de(misPlantillas(), 'mia:').map((p) => ({ ...p, grupo: say('Mine') })), ...[...de(DE_SERIE, ''), ...de(PRIVADAS, '').filter((p) => p.dir.startsWith(PRIVADAS))].sort((a, b) => O.indexOf(a.grupo) - O.indexOf(b.grupo))];
 });
 ipcMain.handle('pl:leer', (_e, id) => plantilla(id));
 const AUX = /\.(aux|log|out|toc|lof|lot|bbl|blg|bcf|run\.xml|fls|fdb_latexmk|synctex\.gz|synctex|nav|snm|vrb)$|^\.|^__MACOSX$/i;
@@ -257,17 +260,17 @@ ipcMain.handle('pl:duplicar', (_e, { id, nombre, desde }) => {   // desde: carpe
   const n = libre(base, safeName(nombre)), a = path.join(base, n), j = readJSON(path.join(d, 'plantilla.json'), {}); fs.mkdirSync(a);
   for (const [r, de] of Object.entries(piezas(id))) { fs.mkdirSync(path.dirname(path.join(a, r)), { recursive: true }); const suyo = desde && puede(desde) && path.join(desde, r); fs.copyFileSync(suyo && fs.existsSync(suyo) ? suyo : de, path.join(a, r)); }
   fs.writeFileSync(path.join(a, 'plantilla.tex'), plantilla(id).tex); if (fs.existsSync(path.join(d, 'miniatura.png'))) fs.copyFileSync(path.join(d, 'miniatura.png'), path.join(a, 'miniatura.png'));
-  delete j.archivosComunes; fs.writeFileSync(path.join(a, 'plantilla.json'), JSON.stringify({ ...j, nombre: n, grupo: 'Mías' }, null, 2)); return 'mia:' + n;
+  delete j.archivosComunes; fs.writeFileSync(path.join(a, 'plantilla.json'), JSON.stringify({ ...j, nombre: n, grupo: say('Mine') }, null, 2)); return 'mia:' + n;
 });
-ipcMain.handle('pl:json', (_e, { id, cambios }) => { if (!id.startsWith('mia:')) throw new Error('Las plantillas de serie no se cambian: duplícala'); const f = path.join(dirPlantilla(id), 'plantilla.json'); escribir(f, JSON.stringify({ ...readJSON(f, {}), ...cambios }, null, 2)); return plantilla(id); });
+ipcMain.handle('pl:json', (_e, { id, cambios }) => { if (!id.startsWith('mia:')) throw new Error(say('Built-in templates cannot be changed: duplicate it')); const f = path.join(dirPlantilla(id), 'plantilla.json'); escribir(f, JSON.stringify({ ...readJSON(f, {}), ...cambios }, null, 2)); return plantilla(id); });
 ipcMain.handle('pl:borrar', async (_e, id) => { if (!id.startsWith('mia:')) return false; const d = dirPlantilla(id); if (!dentro(d, misPlantillas())) return false; await shell.trashItem(d); return true; });
 ipcMain.handle('pl:abrir', (_e, id) => {
-  const p = plantilla(id); if (!p.mia) throw new Error('Las plantillas de serie no se cambian: duplícala'); permitidas.add(p.dir);
-  return { tipo: 'plantilla', id: p.id, mia: p.mia, file: path.join(p.dir, 'plantilla.tex'), dir: p.dir, plantilla: p, archivos: ['plantilla.tex', ...listar(p.dir, /\.(sty|cls|bib|tex)$/i, 100, 2).filter((x) => x !== 'plantilla.tex' && x !== 'original' && !x.startsWith('original/'))], ejemplo: leerTxt(path.join(p.dir, 'ejemplo.md')) ?? leerTxt(path.join(COMUN, 'ejemplo.md')), ejemploBib: leerTxt(path.join(COMUN, 'ejemplo.bib')) };
+  const p = plantilla(id); if (!p.mia) throw new Error(say('Built-in templates cannot be changed: duplicate it')); permitidas.add(p.dir);
+  return { tipo: 'plantilla', id: p.id, mia: p.mia, file: path.join(p.dir, 'plantilla.tex'), dir: p.dir, plantilla: p, archivos: ['plantilla.tex', ...listar(p.dir, /\.(sty|cls|bib|tex)$/i, 100, 2).filter((x) => x !== 'plantilla.tex' && x !== 'original' && !x.startsWith('original/'))], ejemplo: leerTxt(path.join(p.dir, 'ejemplo.md')) ?? leerTxt(path.join(COMUN, LANG === 'es' ? 'ejemplo.md' : 'ejemplo.en.md')), ejemploBib: leerTxt(path.join(COMUN, 'ejemplo.bib')) };
 });
-ipcMain.handle('pl:ejemplo', () => leerTxt(path.join(COMUN, 'ejemplo.md')));
+ipcMain.handle('pl:ejemplo', () => leerTxt(path.join(COMUN, LANG === 'es' ? 'ejemplo.md' : 'ejemplo.en.md')));
 ipcMain.handle('pl:elegir', async () => {
-  const r = await dialog.showOpenDialog(win, { title: 'Importar plantilla: el .zip (Overleaf), el .tex principal o su .cls', properties: ['openFile'], filters: [{ name: 'Plantillas de LaTeX', extensions: ['zip', 'tex', 'cls'] }] });
+  const r = await dialog.showOpenDialog(win, { title: say('Import template: the .zip (Overleaf), the main .tex or its .cls'), properties: ['openFile'], filters: [{ name: say('LaTeX templates'), extensions: ['zip', 'tex', 'cls'] }] });
   return r.canceled ? null : r.filePaths[0];
 });
 // Importa .zip / carpeta / .tex / .cls. Si hay varios .tex principales, devuelve la lista para elegir.
@@ -276,19 +279,19 @@ ipcMain.handle('pl:importar', async (_e, { ruta, principal, nombre }) => {
   try {
     if (/\.zip$/i.test(ruta)) {
       tmp = fs.mkdtempSync(path.join(CACHE, 'importa-')); const lista = (await run('unzip', ['-Z1', ruta])).split('\n').filter(Boolean);
-      if (lista.some((x) => x.startsWith('/') || x.split('/').includes('..'))) throw new Error('Ese zip tiene rutas raras: no lo abro');
-      const total = +((await run('unzip', ['-l', ruta])).trim().split('\n').pop().trim().split(/\s+/)[0]); if (total > 300e6) throw new Error('Ese zip ocupa demasiado descomprimido');
+      if (lista.some((x) => x.startsWith('/') || x.split('/').includes('..'))) throw new Error(say('That zip has strange paths: it was not opened'));
+      const total = +((await run('unzip', ['-l', ruta])).trim().split('\n').pop().trim().split(/\s+/)[0]); if (total > 300e6) throw new Error(say('That zip is too big once unpacked'));
       await run('unzip', ['-qq', '-o', ruta, '-d', tmp]); dir = tmp;
       const quita = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isSymbolicLink()) fs.rmSync(f); else if (e.isDirectory()) quita(f); } }; quita(tmp);
     } else if (!st.isDirectory()) { dir = path.dirname(ruta); if (/\.tex$/i.test(ruta)) principal = path.basename(ruta); }
     const texs = listar(dir, /\.tex$/i, 300, 3).filter((x) => { const t = leerTxt(path.join(dir, x)) || ''; return Motor.RE_CLASE.test(t) && t.includes('\\begin{document}'); });
     if (!principal && /\.cls$/i.test(ruta)) { const c = path.basename(ruta, '.cls'); principal = texs.find((x) => new RegExp(`\\\\documentclass[^{]*\\{${c.replace(/[^\w-]/g, '.')}\\}`).test(leerTxt(path.join(dir, x)))) || ':clase:' + c; }
-    if (!principal) { if (!texs.length) throw new Error('No encuentro ningún .tex principal (con \\documentclass y \\begin{document})'); if (texs.length > 1) return { elegir: texs }; principal = texs[0]; }
+    if (!principal) { if (!texs.length) throw new Error(say("No main .tex found (with \\documentclass and \\begin{document})")); if (texs.length > 1) return { elegir: texs }; principal = texs[0]; }
     let original, raiz = dir;
     if (principal.startsWith(':clase:')) original = `\\documentclass{${principal.slice(7)}}\n\\title{Título}\n\\author{Autora}\n\\begin{document}\n\\maketitle\n\\section{Uno}\n\\end{document}\n`;
-    else { const p = path.join(dir, principal); if (!dentro(p, dir)) throw new Error('Ruta no válida'); original = leerTxt(p); raiz = path.dirname(p); }
+    else { const p = path.join(dir, principal); if (!dentro(p, dir)) throw new Error(say('Invalid path')); original = leerTxt(p); raiz = path.dirname(p); }
     const r = Motor.comoPlantilla(original), base = misPlantillas(); fs.mkdirSync(base, { recursive: true });
-    const n = libre(base, safeName(nombre || (tmp || st.isDirectory() ? path.basename(ruta).replace(/\.zip$/i, '') : path.basename(principal.replace(':clase:', '')).replace(/\.tex$/i, ''))) || 'Plantilla'), a = path.join(base, n); fs.mkdirSync(a);
+    const n = libre(base, safeName(nombre || (tmp || st.isDirectory() ? path.basename(ruta).replace(/\.zip$/i, '') : path.basename(principal.replace(':clase:', '')).replace(/\.tex$/i, ''))) || say('Template')), a = path.join(base, n); fs.mkdirSync(a);
     try {
       // clases y estilos siempre; imágenes y trozos solo si la plantilla los nombra
       const nombra = (x, donde) => donde.includes(path.basename(x)) || donde.includes(path.basename(x).replace(/\.\w+$/, '') + '}');
@@ -301,7 +304,7 @@ ipcMain.handle('pl:importar', async (_e, { ruta, principal, nombre }) => {
       for (const [k, c] of Object.entries(Motor.papeles(cs))) { colores[k] = c.nombre; paleta[k] = c.hex; }
       const cap = /\\documentclass[^{]*\{(report|book|scrreprt|scrbook|memoir)\}/.test(original) || /^[^%\n]*\\chapter\b/m.test(original), propio = Motor.columnasTex(original);
       const uc = /doscolumnas/.test(txtEst);
-      const j = { nombre: n, grupo: 'Mías', descripcion: 'Importada de ' + path.basename(ruta), importada: true, capitulos: cap, paleta, colores, coloresPropios: cs.map((c) => ({ nombre: c.nombre, hex: c.hex })), ...(uc ? { opcionColumnas: { 1: 'unacolumna', 2: 'doscolumnas' } } : {}), portada: { completa: '', cabecera: '', no: '' }, defecto: { columnas: propio || 1, portada: 'cabecera' } };
+      const j = { nombre: n, grupo: say('Mine'), descripcion: (say('Imported from') + ' ') + path.basename(ruta), importada: true, capitulos: cap, paleta, colores, coloresPropios: cs.map((c) => ({ nombre: c.nombre, hex: c.hex })), ...(uc ? { opcionColumnas: { 1: 'unacolumna', 2: 'doscolumnas' } } : {}), portada: { completa: '', cabecera: '', no: '' }, defecto: { columnas: propio || 1, portada: 'cabecera' } };
       fs.writeFileSync(path.join(a, 'plantilla.json'), JSON.stringify(j, null, 2));
     } catch (e) { fs.rmSync(a, { recursive: true, force: true }); throw e; }
     return { id: 'mia:' + n };
@@ -323,7 +326,7 @@ ipcMain.handle('tex:compilar', async (_e, { file, dir, principal, ficheros, limp
   // solo los textos de ahora (y sin tocar la fecha de los que no cambian, para que latexmk no repita trabajo)
   const quiere = new Set(Object.keys(ficheros).map((r) => path.join(src, r)));
   const limpiar = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) limpiar(f); else if (!quiere.has(f)) fs.rmSync(f); } }; limpiar(src);
-  for (const [r, t] of Object.entries(ficheros)) { const f = path.join(src, r); if (!dentro(f, src)) throw new Error('Ruta no válida'); if (leerTxt(f) !== t) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); } if (path.dirname(r) !== '.') fs.mkdirSync(path.join(out, path.dirname(r)), { recursive: true }); }
+  for (const [r, t] of Object.entries(ficheros)) { const f = path.join(src, r); if (!dentro(f, src)) throw new Error(say('Invalid path')); if (leerTxt(f) !== t) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); } if (path.dirname(r) !== '.') fs.mkdirSync(path.join(out, path.dirname(r)), { recursive: true }); }
   for (const s of listar(dir, /\.tex$/i, 200, 3)) if (s.includes('/')) fs.mkdirSync(path.join(out, path.dirname(s)), { recursive: true });   // \include escribe su .aux ahí
   const job = trabajo(principal), busca = `${src}:${dir}:${COMUN}:${COMUN_PRIV}:`;
   const env = { ...process.env, TEXINPUTS: busca, BIBINPUTS: busca, BSTINPUTS: busca, max_print_line: '1000', openin_any: 'a' };
@@ -337,20 +340,20 @@ ipcMain.handle('tex:compilar', async (_e, { file, dir, principal, ficheros, limp
   const pdf = path.join(out, job + '.pdf'), log = (() => { try { return fs.readFileSync(path.join(out, job + '.log'), 'latin1'); } catch { return salida; } })();
   const hay = fs.existsSync(pdf) && fs.statSync(pdf).mtimeMs > 0;
   const er = errores(Buffer.from(log, 'latin1').toString('utf8'), src, dir);
-  const blg = leerTxt(path.join(out, job + '.blg')) || ''; for (const m of blg.matchAll(/didn't find a database entry for "([^"]+)"/g)) er.push({ tipo: 'aviso', msg: `La referencia «${m[1]}» no está en el .bib`, cita: m[1] });
-  if (/TIEMPO$/.test(salida)) er.unshift({ tipo: 'error', msg: 'LaTeX tardaba más de 2 minutos y se ha parado (¿un bucle?)' });
-  if (cod === -1) er.unshift({ tipo: 'error', msg: 'No se puede ejecutar latexmk: ' + salida.trim() });
+  const blg = leerTxt(path.join(out, job + '.blg')) || ''; for (const m of blg.matchAll(/didn't find a database entry for "([^"]+)"/g)) er.push({ tipo: 'aviso', msg: `${say('The reference “')}${m[1]}${say('” is not in the .bib')}`, cita: m[1] });
+  if (/TIEMPO$/.test(salida)) er.unshift({ tipo: 'error', msg: say('LaTeX took more than 2 minutes and was stopped (a loop?)') });
+  if (cod === -1) er.unshift({ tipo: 'error', msg: (say('Could not run latexmk:') + ' ') + salida.trim() });
   const fallo = er.some((e) => e.tipo === 'error');
   return { ok: hay && !fallo, pdf: hay ? pdf : null, datos: hay ? fs.readFileSync(pdf) : null, nuevo: hay && fs.statSync(pdf).mtimeMs >= t0 - 1000, errores: er, ms: Date.now() - t0, log: path.join(out, job + '.log') };
 });
-ipcMain.handle('tex:log', (_e, f) => { if (!dentro(f, CACHE) || !f.endsWith('.log')) throw new Error('Ruta no válida'); return fs.readFileSync(f, 'latin1').slice(-400000); });
+ipcMain.handle('tex:log', (_e, f) => { if (!dentro(f, CACHE) || !f.endsWith('.log')) throw new Error(say('Invalid path')); return fs.readFileSync(f, 'latin1').slice(-400000); });
 ipcMain.handle('tex:parar', (_e, file) => { if (enCurso.has(file)) matar(enCurso.get(file)); });
 const EXPLICA = [
-  [/Undefined control sequence/, (x) => `Orden desconocida${x ? `: ${x}` : ''}. ¿Está bien escrita o falta un paquete?`], [/Missing \$ inserted/, () => 'Falta un $: hay algo de fórmula (_, ^, \\alpha…) fuera de una fórmula'],
-  [/File `([^']+)' not found/, (_x, m) => `No encuentro el archivo «${m[1]}»`], [/Missing (\}|\{) inserted/, (_x, m) => `Falta una llave ${m[1]}`], [/Extra \}, or forgotten/, () => 'Sobra una llave } (o falta un $)'], [/Runaway argument|Paragraph ended before/, () => 'Una llave { se queda sin cerrar'],
-  [/Environment (\S+) undefined/, (_x, m) => `El entorno «${m[1]}» no existe en esta plantilla`], [/\\begin\{([^}]+)\}.* ended by \\end\{([^}]+)\}/, (_x, m) => `\\begin{${m[1]}} se cierra con \\end{${m[2]}}`], [/Misplaced alignment tab/, () => 'Hay un & fuera de una tabla (escribe \\&)'], [/Extra alignment tab/, () => 'Una fila de la tabla tiene más columnas de las que caben'],
-  [/Double (subscript|superscript)/, (_x, m) => `Dos ${m[1] === 'subscript' ? 'subíndices' : 'superíndices'} seguidos: agrúpalos con llaves`], [/Too many unprocessed floats/, () => 'Demasiadas figuras seguidas sin texto: fíjalas donde las pones (⚙ Documento)'], [/Unicode character (.+?) \(U/, (_x, m) => `El carácter «${m[1]}» no existe en LaTeX`],
-  [/Something's wrong--perhaps a missing \\item/, () => 'Falta un \\item en una lista'], [/There's no line here to end/, () => 'Hay un \\\\ donde no hay línea que cortar'], [/Command (\S+) already defined/, (_x, m) => `${m[1]} ya estaba definido`], [/Unknown graphics extension|Cannot determine size/, () => 'Formato de imagen que LaTeX no admite: usa PNG, JPG o PDF'], [/shell.escape/i, () => 'Esta plantilla pide ejecutar programas (p. ej. minted) y por seguridad no se permite'],
+  [/Undefined control sequence/, (x) => `${say('Unknown command')}${x ? `: ${x}` : ''}${say('. Is it well spelled, or is a package missing?')}`], [/Missing \$ inserted/, () => say("Missing $: there is something of a formula (_, ^, \\alpha…) outside a formula")],
+  [/File `([^']+)' not found/, (_x, m) => `${say('File not found “')}${m[1]}${say('”')}`], [/Missing (\}|\{) inserted/, (_x, m) => `${say('Missing brace')} ${m[1]}`], [/Extra \}, or forgotten/, () => say('Extra brace } (or missing $)')], [/Runaway argument|Paragraph ended before/, () => say('A brace { is never closed')],
+  [/Environment (\S+) undefined/, (_x, m) => `${say('The environment “')}${m[1]}${say('” does not exist in this template')}`], [/\\begin\{([^}]+)\}.* ended by \\end\{([^}]+)\}/, (_x, m) => `\\begin{${m[1]}${say("} is closed with \\end{")}${m[2]}}`], [/Misplaced alignment tab/, () => say("There is an & outside a table (write \\&)")], [/Extra alignment tab/, () => say('A row of the table has more columns than fit')],
+  [/Double (subscript|superscript)/, (_x, m) => `${say('Two')} ${m[1] === 'subscript' ? say('subscripts') : say('superscripts')} ${say('in a row: group them with braces')}`], [/Too many unprocessed floats/, () => say('Too many figures together with no text: fix them in place (⚙ Document)')], [/Unicode character (.+?) \(U/, (_x, m) => `${say('The character “')}${m[1]}${say('” does not exist in LaTeX')}`],
+  [/Something's wrong--perhaps a missing \\item/, () => say("Missing \\item in a list")], [/There's no line here to end/, () => say("There is a \\\\ with no line to break")], [/Command (\S+) already defined/, (_x, m) => `${m[1]} ${say('was already defined')}`], [/Unknown graphics extension|Cannot determine size/, () => say('Image format not supported by LaTeX: use PNG, JPG or PDF')], [/shell.escape/i, () => say('This template asks to run programs (e.g. minted), which is not allowed for safety')],
 ];
 function errores(log, src, dir) {
   const ls = log.split('\n'), out = [], ve = new Set();
@@ -359,8 +362,8 @@ function errores(log, src, dir) {
     let m = l.match(/^(.+?\.\w+):(\d+): (.+)$/), file = null, linea = null, msg;
     if (m && !/^\s/.test(l)) { file = donde(m[1]); linea = +m[2] - 1; msg = m[3]; } else if ((m = l.match(/^! (.+)$/))) { msg = m[1]; const n = ls.slice(i, i + 8).join('\n').match(/^l\.(\d+)/m); if (n) linea = +n[1] - 1; }
     else {
-      if ((m = l.match(/^(?:LaTeX|Package \w+) Warning: (Citation|Reference) [`']([^']+)' .*undefined/)) && !ve.has(m[2])) { ve.add(m[2]); out.push({ tipo: 'aviso', msg: m[1] === 'Citation' ? `La cita «${m[2]}» no está en el .bib` : `La referencia «${m[2]}» no existe`, [m[1] === 'Citation' ? 'cita' : 'ref']: m[2] }); }
-      else if ((m = l.match(/^Overfull \\hbox \((\d+)[\d.]*pt too wide\).*?lines? (\d+)/)) && +m[1] > 12) out.push({ tipo: 'aviso', leve: true, msg: `Algo se sale ${m[1]} pt por la derecha`, linea: +m[2] - 1 });
+      if ((m = l.match(/^(?:LaTeX|Package \w+) Warning: (Citation|Reference) [`']([^']+)' .*undefined/)) && !ve.has(m[2])) { ve.add(m[2]); out.push({ tipo: 'aviso', msg: m[1] === 'Citation' ? `${say('The citation “')}${m[2]}${say('” is not in the .bib')}` : `${say('The reference “')}${m[2]}${say('” does not exist')}`, [m[1] === 'Citation' ? 'cita' : 'ref']: m[2] }); }
+      else if ((m = l.match(/^Overfull \\hbox \((\d+)[\d.]*pt too wide\).*?lines? (\d+)/)) && +m[1] > 12) out.push({ tipo: 'aviso', leve: true, msg: `${say('Something sticks out')} ${m[1]} ${say('pt on the right')}`, linea: +m[2] - 1 });
       return;
     }
     if (/^ ==> Fatal|^\s*==>/.test(msg) || /Emergency stop/.test(msg)) return;
@@ -374,13 +377,13 @@ ipcMain.handle('tex:copiar-pdf', (_e, { file, destino }) => {   // PDF al lado d
   puede(destino); const { out } = dirsDe(file), p = path.join(out, trabajo(path.basename(file)) + '.pdf'); if (!fs.existsSync(p)) return false; fs.copyFileSync(p, destino); return true;
 });
 ipcMain.handle('tex:exportar', async (_e, { file, nombre, dir }) => {
-  puede(file); const p = path.join(dirsDe(file).out, trabajo(path.basename(file)) + '.pdf'); if (!fs.existsSync(p)) throw new Error('Aún no hay PDF: compílalo primero');
+  puede(file); const p = path.join(dirsDe(file).out, trabajo(path.basename(file)) + '.pdf'); if (!fs.existsSync(p)) throw new Error(say('There is no PDF yet: compile it first'));
   if (SELFTEST) { const d = path.join(SELFTEST, safeName(nombre) + '.pdf'); fs.copyFileSync(p, d); return d; }
-  const r = await dialog.showSaveDialog(win, { title: 'Guardar PDF', defaultPath: path.join(dir, safeName(nombre) + '.pdf'), filters: [{ name: 'PDF', extensions: ['pdf'] }] }); if (r.canceled) return null; fs.copyFileSync(p, r.filePath); permitidas.add(r.filePath); return r.filePath;
+  const r = await dialog.showSaveDialog(win, { title: say('Save PDF'), defaultPath: path.join(dir, safeName(nombre) + '.pdf'), filters: [{ name: 'PDF', extensions: ['pdf'] }] }); if (r.canceled) return null; fs.copyFileSync(p, r.filePath); permitidas.add(r.filePath); return r.filePath;
 });
 ipcMain.handle('tex:zip', async (_e, { file, nombre }) => {   // carpeta lista para Overleaf
   puede(file); const dir = path.dirname(file); let a = SELFTEST ? path.join(SELFTEST, safeName(nombre) + '.zip') : null;
-  if (!a) { const r = await dialog.showSaveDialog(win, { title: 'Exportar .zip para Overleaf', defaultPath: path.join(path.dirname(dir), safeName(nombre) + '.zip'), filters: [{ name: 'ZIP', extensions: ['zip'] }] }); if (r.canceled) return null; a = r.filePath; }
+  if (!a) { const r = await dialog.showSaveDialog(win, { title: say('Export .zip for Overleaf'), defaultPath: path.join(path.dirname(dir), safeName(nombre) + '.zip'), filters: [{ name: 'ZIP', extensions: ['zip'] }] }); if (r.canceled) return null; a = r.filePath; }
   const fs1 = listar(dir, /./, 2000, 6).filter((x) => !AUX.test(path.basename(x)) && !/\.(anterior|zip|tmp-rep)$/.test(x)); if (fs.existsSync(a)) fs.rmSync(a);
   await run('zip', ['-q', a, ...fs1.map((x) => './' + x)], { cwd: dir }); permitidas.add(a); return a;
 });
@@ -411,7 +414,7 @@ const unica = (d, n) => { const e = path.extname(n), b = path.basename(n, e); le
 function carpetaFotos(dir) { for (const c of ['imagenes', 'figuras', 'figures', 'images', 'img', 'fig', 'Imagenes', 'Figuras']) if (fs.existsSync(path.join(dir, c))) return c; return 'imagenes'; }
 async function meterFoto(dir, { from, name, data }) {
   const c = carpetaFotos(dir), d = path.join(dir, c); fs.mkdirSync(d, { recursive: true }); let n = sana(from ? path.basename(from) : name || 'pegada.png'); const e = path.extname(n); let orig = from;
-  if (!/^\.(png|jpg|pdf|eps|svg|webp|gif|avif|bmp|tiff?)$/.test(e)) throw new Error('No parece una imagen');
+  if (!/^\.(png|jpg|pdf|eps|svg|webp|gif|avif|bmp|tiff?)$/.test(e)) throw new Error(say('It does not look like an image'));
   // se copia siempre, también si ya estaba en la carpeta: salvo que esté en su sitio y valga tal cual
   if (from && dentro(from, dir) && /^\.(png|jpg|pdf|eps)$/.test(e) && !/[\s#%&{}~]/.test(path.relative(dir, from))) return path.relative(dir, from);
   if (!from) { orig = path.join(CACHE, 'tmp-' + clave(String(Math.random())) + e); fs.writeFileSync(orig, Buffer.from(data, 'base64')); }
@@ -424,7 +427,7 @@ async function meterFoto(dir, { from, name, data }) {
 }
 ipcMain.handle('img:guardar', (_e, a) => { puede(a.dir); return meterFoto(a.dir, a); });
 ipcMain.handle('img:elegir', async (_e, dir) => {
-  puede(dir); const r = await dialog.showOpenDialog(win, { title: 'Añadir imágenes', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Imágenes', extensions: ['png', 'jpg', 'jpeg', 'pdf', 'svg', 'webp', 'gif', 'avif', 'eps'] }] });
+  puede(dir); const r = await dialog.showOpenDialog(win, { title: say('Add images'), properties: ['openFile', 'multiSelections'], filters: [{ name: say('Images'), extensions: ['png', 'jpg', 'jpeg', 'pdf', 'svg', 'webp', 'gif', 'avif', 'eps'] }] });
   const out = []; if (!r.canceled) for (const f of r.filePaths) out.push(await meterFoto(dir, { from: f })); return out;
 });
 ipcMain.handle('img:lista', (_e, dir) => { puede(dir); return listar(dir, /\.(png|jpe?g|pdf|eps)$/i, 300, 3); });
@@ -433,7 +436,7 @@ ipcMain.handle('img:ver', async (_e, { dir, rel }) => {
   puede(dir); let f = path.resolve(dir, rel); if (!path.extname(f) || !fs.existsSync(f)) f = ['.pdf', '.png', '.jpg', '.jpeg'].map((e) => f + e).find((x) => fs.existsSync(x)) || f; if (!fs.existsSync(f) || !IMAGENES.test(f)) return null; if (!dentro(f, dir)) puede(f); const t = fs.statSync(f).mtimeMs;
   if (!/\.(pdf|eps)$/i.test(f)) return { ruta: f, t }; const p = path.join(CACHE, 'miniaturas', 'f' + clave(f + t)); if (!fs.existsSync(p + '.png')) await run('pdftoppm', ['-png', '-singlefile', '-r', '90', f, p]).catch(() => {}); return fs.existsSync(p + '.png') ? { ruta: p + '.png', t } : null;
 });
-ipcMain.handle('img:borrar', async (_e, { dir, rel }) => { const f = path.resolve(dir, rel); puede(f); if (!dentro(f, dir) || !IMAGENES.test(f)) throw new Error('Esa imagen no está en la carpeta del trabajo'); await shell.trashItem(f); return true; });
+ipcMain.handle('img:borrar', async (_e, { dir, rel }) => { const f = path.resolve(dir, rel); puede(f); if (!dentro(f, dir) || !IMAGENES.test(f)) throw new Error(say('That image is not in the folder of the work')); await shell.trashItem(f); return true; });
 
 /* ---------- Referencias por DOI ---------- */
 // Biblioteca del Referenciario (solo lectura): library.bib en su carpeta
@@ -445,8 +448,8 @@ function bibReferenciario() {
 ipcMain.handle('refs:biblioteca', () => bibReferenciario());
 ipcMain.handle('refs:ficha', (_e, k) => bibReferenciario().split(/\n(?=@\w+\{)/).find((x) => x.slice(x.indexOf('{') + 1).startsWith(k + ','))?.trim() || null);
 ipcMain.handle('bib:doi', async (_e, t) => {
-  const m = String(t).match(/10\.\d{4,9}\/[^\s"<>{}]+/); if (!m) throw new Error('No veo ningún DOI (10.xxxx/…)');
-  const r = await fetch('https://doi.org/' + encodeURI(m[0].replace(/[.,;)]+$/, '')), { headers: { Accept: 'application/x-bibtex; charset=utf-8' } }); if (!r.ok) throw new Error(`doi.org respondió ${r.status}`); const b = await r.text(); if (!/^\s*@\w+\s*\{/.test(b)) throw new Error('doi.org no devolvió una ficha BibTeX'); return b.trim();
+  const m = String(t).match(/10\.\d{4,9}\/[^\s"<>{}]+/); if (!m) throw new Error(say('No DOI found (10.xxxx/…)'));
+  const r = await fetch('https://doi.org/' + encodeURI(m[0].replace(/[.,;)]+$/, '')), { headers: { Accept: 'application/x-bibtex; charset=utf-8' } }); if (!r.ok) throw new Error(`${say('doi.org answered')} ${r.status}`); const b = await r.text(); if (!/^\s*@\w+\s*\{/.test(b)) throw new Error(say('doi.org did not return a BibTeX entry')); return b.trim();
 });
 
 /* ---------- Tus snippets de VS Code (HyperSnips) ---------- */
@@ -457,8 +460,8 @@ const PIN_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like 
 const unXml = (t) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 ipcMain.handle('pin:fetch', async (_e, { board, known = [] }) => {
   if (SELFTEST) return { items: [], total: 0 };
-  const u = new URL(board); if (!/(^|\.)pinterest\.[a-z.]+$/.test(u.hostname)) throw new Error('No es un enlace de Pinterest');
-  const res = await fetch(`https://${u.hostname}${u.pathname.replace(/\/+$/, '').replace(/\.rss$/, '')}.rss`, { headers: { 'User-Agent': PIN_UA } }); if (!res.ok) throw new Error(`Pinterest respondió ${res.status} (¿el tablero es público?)`);
+  const u = new URL(board); if (!/(^|\.)pinterest\.[a-z.]+$/.test(u.hostname)) throw new Error(say('It is not a Pinterest link'));
+  const res = await fetch(`https://${u.hostname}${u.pathname.replace(/\/+$/, '').replace(/\.rss$/, '')}.rss`, { headers: { 'User-Agent': PIN_UA } }); if (!res.ok) throw new Error(`${say('Pinterest answered')} ${res.status} ${say('(is the board public?)')}`);
   const xml = await res.text(), items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]) => { const tag = (t) => unXml((it.match(new RegExp(`<${t}>([\\s\\S]*?)</${t}>`)) || [, ''])[1]).trim(); return { guid: tag('guid') || tag('link'), link: tag('link'), title: tag('title'), date: tag('pubDate'), img: (tag('description').match(/<img[^>]+src="([^"]+)"/) || [])[1] }; }).filter((x) => x.guid && x.img);
   const out = []; for (const it of items) { if (known.includes(it.guid)) continue; try { const iu = new URL(it.img.replace('/236x/', '/474x/')); if (!/(^|\.)pinimg\.com$/.test(iu.hostname)) continue; const r = await fetch(iu, { headers: { 'User-Agent': PIN_UA } }); if (!r.ok) continue; it.data = `data:${r.headers.get('content-type') || 'image/jpeg'};base64,` + Buffer.from(await r.arrayBuffer()).toString('base64'); out.push(it); } catch { /* otra vez será */ } }
   return { items: out, total: items.length };

@@ -26,3 +26,4 @@ contextBridge.exposeInMainWorld('api', {
   pinFetch: call('pin:fetch'),
   fileURL: (p) => pathToFileURL(p).href,
 });
+contextBridge.exposeInMainWorld('language', { now: ipcRenderer.sendSync('lang:get'), set: (l) => ipcRenderer.invoke('lang:set', l) });

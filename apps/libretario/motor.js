@@ -6,51 +6,51 @@
 
   // Tamaños en celdas de la cuadrícula (ancho × alto)
   const TAMANOS = {
-    a6:       { w: 21, h: 30, nombre: 'Bolsillo (A6)' },
-    viajera:  { w: 22, h: 40, nombre: 'Viajera (11×21)' },
-    cuadrada: { w: 25, h: 25, nombre: 'Cuadrada' },
-    a5:       { w: 29, h: 41, nombre: 'Cuaderno (A5)' },
+    a6:       { w: 21, h: 30, nombre: say('Pocket (A6)') },
+    viajera:  { w: 22, h: 40, nombre: say('Traveller (11×21)') },
+    cuadrada: { w: 25, h: 25, nombre: say('Square') },
+    a5:       { w: 29, h: 41, nombre: say('Notebook (A5)') },
   };
-  const PAPELES = { puntos: 'Puntitos', cuadricula: 'Cuadrícula', rayas: 'Rayas', liso: 'Liso' };
+  const PAPELES = { puntos: say('Small dots'), cuadricula: say('Grid'), rayas: say('Stripes'), liso: say('Plain¦2') };
   // Nombres antiguos de color de papel (ahora el papel es cualquier color #hex)
   const COLORES_PAPEL = {
-    blanco: { fondo: '#fdfcf9', nombre: 'Blanco' }, crema: { fondo: '#f7f1e3', nombre: 'Crema' },
-    kraft: { fondo: '#e6d5b8', nombre: 'Kraft' }, gris: { fondo: '#ebeae6', nombre: 'Gris perla' },
-    rosa: { fondo: '#f8ebe8', nombre: 'Rosa palo' }, negro: { fondo: '#232228', nombre: 'Negro' },
+    blanco: { fondo: '#fdfcf9', nombre: say('White') }, crema: { fondo: '#f7f1e3', nombre: say('Cream') },
+    kraft: { fondo: '#e6d5b8', nombre: 'Kraft' }, gris: { fondo: '#ebeae6', nombre: say('Pearl grey') },
+    rosa: { fondo: '#f8ebe8', nombre: say('Pale pink') }, negro: { fondo: '#232228', nombre: say('Black') },
   };
   // Paletas completas de libreta: papel, puntos, tinta, títulos, subrayador y tapa
   const PALETAS = [
-    { nombre: 'Crema clásica', papel: '#f7f1e3', puntos: '#b9ad97', tinta: '#2b2d42', titulos: '#2b2d42', acento: '#ffe066', tapa: '#c96f53' },
+    { nombre: say('Classic cream'), papel: '#f7f1e3', puntos: '#b9ad97', tinta: '#2b2d42', titulos: '#2b2d42', acento: '#ffe066', tapa: '#c96f53' },
     { nombre: 'Kraft', papel: '#e6d5b8', puntos: '#a48a63', tinta: '#3d2b1f', titulos: '#7a3b1d', acento: '#f6b26b', tapa: '#6b4f36' },
-    { nombre: 'Blanco minimal', papel: '#fdfcf9', puntos: '#c9c9cf', tinta: '#1f2024', titulos: '#1f2024', acento: '#d9e3f0', tapa: '#1f1f24' },
-    { nombre: 'Rosa', papel: '#fbeeee', puntos: '#d9b3b3', tinta: '#4a2b33', titulos: '#b4436c', acento: '#ffc2d1', tapa: '#d98ba4' },
-    { nombre: 'Menta', papel: '#eef6f0', puntos: '#a9c4b2', tinta: '#22392d', titulos: '#2f7a57', acento: '#b8f2c8', tapa: '#6d9a7c' },
-    { nombre: 'Lavanda', papel: '#f3f0fa', puntos: '#bbb2d4', tinta: '#2e2645', titulos: '#6a4fb3', acento: '#d8c8ff', tapa: '#8a6fb0' },
-    { nombre: 'Océano', papel: '#eef4f8', puntos: '#a6bccb', tinta: '#15304a', titulos: '#1d5f8c', acento: '#a5d8ff', tapa: '#2f5d8a' },
-    { nombre: 'Otoño', papel: '#f8efe2', puntos: '#c9b08d', tinta: '#3b2618', titulos: '#b5473a', acento: '#ffc078', tapa: '#a3542f' },
+    { nombre: say('Minimal white'), papel: '#fdfcf9', puntos: '#c9c9cf', tinta: '#1f2024', titulos: '#1f2024', acento: '#d9e3f0', tapa: '#1f1f24' },
+    { nombre: say('Pink'), papel: '#fbeeee', puntos: '#d9b3b3', tinta: '#4a2b33', titulos: '#b4436c', acento: '#ffc2d1', tapa: '#d98ba4' },
+    { nombre: say('Mint'), papel: '#eef6f0', puntos: '#a9c4b2', tinta: '#22392d', titulos: '#2f7a57', acento: '#b8f2c8', tapa: '#6d9a7c' },
+    { nombre: say('Lavender'), papel: '#f3f0fa', puntos: '#bbb2d4', tinta: '#2e2645', titulos: '#6a4fb3', acento: '#d8c8ff', tapa: '#8a6fb0' },
+    { nombre: say('Ocean'), papel: '#eef4f8', puntos: '#a6bccb', tinta: '#15304a', titulos: '#1d5f8c', acento: '#a5d8ff', tapa: '#2f5d8a' },
+    { nombre: say('Autumn'), papel: '#f8efe2', puntos: '#c9b08d', tinta: '#3b2618', titulos: '#b5473a', acento: '#ffc078', tapa: '#a3542f' },
     { nombre: 'Matcha', papel: '#f1f2e4', puntos: '#b5b896', tinta: '#2d3320', titulos: '#5f7a2e', acento: '#d8ec9a', tapa: '#7c8f4e' },
-    { nombre: 'Limón', papel: '#fffbea', puntos: '#d6cc9e', tinta: '#2f2c1c', titulos: '#c27c0e', acento: '#fff066', tapa: '#e3a64f' },
-    { nombre: 'Cereza', papel: '#fdf3f0', puntos: '#d8b4ab', tinta: '#3a1d1d', titulos: '#b0263e', acento: '#ffb3b3', tapa: '#8c1c2e' },
+    { nombre: say('Lemon'), papel: '#fffbea', puntos: '#d6cc9e', tinta: '#2f2c1c', titulos: '#c27c0e', acento: '#fff066', tapa: '#e3a64f' },
+    { nombre: say('Cherry'), papel: '#fdf3f0', puntos: '#d8b4ab', tinta: '#3a1d1d', titulos: '#b0263e', acento: '#ffb3b3', tapa: '#8c1c2e' },
     { nombre: 'Sepia', papel: '#efe4d0', puntos: '#b8a27f', tinta: '#4a3523', titulos: '#4a3523', acento: '#e8c99a', tapa: '#5a4330' },
-    { nombre: 'Pizarra', papel: '#2b3a36', puntos: '#5b6f69', tinta: '#eef1e8', titulos: '#ffe9a8', acento: '#7a9d6b', tapa: '#1d2a27' },
-    { nombre: 'Noche', papel: '#232228', puntos: '#55535e', tinta: '#f1eee8', titulos: '#ffd166', acento: '#6a5acd', tapa: '#16151a' },
-    { nombre: 'Azul medianoche', papel: '#1d2433', puntos: '#45506a', tinta: '#e8edf7', titulos: '#9ecbff', acento: '#3f6fb5', tapa: '#121826' },
-    { nombre: 'Gris perla', papel: '#ebeae6', puntos: '#b3b1ab', tinta: '#2a2a2a', titulos: '#555b6e', acento: '#ffd6a5', tapa: '#555b6e' },
+    { nombre: say('Blackboard'), papel: '#2b3a36', puntos: '#5b6f69', tinta: '#eef1e8', titulos: '#ffe9a8', acento: '#7a9d6b', tapa: '#1d2a27' },
+    { nombre: say('Night'), papel: '#232228', puntos: '#55535e', tinta: '#f1eee8', titulos: '#ffd166', acento: '#6a5acd', tapa: '#16151a' },
+    { nombre: say('Midnight blue'), papel: '#1d2433', puntos: '#45506a', tinta: '#e8edf7', titulos: '#9ecbff', acento: '#3f6fb5', tapa: '#121826' },
+    { nombre: say('Pearl grey'), papel: '#ebeae6', puntos: '#b3b1ab', tinta: '#2a2a2a', titulos: '#555b6e', acento: '#ffd6a5', tapa: '#555b6e' },
   ];
-  const ENCUADERNACIONES = { espiral: 'Espiral', cosida: 'Cosida', anillas: 'Anillas' };
+  const ENCUADERNACIONES = { espiral: say('Spiral'), cosida: say('Sewn'), anillas: say('Rings') };
 
   // Esquemas de página. «auto» elige según cuántas fotos haya y su forma.
   const ESQUEMAS = {
-    libre:          { nombre: 'Libre',            fotos: false, desc: 'Texto a lo largo de la página' },
-    'dos-columnas': { nombre: 'Dos columnas',     fotos: false, desc: 'El texto en dos columnas' },
-    cornell:        { nombre: 'Cornell',          fotos: false, desc: 'Preguntas (## o ?) a la izquierda, ideas a la derecha y «Resumen:» abajo' },
-    enlinea:        { nombre: 'En su sitio',      fotos: true,  desc: 'Cada foto donde la pusiste en el texto, entre lo de arriba y lo de abajo' },
-    arriba:         { nombre: 'Fotos arriba',     fotos: true,  desc: 'Fotos en una franja arriba y el texto debajo' },
-    abajo:          { nombre: 'Fotos abajo',      fotos: true,  desc: 'El texto primero y las fotos al pie' },
-    lado:           { nombre: 'Foto al lado',     fotos: true,  desc: 'Fotos en una columna al borde y el texto al lado (va bien con fotos verticales)' },
-    destacada:      { nombre: 'Una destacada',    fotos: true,  desc: 'La primera foto grande y las demás en fila' },
-    mosaico:        { nombre: 'Mosaico',          fotos: true,  desc: 'Todas las fotos en filas que ocupan casi toda la página' },
-    collage:        { nombre: 'Collage',          fotos: true,  desc: 'Fotos tipo polaroid con cinta, un poco torcidas' },
+    libre:          { nombre: say('Free'),            fotos: false, desc: say('Text all along the page') },
+    'dos-columnas': { nombre: say('Two columns'),     fotos: false, desc: say('The text in two columns') },
+    cornell:        { nombre: 'Cornell',          fotos: false, desc: say('Questions (## or ?) on the left, ideas on the right and “Resumen:” at the bottom') },
+    enlinea:        { nombre: say('In place'),      fotos: true,  desc: say('Each photo where you put it in the text, between what is above and below') },
+    arriba:         { nombre: say('Photos on top'),     fotos: true,  desc: say('Photos in a strip on top and the text below') },
+    abajo:          { nombre: say('Photos at the bottom'),      fotos: true,  desc: say('The text first and the photos at the foot') },
+    lado:           { nombre: say('Photo beside'),     fotos: true,  desc: say('Photos in a column at the edge and the text beside it (good for vertical photos)') },
+    destacada:      { nombre: say('One featured'),    fotos: true,  desc: say('The first photo big and the others in a row') },
+    mosaico:        { nombre: say('Mosaic'),          fotos: true,  desc: say('All the photos in rows that fill most of the page') },
+    collage:        { nombre: 'Collage',          fotos: true,  desc: say('Polaroid photos with tape, a bit crooked') },
   };
 
   // Tamaño de letra relativo a la cuadrícula para que cada fuente «quepa» entre puntos
@@ -325,22 +325,22 @@
 
   // Bloques de ejercicio, ejemplo… numerados a lo largo de la libreta (CUENTA llega de las páginas anteriores)
   const BLOQUES = {
-    ejercicio: { nombre: 'Ejercicio', icono: '✎', num: true },
-    ejemplo: { nombre: 'Ejemplo', icono: '◆', num: true },
-    solucion: { nombre: 'Solución', icono: '✓' },
-    definicion: { nombre: 'Definición', icono: '❖' },
-    concepto: { nombre: 'Concepto', icono: '✦' },
-    resumen: { nombre: 'Resumen', icono: '≡' },
-    conclusion: { nombre: 'Conclusión', icono: '∴' },
-    q: { nombre: 'Pregunta', icono: '?', num: true },
-    hip: { nombre: 'Hipótesis', icono: 'Ⓗ', num: true },
-    sup: { nombre: 'Supuesto', icono: 'Ⓢ', num: true },
-    quote: { nombre: 'Cita', icono: '❝' },
-    cita: { nombre: 'Cita', icono: '❝' },
-    teorema: { nombre: 'Teorema', icono: '★', num: true },
+    ejercicio: { nombre: say('Exercise'), icono: '✎', num: true },
+    ejemplo: { nombre: say('Example'), icono: '◆', num: true },
+    solucion: { nombre: say('Solution'), icono: '✓' },
+    definicion: { nombre: say('Definition'), icono: '❖' },
+    concepto: { nombre: say('Concept'), icono: '✦' },
+    resumen: { nombre: say('Summary'), icono: '≡' },
+    conclusion: { nombre: say('Conclusion'), icono: '∴' },
+    q: { nombre: say('Question'), icono: '?', num: true },
+    hip: { nombre: say('Hypothesis'), icono: 'Ⓗ', num: true },
+    sup: { nombre: say('Assumption'), icono: 'Ⓢ', num: true },
+    quote: { nombre: say('Quote'), icono: '❝' },
+    cita: { nombre: say('Quote'), icono: '❝' },
+    teorema: { nombre: say('Theorem'), icono: '★', num: true },
     pros: { nombre: 'Pros', icono: '✔' },
-    contras: { nombre: 'Contras', icono: '✘' },
-    limitaciones: { nombre: 'Limitaciones', icono: '⚠' },
+    contras: { nombre: say('Cons'), icono: '✘' },
+    limitaciones: { nombre: say('Limitations'), icono: '⚠' },
   };
   let CUENTA = {};
   const ALIAS_BLOQUE = { hipotesis: 'hip', supuesto: 'sup', supuestos: 'sup', conclusiones: 'conclusion', pregunta: 'q', preguntas: 'q' };
@@ -934,7 +934,7 @@
     }
     return `<div class="cornell">` + filas.map((f) =>
       `<div class="fila-c"><div class="pregunta">${inline(f.q)}</div><div class="ideas">${renderLines(f.ls)}</div></div>`).join('') +
-      `</div>` + (resumen.length ? `<div class="resumen"><span class="etq">Resumen</span>${renderLines(resumen.filter((r) => r.t.trim()))}</div>` : '');
+      `</div>` + (resumen.length ? `<div class="resumen"><span class="etq">${say('Summary')}</span>${renderLines(resumen.filter((r) => r.t.trim()))}</div>` : '');
   }
 
   // Variables CSS de la libreta (papel, tinta, letra) para la hoja

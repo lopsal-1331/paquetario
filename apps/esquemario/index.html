@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy"
@@ -12,79 +12,80 @@
 <body>
   <header id="topbar">
     <div class="brand"><span class="logo">▦</span> Esquemario</div>
-    <div class="filename" id="filename">sin guardar</div>
+    <div class="filename" id="filename">unsaved</div>
     <div class="group">
-      <button id="theme-btn" class="ghost" title="Modo claro / oscuro (Ctrl+Shift+L)">☾</button>
-      <button id="btn-pdf-tema" title="Solo este tema (Ctrl+E)">PDF del tema</button>
-      <button id="btn-pdf-asig" class="primary" title="Todos los temas de la asignatura en un PDF (Ctrl+Shift+E)">PDF de la asignatura</button>
+      <button data-lang-button class="ghost"></button>
+      <button id="theme-btn" class="ghost" title="Light / dark mode (Ctrl+Shift+L)">☾</button>
+      <button id="btn-pdf-tema" title="Only this topic (Ctrl+E)">Topic PDF</button>
+      <button id="btn-pdf-asig" class="primary" title="All the topics of the subject in one PDF (Ctrl+Shift+E)">Subject PDF</button>
     </div>
   </header>
 
   <div id="settings">
     <div class="setting colors">
-      <span class="label">Colores</span>
-      <button class="swatch-btn" data-slot="caja"><i></i><span>Caja / subrayado</span></button>
-      <button class="swatch-btn" data-slot="titulo"><i></i><span>Título</span></button>
-      <button class="swatch-btn" data-slot="negrita"><i></i><span>Negrita</span></button>
-      <button id="btn-combos" class="ghost" title="Combinaciones guardadas y generador aleatorio (Ctrl+Shift+G genera y aplica una)">★ Combinaciones</button>
+      <span class="label">Colours</span>
+      <button class="swatch-btn" data-slot="caja"><i></i><span>Box / underline</span></button>
+      <button class="swatch-btn" data-slot="titulo"><i></i><span>Title</span></button>
+      <button class="swatch-btn" data-slot="negrita"><i></i><span>Bold</span></button>
+      <button id="btn-combos" class="ghost" title="Saved combinations and random generator (Ctrl+Shift+G makes one and applies it)">★ Combinations</button>
     </div>
     <div class="setting fonts">
-      <span class="label">Tipografía</span>
-      <button class="font-btn" data-slot="fuente-titulos"><small>Títulos</small><span></span></button>
-      <button class="font-btn" data-slot="fuente-texto"><small>Texto</small><span></span></button>
+      <span class="label">Typography</span>
+      <button class="font-btn" data-slot="fuente-titulos"><small>Titles</small><span></span></button>
+      <button class="font-btn" data-slot="fuente-texto"><small>Text</small><span></span></button>
     </div>
     <div class="setting">
-      <span class="label">Letra</span>
+      <span class="label">Font</span>
       <input type="range" id="size" min="75" max="140" step="5">
       <span id="size-val" class="mini"></span>
     </div>
     <div class="setting">
-      <label class="check"><input type="checkbox" id="bold-hl"> Subrayar negritas</label>
-      <label class="check" title="El tema entero en un solo panel que crece hacia abajo (con scroll), sin partirlo en páginas A4">
-        <input type="checkbox" id="continuo"> Panel continuo</label>
+      <label class="check"><input type="checkbox" id="bold-hl"> Underline bold text</label>
+      <label class="check" title="The whole topic in one panel that grows downwards (with scroll), not split into A4 pages">
+        <input type="checkbox" id="continuo"> Continuous panel</label>
     </div>
     <div class="setting">
       <span class="label">Zoom</span>
-      <input type="range" id="zoom" min="40" max="300" step="5" title="Ctrl + rueda sobre el esquema también hace zoom">
+      <input type="range" id="zoom" min="40" max="300" step="5" title="Ctrl + wheel over the outline also zooms">
     </div>
   </div>
 
   <main>
-    <button id="lib-expand" class="ghost" title="Mostrar la biblioteca (Ctrl+Shift+B)">»</button>
+    <button id="lib-expand" class="ghost" title="Show the library (Ctrl+Shift+B)">»</button>
     <aside id="lib">
       <div class="lib-head">
-        <span class="label">Asignaturas</span>
+        <span class="label">Subjects</span>
         <span class="lib-btns">
-          <button id="btn-new-subject" class="ghost" title="Nueva asignatura">＋</button>
-          <button id="btn-collapse" class="ghost" title="Plegar la biblioteca (Ctrl+Shift+B)">«</button>
+          <button id="btn-new-subject" class="ghost" title="New subject">＋</button>
+          <button id="btn-collapse" class="ghost" title="Fold the library (Ctrl+Shift+B)">«</button>
         </span>
       </div>
       <div id="tree"></div>
-      <button id="btn-root" class="ghost lib-root" title="Cambiar la carpeta de la biblioteca"></button>
+      <button id="btn-root" class="ghost lib-root" title="Change the library folder"></button>
     </aside>
-    <div class="resizer" id="rz-lib" title="Arrastra para ajustar el ancho · doble clic para plegar"></div>
+    <div class="resizer" id="rz-lib" title="Drag to change the width · double click to fold"></div>
     <section id="editor-pane">
       <div id="insert-bar">
-        <button data-ins="page"  title="Nueva página / tema">＋ Página</button>
-        <button data-ins="card"  title="Caja en una columna">▭ Caja</button>
-        <button data-ins="wide"  title="Caja que ocupa la fila entera">▬ Caja ancha</button>
-        <button data-ins="table" title="Tabla">▦ Tabla</button>
-        <button data-ins="flow"  title="Cadena de pasos con flechas">➜ Flujo</button>
-        <button data-ins="note"  title="Nota destacada">❝ Nota</button>
-        <button data-ins="math"  title="Ecuación en bloque (LaTeX)">∑ Ecuación</button>
-        <button data-ins="col"   title="Pasar a la siguiente columna">⇥ Columna</button>
+        <button data-ins="page"  title="New page / topic">＋ Page</button>
+        <button data-ins="card"  title="Box in one column">▭ Box</button>
+        <button data-ins="wide"  title="Box as wide as the whole row">▬ Wide box</button>
+        <button data-ins="table" title="Table">▦ Table</button>
+        <button data-ins="flow"  title="Chain of steps with arrows">➜ Flow</button>
+        <button data-ins="note"  title="Highlighted note">❝ Note</button>
+        <button data-ins="math"  title="Block equation (LaTeX)">∑ Equation</button>
+        <button data-ins="col"   title="Go to the next column">⇥ Column</button>
         <span class="spacer"></span>
-        <button id="btn-help" class="ghost">? Sintaxis</button>
+        <button id="btn-help" class="ghost">? Syntax</button>
       </div>
       <textarea id="src" spellcheck="true" lang="es"></textarea>
     </section>
-    <div class="resizer" id="rz-editor" title="Arrastra para ajustar el ancho del editor · doble clic para restablecer"></div>
+    <div class="resizer" id="rz-editor" title="Drag to change the width of the editor · double click to reset"></div>
     <section id="preview-pane">
       <div id="pages"></div>
     </section>
   </main>
 
-  <footer id="status"><span id="status-msg">Listo</span><span id="status-pages"></span></footer>
+  <footer id="status"><span id="status-msg">Ready</span><span id="status-pages"></span></footer>
 
   <!-- Medidor oculto: misma maqueta a tamaño real para calcular alturas -->
   <div id="measure" aria-hidden="true"></div>
@@ -97,62 +98,62 @@
       <div id="wheel-dot"></div>
     </div>
     <div class="row">
-      <span class="mini">Brillo</span>
+      <span class="mini">Brightness</span>
       <input type="range" id="val" min="0" max="100">
     </div>
     <div class="row">
       <div id="color-preview"></div>
       <input id="hex" maxlength="7" spellcheck="false">
     </div>
-    <div class="mini">Tu paleta</div>
+    <div class="mini">Your palette</div>
     <div id="palette" class="swatches"></div>
-    <div class="mini">Recientes</div>
+    <div class="mini">Recent</div>
     <div id="recent" class="swatches"></div>
   </div>
 
   <!-- Popover de combinaciones -->
   <div id="combo-pop" class="pop hidden">
     <div class="tabs combo-tabs">
-      <button data-ctab="gen" class="on">🎲 Generar</button>
+      <button data-ctab="gen" class="on">🎲 Generate</button>
       <button data-ctab="pin">📌 Pinterest <b id="pin-badge" class="badge hidden"></b></button>
-      <button data-ctab="fav">★ Guardadas</button>
+      <button data-ctab="fav">★ Saved</button>
     </div>
     <div class="ctab" data-ctab="gen">
       <div class="gen-modes" id="gen-modes">
-        <button data-mode="sorpresa" class="on" title="Cualquier armonía">Sorpresa</button>
-        <button data-mode="analoga" title="Tonos vecinos en la rueda">Análoga</button>
-        <button data-mode="complementaria" title="Tonos opuestos: mucho contraste">Complementaria</button>
-        <button data-mode="triada" title="Tres tonos repartidos">Tríada</button>
-        <button data-mode="mono" title="Un solo tono en varias intensidades">Monocromo</button>
-        <button data-mode="pastel" title="Caja suave y clara">Pastel</button>
-        <button data-mode="tierra" title="Ocres, terracotas, verdes oliva">Tierra</button>
-        <button data-mode="neon" title="Caja muy saturada sobre títulos oscuros">Vibrante</button>
+        <button data-mode="sorpresa" class="on" title="Any harmony">Surprise</button>
+        <button data-mode="analoga" title="Neighbouring hues on the wheel">Analogous</button>
+        <button data-mode="complementaria" title="Opposite hues: strong contrast">Complementary</button>
+        <button data-mode="triada" title="Three evenly spaced hues">Triad</button>
+        <button data-mode="mono" title="One hue in several intensities">Monochrome</button>
+        <button data-mode="pastel" title="Soft, light box">Pastel</button>
+        <button data-mode="tierra" title="Ochres, terracottas, olive greens">Earth</button>
+        <button data-mode="neon" title="Very saturated box with dark titles">Vibrant</button>
       </div>
       <div id="gen-list"></div>
-      <button id="gen-btn" class="primary">🎲 Otras (Espacio)</button>
+      <button id="gen-btn" class="primary">🎲 Others (Space)</button>
     </div>
     <div class="ctab hidden" data-ctab="pin">
       <div class="pin-head">
         <span id="pin-info" class="mini"></span>
-        <button id="pin-sync" class="ghost" title="Buscar pines nuevos ahora">↻</button>
-        <button id="pin-board" class="ghost" title="Cambiar el tablero">✎</button>
+        <button id="pin-sync" class="ghost" title="Look for new pins now">↻</button>
+        <button id="pin-board" class="ghost" title="Change the board">✎</button>
       </div>
       <div id="pin-list"></div>
     </div>
     <div class="ctab hidden" data-ctab="fav">
       <div id="combo-list"></div>
-      <button id="combo-save">Guardar la combinación actual</button>
+      <button id="combo-save">Save the current combination</button>
     </div>
   </div>
 
   <!-- Popover de fuentes -->
   <div id="font-pop" class="pop hidden">
     <div class="pop-title"></div>
-    <input id="font-search" placeholder="Buscar fuente…" spellcheck="false">
+    <input id="font-search" placeholder="Find a font…" spellcheck="false">
     <div class="tabs">
-      <button data-tab="local" class="on">En el equipo</button>
+      <button data-tab="local" class="on">On this computer</button>
       <button data-tab="google">Google Fonts</button>
-      <button id="font-file" class="ghost">Desde archivo…</button>
+      <button id="font-file" class="ghost">From a file…</button>
     </div>
     <div id="font-list"></div>
     <div id="font-note" class="mini"></div>
@@ -167,8 +168,8 @@
       <h3 id="ask-title"></h3>
       <input id="ask-input" spellcheck="false" autocomplete="off">
       <div class="ask-btns">
-        <button type="button" id="ask-cancel" class="ghost">Cancelar</button>
-        <button type="submit" class="primary">Aceptar</button>
+        <button type="button" id="ask-cancel" class="ghost">Cancel</button>
+        <button type="submit" class="primary">OK</button>
       </div>
     </form>
   </div>
@@ -177,57 +178,49 @@
   <div id="help" class="modal hidden">
     <div class="modal-box">
       <button class="close" id="help-close">✕</button>
-      <h2>Cómo se escribe un esquema</h2>
+      <h2>How to write an outline</h2>
       <pre>
 ---
-documento: Nombre que sale al pie (por defecto, la asignatura)
+documento: Name shown at the foot (by default, the subject)
 ---
 
-# 01 Título del tema          ← página nueva (el número es opcional)
-Subtítulo en una línea         ← primera línea normal tras el #
-[BLOQUE I · INTRODUCCIÓN]      ← etiqueta de la esquina
+# 01 Title of the topic        ← new page (the number is optional)
+Subtitle in one line           ← first normal line after the #
+[BLOCK I · INTRODUCTION]       ← label in the corner
 
-## Título de la caja           ← caja en una columna
-Texto con **negrita**, *cursiva*, ==resaltado==, `código`,
-CO~2~ (subíndice), 4^3^ (superíndice), flechas -> <- <->
-Ecuación en línea: $E = mc^2$   ·   química: $\ce{CO2 + H2O}$
+## Title of the box            ← box in one column
+Text with **bold**, *italics*, ==highlighted==, `code`,
+CO~2~ (subscript), 4^3^ (superscript), arrows -&gt; &lt;- &lt;-&gt;
+Inline equation: $E = mc^2$   ·   chemistry: $\ce{CO2 + H2O}$
 
 $$
 v_{i}^{t+1} = w\,v_i^t + c_1 r_1 (p_i - x_i) \tag{1}
-$$                             ← ecuación en bloque (\tag pone el número)
+$$                             ← block equation (\tag sets the number)
 
-- Viñeta
-  - Viñeta dentro
-1. Lista numerada
+- Bullet
+  - Bullet inside
+1. Numbered list
 
-> Nota destacada (fondo del color de caja)
+&gt; Highlighted note (background in the colour of the boxes)
 
-=> Paso 1 -> Paso 2 -> Paso 3  ← flujo con cajitas
+=&gt; Step 1 -&gt; Step 2 -&gt; Step 3  ← flow with small boxes
 
-| Columna | Columna |
+| Column | Column |
 |---|---|
-| celda | celda |
+| cell | cell |
 
-## Caja grande {ancha}         ← ocupa las 3 columnas
----                            ← lo siguiente va a la columna de al lado
-</pre>
-      <p>Las cajas se reparten solas en 3 columnas, en orden de lectura de arriba abajo
-        y de izquierda a derecha. Si no caben, el tema sigue en otra página; con «Panel continuo»
-        el tema es un único panel largo que se recorre con scroll (y en el PDF, una sola página alta).
-        Haz clic en una caja de la vista previa para ir a su texto.</p>
-      <p>Cada asignatura es una carpeta y cada tema un archivo .md dentro de ella; se guardan solos mientras escribes.
-        Los colores y las fuentes se guardan en cada tema; un tema nuevo copia los de su asignatura.
-        Dentro de una asignatura puedes crear subcarpetas (⊞ o clic derecho), a cualquier profundidad.
-        Clic derecho sobre una asignatura, carpeta o tema para renombrarlo, moverlo, exportarlo o borrarlo (va a la papelera).
-        Para mover un tema o una subcarpeta, arrástralo encima de otra carpeta o usa «Mover a…».
-        Los paneles se ajustan arrastrando su borde; la biblioteca se pliega con « o Ctrl+Shift+B.
-        En la vista previa: arrastra para mover el esquema, Ctrl + rueda para hacer zoom.</p>
-      <p>Atajos: Ctrl+E PDF del tema · Ctrl+Shift+E PDF de la asignatura · Ctrl+B negrita · Ctrl+I cursiva · Ctrl+H resaltar · Ctrl+M ecuación $$…$$ en línea (pulsar otra vez sale de la marca, o la quita si hay texto seleccionado) · Ctrl+Shift+B plegar la biblioteca · Ctrl+Shift+G combinación de colores aleatoria · Ctrl+Shift+L modo claro/oscuro.</p>
+## Big box {ancha}             ← takes the 3 columns
+---                            ← what follows goes to the next column</pre>
+      <p>Boxes place themselves in 3 columns, read from top to bottom and from left to right. If they do not fit, the topic goes on in another page; with “Continuous panel” the topic is one long panel with scroll (and one tall page in the PDF). Click a box in the preview to go to its text.</p>
+      <p>Each subject is a folder and each topic an .md file inside it; they are saved while you type. Colours and fonts are kept in each topic; a new topic copies those of its subject. Inside a subject you can create subfolders (⊞ or right click), as deep as you like. Right click a subject, folder or topic to rename, move, export or delete it (it goes to the trash). To move a topic or a subfolder, drag it onto another folder or use “Move to…”. Drag the edge of a panel to resize it; the library folds with « or Ctrl+Shift+B. In the preview: drag to move the outline, Ctrl + wheel to zoom.</p>
+      <p>Shortcuts: Ctrl+E topic PDF · Ctrl+Shift+E subject PDF · Ctrl+B bold · Ctrl+I italics · Ctrl+H highlight · Ctrl+M inline $$…$$ equation (press again to leave the mark, or to remove it if there is selected text) · Ctrl+Shift+B fold the library · Ctrl+Shift+G random colour combination · Ctrl+Shift+L light/dark mode.</p>
     </div>
   </div>
 
   <script src="node_modules/katex/dist/katex.min.js"></script>
   <script src="node_modules/katex/dist/contrib/mhchem.min.js"></script>
+  <script src="es.js"></script>
+  <script src="i18n.js"></script>
   <script src="ejemplo.js"></script>
   <script src="palettes.js"></script>
   <script src="app.js"></script>

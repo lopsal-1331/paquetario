@@ -13,5 +13,13 @@
     "columnas": 1,
     "portada": "cabecera",
     "tipo": "Ejercicios"
+  },
+  "en": {
+    "nombre": "Solved exercises",
+    "grupo": "Warm",
+    "descripcion": "Problem sheet: numbered statements, solutions and room for the name",
+    "defecto": {
+      "tipo": "Exercises"
+    }
   }
 }

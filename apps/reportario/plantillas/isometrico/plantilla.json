@@ -13,5 +13,13 @@
     "columnas": 1,
     "portada": "cabecera",
     "tipo": "Apuntes"
+  },
+  "en": {
+    "nombre": "Isometric dots",
+    "grupo": "Warm",
+    "descripcion": "Notes on isometric paper, with little cubes in the titles: good for diagrams and 3D drawings",
+    "defecto": {
+      "tipo": "Notes"
+    }
   }
 }

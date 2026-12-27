@@ -71,7 +71,7 @@ async function main() {
   const restore = (why) => { for (const f of FILES) fs.copyFileSync(path.join(dir, 'copia', f), path.join(APP, f)); log(`Restaurada la copia: ${why}`); };
 
   const prompt = fs.readFileSync(path.join(HERE, 'encargo.md'), 'utf8')
-    .replaceAll('{{CARPETA}}', dir).replaceAll('{{FOTO}}', path.join(dir, fotos[0]));
+    .replaceAll('{{CARPETA}}', dir).replaceAll('see the LANG variable', process.env.LANG || 'en').replaceAll('{{FOTO}}', path.join(dir, fotos[0]));
   const code = await new Promise((resolve) => {
     const p = spawn('claude', ['-p', prompt, '--model', 'opus', '--no-session-persistence', '--permission-mode', 'acceptEdits',
       '--add-dir', dir,

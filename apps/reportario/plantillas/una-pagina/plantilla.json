@@ -14,5 +14,13 @@
     "portada": "cabecera",
     "tipo": "Resumen",
     "limite-paginas": 1
+  },
+  "en": {
+    "nombre": "One-page summary",
+    "grupo": "Short",
+    "descripcion": "Everything on one side: narrow margins, small font and two columns",
+    "defecto": {
+      "tipo": "Summary"
+    }
   }
 }

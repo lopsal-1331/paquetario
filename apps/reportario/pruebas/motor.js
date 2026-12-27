@@ -1,4 +1,5 @@
 // Pruebas del motor: node pruebas/motor.js
+const ES = require('../es.js'); globalThis.say = (k) => ES[k] ?? k.split('¦')[0];   // the messages are checked in Spanish
 const M = require('../motor.js'), a = require('assert'); let n = 0;
 const t = (md, ...espera) => { const r = M.traducir(md, { claves: ['hart1968'], columnas: 1 }); for (const e of espera) { n++; if (e instanceof RegExp ? !e.test(r.tex) : !r.tex.includes(e)) { console.error('✗', JSON.stringify(md), '\n  esperaba', e, '\n  salió', r.tex); process.exitCode = 1; } } n++; if (r.tex.split('\n').length !== r.mapa.length) { console.error('✗ mapa', md); process.exitCode = 1; } return r; };
 t('# Título & más {#uno}', '\\section{Título \\& más}\\label{sec:uno}');

@@ -1,35 +1,34 @@
 # Diapositario
 
-Diapositivas escritas en texto. Cada diapositiva elige sola su diseño según lo que escribas
-(portada, sección, lista, cita, cifras, tarjetas, línea de tiempo, proceso, imagen, imagen + texto,
-galería, columnas, tabla, ecuación, cierre). Hermana del Esquemario.
+Slides written as text. Each slide chooses its own layout from what you write (front page, section, list, quote, figures,
+cards, timeline, process, image, image + text, gallery, columns, table, equation, closing).
 
-    electron43 ~/MIS-PROYECTOS/diapositario      (o «Diapositario» en el menú de aplicaciones)
+- **Library**: `<library>/<folder>/<presentation>.md` (change it with the 📁 button).
+  Images go to `<folder>/imagenes/` (drag or paste them into the editor).
+- **Images are not cropped**: by default they are shown whole and the layout adapts to their shape (vertical → full height;
+  horizontal → framed; only ~16:9 goes full bleed). In the slide bar: “Fill (crops)” + drag the photo to frame it, size,
+  and “Auto”. It is saved after the image: `![](photo.jpg){rellenar 50% 20% tamaño 45%}`.
+- **Gallery** (2 or more images in a slide, one `![](…)` per line): all whole. Variants: 1 justified rows · 2 featured (the
+  first one big, the rest in a column; with two, overlapping) · 3 polaroids · 4 a single row. Captions are always shown whole.
+  A short sentence goes under the title; more text, in a column beside. If any image has `rellenar`, the gallery becomes a
+  grid of equal cells. With several images, the “Image N” list of the bar (or a click on the photo) chooses which to adjust.
+- **Style**: 21 complete styles (fonts + palette + decoration): Editorial, Swiss, Pastel, Blackboard, Night, Magazine, Notebook, Minimal and, inspired by Pinterest trends, Bento, Risograph, Album, Neobrutal, Academy, Garden, Y2K, Cyanotype, Cabinet, Jungle, Press, Candle and Evening. Missing fonts are installed from Google Fonts.
+- **🎲 Variant** (Ctrl+.): another version of the layout; saved as `{2}` in the title of the slide.
+  Also `{cita}`, `{invertida}`, `{color}`, `{suave}`, `{limpia}`.
+- **🎨 Palettes**: 5 colours (background, text, accent, accent 2, soft) with checked contrast; generator, your Pinterest board
+  (checked every week when the app opens) and saved ones. Ctrl+Shift+G: a random one.
+- Generative **decoration** with a seed (🎲 next to the list = another roll).
+- **Present**: F5 from the start, Shift+F5 or the button from the current slide. P opens the presenter view (current, next,
+  notes after `???`, timer). B black screen.
+- **PDF** (Ctrl+E): one 16:9 page per slide.
+- Fixed **margins** (narrow / normal / wide, the default / very wide): all text, footers and framed images stay inside.
+- If a slide has too much text, its font shrinks (with a notice below if it shrinks a lot).
+- The **EN / ES** button changes the language of the interface.
 
-- Biblioteca: `~/ESTUDIOS/DIAPOSITIVAS/<carpeta>/<presentación>.md` (se cambia con el botón 📁).
-  Las imágenes van a `<carpeta>/imagenes/` (arrastrar o pegar en el editor).
-- **Imágenes sin recortar**: por defecto se ven enteras y el diseño se adapta a su proporción (vertical → a todo lo alto
-  con su ancho justo; apaisada → enmarcada; solo ~16:9 va a sangre). En la barra de la diapositiva: «Rellenar (recorta)»
-  + arrastrar la foto para encuadrarla, tamaño, y «Auto». Se guarda tras la imagen: `![](foto.jpg){rellenar 50% 20% tamaño 45%}`.
-- **Galería** (2 o más imágenes en la misma diapositiva, una `![](…)` por línea): todas enteras, sin recortar.
-  Variantes: 1 filas justificadas · 2 destacada (la 1.ª grande y el resto en columna; con dos, superpuestas) ·
-  3 polaroids · 4 tira en una fila. Los pies de foto se ven siempre enteros (el diseño les reserva las líneas que necesiten). Una frase corta va bajo el título; más texto, en una columna al lado.
-  Si alguna lleva «rellenar», la galería pasa a rejilla de celdas iguales. Con varias, el desplegable «Imagen N»
-  de la barra (o pulsar la foto) elige cuál ajustar. «▣ Imagen» admite elegir varias a la vez.
-- **Estilo**: 21 estilos completos (tipografía + paleta + decoración): Editorial, Suizo, Pastel, Pizarra, Noche, Revista, Cuaderno, Minimal y, inspirados en tendencias de Pinterest, Bento, Risografía, Álbum, Neobrutal, Academia, Jardín, Y2K, Cianotipia, Gabinete, Selva, Rotativa, Candela y Velada. Las fuentes que falten se instalan solas de Google Fonts.
-- **🎲 Variante** (Ctrl+.): otra versión del diseño de la diapositiva; se guarda como `{2}` en su título.
-  También `{cita}`, `{invertida}`, `{color}`, `{suave}`, `{limpia}`.
-- **🎨 Paletas**: 5 colores (fondo, texto, acento, acento 2, suave) con contraste comprobado; generador,
-  tu tablero de Pinterest (se revisa cada semana al abrir) y guardadas. Ctrl+Shift+G: una al azar.
-- **Decoración** generativa con semilla (🎲 junto al desplegable = otra tirada).
-- **Presentar**: F5 desde el principio, Mayús+F5 / botón desde la actual. P abre la vista de presentadora
-  (actual, siguiente, notas tras `???`, cronómetro). B pantalla negra.
-- **PDF** (Ctrl+E): una página 16:9 por diapositiva.
-- **Márgenes** obligatorios (estrechos / normales / amplios —por defecto— / muy amplios): todo el texto, el pie y las imágenes enmarcadas quedan dentro; solo la decoración, la foto 16:9 a sangre, el panel de la portada y lo que pongas en «Rellenar» llegan al borde.
-- Si una diapositiva tiene demasiado texto, la letra se reduce sola (aviso abajo si baja mucho).
+Files: `motor.js` (reading, layouts, decoration, colours; shared by both windows), `slides.css` (layouts and character of each
+style), `app.js` (interface), `presentadora.*` (presenter view), `main.js`.
 
-Archivos: `motor.js` (lectura, diseños, decoración, colores; lo comparten las dos ventanas),
-`slides.css` (diseños y carácter de cada estilo), `app.js` (interfaz), `presentadora.*`, `main.js`.
+`inspiracion/` holds an optional weekly job: it reads a Pinterest board and asks Claude Code for new styles (`revisar.mjs`).
 
-Autoprueba sin ventana: `DIAPO_SELFTEST=/tmp/out DIAPO_LIB=/tmp/lib DIAPO_DATA=/tmp/data electron43 .`
-(opcional `DIAPO_SELFTEST_JS='…'`): captura `ventana.png` y exporta el PDF.
+Self-test without a window: `DIAPO_SELFTEST=/tmp/out DIAPO_LIB=/tmp/lib DIAPO_DATA=/tmp/data electron43 .`
+(optional `DIAPO_SELFTEST_JS='…'`): saves `ventana.png` and exports the PDF.

@@ -1,24 +1,23 @@
 # Reportario
 
-Reportes y trabajos del máster: se escribe en texto sencillo (o directamente en LaTeX) y al lado se ve el PDF de verdad,
-compilado con LaTeX. Hermana del Libretario, Novelario, Esquemario y Diapositario.
+Reports and assignments: write in simple text (or directly in LaTeX) and see the real PDF beside it, compiled with LaTeX.
 
-    electron43 ~/MIS-PROYECTOS/reportario      (o «Reportario» en el menú de aplicaciones)
+- **Reports**: `<library>/<subject>/<report>/`, or any folder you choose. Each one keeps the `.md`, the translated `.tex`, the
+  PDF, `referencias.bib`, `imagenes/` and the styles, so it can be compiled without the app. Saved automatically.
+- **Open .tex**: edits the original in its place, without converting it. It is only written with Ctrl+S, with a warning if it changed outside.
+- **Templates**: built-in ones in `plantillas/`; yours in `<library>/_PLANTILLAS`. Import them from a .zip (Overleaf), a folder, a
+  .tex or a .cls. `@@TITULO@@`, `@@CUERPO@@`… are the gaps the app fills in; a line whose gaps are all empty disappears.
+- **Private templates**, not meant for this repository, go in `~/.local/share/reportario/plantillas/<id>/`, in the same form as
+  the built-in ones (with `_comun/` for their `.cls`).
+- **Syntax and shortcuts**: F1 in the app. The **EN / ES** button changes the language; new reports start in that language.
+- **Snippets**: reads yours from VS Code (`latex.hsnips`); otherwise it uses the copy in this folder.
+- **References**: with Referenciario installed, its library appears in the references panel.
+- **App data**: `~/.local/share/reportario`; auxiliary LaTeX files: `~/.cache/reportario` (safe to delete).
 
-- **Reportes**: `~/ESTUDIOS/MASTER/REPORTES/<asignatura>/<trabajo>/`, o la carpeta que elijas al crearlo. En cada una quedan el `.md`,
-  el `.tex` traducido, el PDF, `referencias.bib`, `imagenes/` y los estilos: se puede compilar sin la app. Se guarda solo.
-- **Abrir .tex**: edita el original donde está, sin convertirlo. Solo se escribe en él con Ctrl+S; avisa si ha cambiado fuera.
-- **Plantillas**: 16 de serie en `plantillas/`; las tuyas en `REPORTES/_PLANTILLAS`. Se importan de un .zip (Overleaf), carpeta, .tex o .cls.
-  Dentro, `@@TITULO@@`, `@@CUERPO@@`… son los huecos que rellena la app; una línea con todos sus huecos vacíos desaparece.
-- **Sintaxis y atajos**: F1 dentro de la app.
-- **Snippets**: lee los tuyos de VS Code (`latex.hsnips`); si no están, usa la copia de esta carpeta.
-- **Datos de la app**: `~/.local/share/reportario`; auxiliares de LaTeX: `~/.cache/reportario` (se puede borrar).
+## Inside
+`motor.js` turns text into LaTeX and edits .tex · `editor.js` · `visor.mjs` (PDF) · `app.js` interface · `main.js` files and
+latexmk · `plantillas/_comun/reportario.sty` shared boxes, tables and code.
 
-## Por dentro
-`motor.js` traduce texto → LaTeX y edita .tex · `editor.js` · `visor.mjs` (PDF) · `app.js` interfaz · `main.js` archivos y latexmk ·
-`plantillas/_comun/reportario.sty` cajas, tablas y código comunes.
-
-Pruebas (nunca tocan los reportes reales): `node pruebas/motor.js` · `node pruebas/plantillas.js <salida> [ids] [--columnas=2]` ·
-`pruebas/app.sh <salida> teclas|reporte|tex|plantillas ['js previo']` (tex y plantillas necesitan `window.HW=…` / `window.IMPORTAR=[…]`).
-
-**Plantillas privadas**: las que no deban ir al repositorio van en `~/.local/share/reportario/plantillas/<id>/`, con la misma forma que las de serie (y `_comun/` para sus `.cls`). Prueba: `privadas`.
+Tests (they never touch real reports): `node pruebas/motor.js` · `node pruebas/plantillas.js <output> [ids] [--columnas=2]` ·
+`pruebas/app.sh <output> teclas|reporte|tex|plantillas|privadas ['previous js']` (tex and plantillas need `window.HW=…` /
+`window.IMPORTAR=[…]`; `IDIOMA=en` runs them in English).

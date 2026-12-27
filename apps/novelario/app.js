@@ -13,8 +13,8 @@ let sysFonts = [];
 const ratios = new Map(), loading = new Set();
 
 const TAPAS = ['#7a2e2e', '#2f4a3a', '#1f2a44', '#5a4330', '#b5473a', '#c96f53', '#e3a64f', '#d98ba4', '#8a6fb0', '#4f7cac', '#5f9ea0', '#2f3e46', '#1f1f24', '#e9e1d3'];
-const DIBUJOS = { marco: 'Marco', liso: 'Lisa', bandas: 'Bandas', ondas: 'Ondas', lunares: 'Lunares', rayas: 'Rayas' };
-const LOMOS = { bandas: 'Bandas doradas', filetes: 'Filetes', liso: 'Liso', tela: 'Tela', cuero: 'Cuero' };
+const DIBUJOS = { marco: say('Frame'), liso: say('Plain'), bandas: say('Bands'), ondas: say('Waves'), lunares: say('Polka dots'), rayas: say('Stripes') };
+const LOMOS = { bandas: say('Gold bands'), filetes: say('Rules'), liso: say('Plain¦2'), tela: say('Cloth'), cuero: say('Leather') };
 
 /* ---------------------------------------------------------
    Utilidades
@@ -23,7 +23,7 @@ const esc = M.esc;
 const tilde = (p) => String(p || '').replace(/^\/home\/[^/]+/, '~');
 const dirOf = (f) => f.replace(/\/[^/]*$/, '');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const miles = (n) => Number(n || 0).toLocaleString('es-ES');
+const miles = (n) => Number(n || 0).toLocaleString(LANG === 'es' ? 'es-ES' : 'en-GB');
 function setStatus(msg, err = false) { const m = $('#status-msg'); m.className = err ? 'err' : ''; m.textContent = msg; }
 async function guard(fn) { try { return await fn(); } catch (e) { setStatus(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), true); return null; } }
 let persistT;
@@ -31,12 +31,12 @@ function persist() { clearTimeout(persistT); persistT = setTimeout(() => api.sav
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 const hoy = () => new Date().toISOString().slice(0, 10);
 
-function askText(title, value = '', ok = 'Aceptar') {
+function askText(title, value = '', ok = say('OK')) {
   return new Promise((resolve) => {
     const d = document.createElement('div');
     d.className = 'dlg';
     d.style.width = '420px';
-    d.innerHTML = `<h3>${esc(title)}</h3><input type="text" style="width:100%" spellcheck="false"><div class="dlg-btns"><button class="ghost">Cancelar</button><button class="primary">${esc(ok)}</button></div>`;
+    d.innerHTML = `<h3>${esc(title)}</h3><input type="text" style="width:100%" spellcheck="false"><div class="dlg-btns"><button class="ghost">${say('Cancel')}</button><button class="primary">${esc(ok)}</button></div>`;
     document.body.append(d);
     $('#scrim').classList.remove('hidden');
     const inp = $('input', d);
@@ -116,7 +116,7 @@ function tapaHTML(meta, name, h = 230, dir = '') {
   const bg = foto ? `;background-image:url('${foto.replace(/'/g, '%27')}')` : '';
   const lt = c['letra-titulos'] || c.letra;
   const txt = foto && c.etiqueta === 'no' ? '' :
-    `<div class="tapa-txt"><b class="tapa-titulo" lang="es">${esc(name)}</b>${c.subtitulo ? `<i class="tapa-sub">${esc(c.subtitulo)}</i>` : ''}<span class="tapa-autor">${esc(c.autor || '')}</span></div>`;
+    `<div class="tapa-txt"><b class="tapa-titulo" lang="${LANG}">${esc(name)}</b>${c.subtitulo ? `<i class="tapa-sub">${esc(c.subtitulo)}</i>` : ''}<span class="tapa-autor">${esc(c.autor || '')}</span></div>`;
   return `<div class="tapa ${foto ? 'con-foto' : 'd-' + esc(c['tapa-dibujo'])} ${oscura ? 'oscura' : 'clara'}" style="--tapa:${esc(c.tapa)};--acento:${esc(c.acento)};--letra-tit:'${esc(lt)}';width:${w}px;height:${h}px;font-size:${(h / 230 * 13).toFixed(1)}px${bg}">${txt}</div>`;
 }
 function lomoHTML_(l) {
@@ -128,7 +128,7 @@ function lomoHTML_(l) {
   const oscura = M.luma(c.tapa) < 0.55;
   const lt = c['letra-titulos'] || c.letra;
   return `<div class="lomo-libro l-${esc(c.lomo)} ${oscura ? 'oscura' : 'clara'}" style="--tapa:${esc(c.tapa)};--acento:${esc(c.acento)};--letra-tit:'${esc(lt)}';width:${w}px;height:${h}px">` +
-    `<span class="lomo-tit" lang="es">${esc(l.name)}</span>${c.autor ? `<span class="lomo-autor">${esc(apellido(c.autor))}</span>` : ''}</div>`;
+    `<span class="lomo-tit" lang="${LANG}">${esc(l.name)}</span>${c.autor ? `<span class="lomo-autor">${esc(apellido(c.autor))}</span>` : ''}</div>`;
 }
 
 /* ---------------------------------------------------------
@@ -152,23 +152,23 @@ async function loadLib() {
 const vistaEstante = () => state.vistaEstante || 'lomos';
 function renderShelf() {
   requestAnimationFrame(() => ajustarTitulos($('#estantes')));
-  $('#btn-vista-estante').textContent = vistaEstante() === 'lomos' ? '▥ Lomos' : '▣ Portadas';
+  $('#btn-vista-estante').textContent = vistaEstante() === 'lomos' ? say('▥ Spines') : say('▣ Covers');
   const list = shelves();
   const cont = $('#estantes');
   const total = list.reduce((a, s) => a + s.novelas.length, 0);
   if (!total && list.length === 1) {
-    cont.innerHTML = '<div class="vacio">Aún no hay novelas. Crea la primera con «＋ Nueva novela» o trae una con «⤓ Importar…».</div>';
+    cont.innerHTML = ('<div class="vacio">' + say('There are no novels yet. Create the first one with “＋ New novel” or bring one in with “⤓ Import…”.') + '</div>');
     return;
   }
   const lomos = vistaEstante() === 'lomos';
   cont.innerHTML = list.filter((s) => s.label || s.novelas.length).map((s) => `
     <div class="estante" data-dir="${esc(s.dir)}">
-      <div class="estante-head"><h2>${esc(s.label || 'Novelas sueltas')}</h2><span class="mini">${s.novelas.length} ${s.novelas.length === 1 ? 'novela' : 'novelas'}</span>
-        ${s.label ? `<button class="ghost" data-acc="ren" title="Renombrar la estantería">✎</button><button class="ghost" data-acc="del" title="Llevar la estantería a la papelera">🗑</button>` : ''}</div>
+      <div class="estante-head"><h2>${esc(s.label || say('Loose novels'))}</h2><span class="mini">${s.novelas.length} ${s.novelas.length === 1 ? 'novela' : 'novelas'}</span>
+        ${s.label ? `<button class="ghost" data-acc="ren" title="${say('Rename the shelf')}">✎</button><button class="ghost" data-acc="del" title="${say('Move the shelf to the trash')}">🗑</button>` : ''}</div>
       <div class="balda ${lomos ? 'de-lomo' : 'de-portada'}">
-        ${s.novelas.map((l) => `<div class="libro-item" draggable="true" data-file="${esc(l.file)}" title="${esc(l.name)}${l.meta.autor ? ' · ' + esc(l.meta.autor) : ''}\n${miles(l.palabras)} palabras · ${l.capitulos} ${l.capitulos === 1 ? 'capítulo' : 'capítulos'}">` +
-          (lomos ? lomoHTML_(l) : `${tapaHTML(l.meta, l.name, 230, dirOf(l.file))}<span class="meta">${miles(l.palabras)} palabras</span>`) + `</div>`).join('')}
-        <div class="libro-item nueva" data-new="${esc(s.dir)}" title="Nueva novela en esta estantería">${lomos ? '<div class="lomo-libro nuevo" style="width:34px;height:232px">＋</div>' : `<div class="tapa" style="width:150px;height:230px">＋</div><span class="meta">Nueva</span>`}</div>
+        ${s.novelas.map((l) => `<div class="libro-item" draggable="true" data-file="${esc(l.file)}" title="${esc(l.name)}${l.meta.autor ? ' · ' + esc(l.meta.autor) : ''}\n${miles(l.palabras)} ${say('words ·')} ${l.capitulos} ${l.capitulos === 1 ? say('chapter') : say('chapters')}">` +
+          (lomos ? lomoHTML_(l) : `${tapaHTML(l.meta, l.name, 230, dirOf(l.file))}<span class="meta">${miles(l.palabras)} ${say('words')}</span>`) + `</div>`).join('')}
+        <div class="libro-item nueva" data-new="${esc(s.dir)}" title="${say('New novel on this shelf')}">${lomos ? '<div class="lomo-libro nuevo" style="width:34px;height:232px">＋</div>' : `<div class="tapa" style="width:150px;height:230px">＋</div><span class="meta">${say('New')}</span>`}</div>
       </div>
     </div>`).join('');
 }
@@ -181,10 +181,10 @@ $('#estantes').addEventListener('click', async (e) => {
   if (!b) return;
   const dir = b.closest('.estante').dataset.dir;
   if (b.dataset.acc === 'ren') {
-    const name = await askText('Renombrar estantería', dir.split('/').pop(), 'Renombrar');
+    const name = await askText(say('Rename shelf'), dir.split('/').pop(), say('Rename'));
     if (name && await guard(() => api.libRename({ from: dir, name }))) loadLib();
   } else if (b.dataset.acc === 'del') {
-    if (confirm(`¿Llevar la estantería «${dir.split('/').pop()}» y todas sus novelas a la papelera?`) && await guard(() => api.libTrash(dir))) loadLib();
+    if (confirm(`${say('Move the shelf “')}${dir.split('/').pop()}${say('” and all its novels to the trash?')}`) && await guard(() => api.libTrash(dir))) loadLib();
   }
 });
 $('#estantes').addEventListener('contextmenu', (e) => {
@@ -194,9 +194,9 @@ $('#estantes').addEventListener('contextmenu', (e) => {
   const file = it.dataset.file;
   const ctx = $('#ctx');
   const others = shelves().filter((s) => s.dir !== dirOf(file));
-  ctx.innerHTML = `<button data-a="abrir">Abrir</button><button data-a="ren">Renombrar…</button>` +
-    (others.length ? '<hr>' + others.map((s) => `<button data-a="mover" data-dir="${esc(s.dir)}">Mover a «${esc(s.label || 'Novelas sueltas')}»</button>`).join('') : '') +
-    `<hr><button data-a="del" class="peligro">🗑 A la papelera</button>`;
+  ctx.innerHTML = `<button data-a="abrir">${say('Open')}</button><button data-a="ren">${say('Rename…')}</button>` +
+    (others.length ? '<hr>' + others.map((s) => `<button data-a="mover" data-dir="${esc(s.dir)}">${say('Move to “')}${esc(s.label || say('Loose novels'))}${say('”')}</button>`).join('') : '') +
+    `<hr><button data-a="del" class="peligro">${say('🗑 To the trash')}</button>`;
   ctx.classList.remove('hidden');
   ctx.style.left = Math.min(e.clientX, innerWidth - ctx.offsetWidth - 8) + 'px';
   ctx.style.top = Math.min(e.clientY, innerHeight - ctx.offsetHeight - 8) + 'px';
@@ -207,12 +207,12 @@ $('#estantes').addEventListener('contextmenu', (e) => {
     if (b.dataset.a === 'abrir') openNotebook(file);
     if (b.dataset.a === 'ren') {
       const actual = shelves().flatMap((s) => s.novelas).find((l) => l.file === file);
-      const name = await askText('Título de la novela', actual?.name || file.split('/').pop().replace(/\.md$/, ''), 'Cambiar');
+      const name = await askText(say('Title of the novel'), actual?.name || file.split('/').pop().replace(/\.md$/, ''), say('Change'));
       if (name) await renombrarNovela(file, name);
       loadLib();
     }
     if (b.dataset.a === 'mover' && await guard(() => api.libMove({ file, toDir: b.dataset.dir }))) loadLib();
-    if (b.dataset.a === 'del' && confirm('¿Llevar esta novela a la papelera?') && await guard(() => api.libTrash(file))) loadLib();
+    if (b.dataset.a === 'del' && confirm(say('Move this novel to the trash?')) && await guard(() => api.libTrash(file))) loadLib();
   };
 });
 // El título va en «titulo:» y el archivo se llama igual (sin los signos que un archivo no admite)
@@ -244,10 +244,10 @@ $('#estantes').addEventListener('drop', async (e) => {
   if (!b || !file) return;
   e.preventDefault();
   const toDir = b.closest('.estante').dataset.dir;
-  if (toDir !== dirOf(file) && await guard(() => api.libMove({ file, toDir }))) { setStatus('Novela movida.'); loadLib(); }
+  if (toDir !== dirOf(file) && await guard(() => api.libMove({ file, toDir }))) { setStatus(say('Novel moved.')); loadLib(); }
 });
 $('#btn-estante').onclick = async () => {
-  const name = await askText('Nueva estantería', '', 'Crear');
+  const name = await askText(say('New shelf'), '', say('Create'));
   if (name && await guard(() => api.libNewFolder({ parent: lib.root, name }))) loadLib();
 };
 $('#btn-root').onclick = async () => { if (await guard(() => api.libChooseRoot())) { state = await api.loadState(); loadLib(); } };
@@ -276,7 +276,7 @@ const runSearch = debounce(async () => {
     });
   }
   res.innerHTML = hits.length ? hits.slice(0, 120).map((h) => `<button class="res" data-file="${esc(h.file)}" data-i="${h.i}"><b>${esc(h.name)}</b><span class="mini">${esc(h.cap || '')}</span><br>${h.html}</button>`).join('')
-    : '<div class="vacio">Nada encontrado.</div>';
+    : ('<div class="vacio">' + say('Nothing found.') + '</div>');
   res.classList.remove('hidden');
   $('#estantes').classList.add('hidden');
 }, 220);
@@ -303,19 +303,19 @@ function swatches(el, colors, value, onPick) {
 function openNewDialog(dir, pre = null) {
   const d = $('#dlg-nueva');
   importada = pre;
-  $('#n-tit').textContent = pre ? 'Importar novela' : 'Nueva novela';
-  $('#n-crear').textContent = pre ? 'Poner en la estantería' : 'Crear novela';
+  $('#n-tit').textContent = pre ? say('Import novel') : say('New novel');
+  $('#n-crear').textContent = pre ? say('Put on the shelf') : say('Create novel');
   $('#n-nombre').value = pre?.titulo || '';
   $('#n-autor').value = pre?.autor || state.autor || '';
   $('#n-subtitulo').value = pre?.subtitulo || '';
   $('#n-import').classList.toggle('hidden', !pre);
-  if (pre) $('#n-import').textContent = `De ${tilde(pre.de)} · ${miles(M.contarPalabras(pre.texto))} palabras · ${M.capitulos(pre.texto).filter((c) => c.h).length} capítulos`;
+  if (pre) $('#n-import').textContent = `${say('From')} ${tilde(pre.de)} · ${miles(M.contarPalabras(pre.texto))} ${say('words ·')} ${M.capitulos(pre.texto).filter((c) => c.h).length} ${say('chapters')}`;
   const sh = shelves();
-  $('#n-estante').innerHTML = sh.map((s) => `<option value="${esc(s.dir)}">${esc(s.label || 'Novelas sueltas (sin estantería)')}</option>`).join('');
+  $('#n-estante').innerHTML = sh.map((s) => `<option value="${esc(s.dir)}">${esc(s.label || say('Loose novels (no shelf)'))}</option>`).join('');
   $('#n-estante').value = dir || state.ultimaEstanteria || (sh[1] || sh[0]).dir;
   if (!$('#n-estante').value) $('#n-estante').value = sh[0].dir;
   const upd = () => {
-    $('#nueva-tapa').outerHTML = tapaHTML({ ...nueva, autor: $('#n-autor').value, subtitulo: $('#n-subtitulo').value }, $('#n-nombre').value || 'Título', 250)
+    $('#nueva-tapa').outerHTML = tapaHTML({ ...nueva, autor: $('#n-autor').value, subtitulo: $('#n-subtitulo').value }, $('#n-nombre').value || say('Title'), 250)
       .replace('class="tapa', 'id="nueva-tapa" class="tapa');
     ajustarTitulos($('#dlg-nueva'));
   };
@@ -362,7 +362,7 @@ async function crearNovela({ dir, name, autor = '', subtitulo = '', meta: extra 
     const rel = await guard(() => api.imgSave({ md: `${dir}/${safeName(name)}.md`, from: fotoAbs }));
     if (rel) meta.portada = rel;
   }
-  const body = texto ?? `# El comienzo\n\nEscribe aquí la primera frase de tu novela.\n`;
+  const body = texto ?? `${say("# The beginning\n\nWrite the first sentence of your novel here.\n")}`;
   return guard(() => api.libNewNotebook({ dir, name, text: M.serialize(meta, body) }));
 }
 $('#n-crear').onclick = async () => {
@@ -391,12 +391,12 @@ function pulirImportado(texto) {
   }).join('\n').replace(/\n{3,}/g, '\n\n');
 }
 async function importarRuta(file, dir = null) {
-  setStatus(`Leyendo ${tilde(file)}…`);
+  setStatus(`${say('Reading')} ${tilde(file)}…`);
   const r = await guard(() => api.importar(file));
   if (!r) return null;
   r.texto = pulirImportado(r.texto);
   r.de = file;
-  setStatus(`Leído: ${miles(M.contarPalabras(r.texto))} palabras. Elige cómo quieres el libro.`);
+  setStatus(`${say('Read:')} ${miles(M.contarPalabras(r.texto))} ${say('words. Choose how you want the book.')}`);
   return r;
 }
 $('#btn-importar').onclick = async () => {
@@ -411,7 +411,7 @@ $('#btn-importar').onclick = async () => {
    --------------------------------------------------------- */
 async function openNotebook(file, ir = {}) {
   const txt = await guard(() => api.libRead(file));
-  if (txt == null) { setStatus('No se pudo abrir la novela.', true); return; }
+  if (txt == null) { setStatus(say('Could not open the novel.'), true); return; }
   await saveNow();
   const p = M.parse(txt);
   nb = { file, name: p.meta.titulo || file.split('/').pop().replace(/\.md$/, ''), dir: dirOf(file), meta: p.meta, body: p.body, caps: [], paginas: [] };
@@ -431,7 +431,7 @@ async function openNotebook(file, ir = {}) {
   autoDoble = calcAutoDoble();
   cur = Math.max(0, Math.min(nb.paginas.length - 1, ir.linea != null ? paginaDeLinea(ir.linea) : state.paginas[file] ?? 0));
   renderSpread();
-  setStatus(`${nb.name} · ${miles(totalPalabras())} palabras · ${nb.paginas.length} páginas`);
+  setStatus(`${nb.name} · ${miles(totalPalabras())} ${say('words ·')} ${nb.paginas.length} ${say('pages')}`);
   if (ir.linea != null) startEdit(posDeLinea(nb.body, ir.linea));
 }
 async function backToShelf() {
@@ -447,7 +447,7 @@ async function backToShelf() {
 $('#btn-volver').onclick = backToShelf;
 function updateCrumb() {
   const c = $('#crumb');
-  if (!nb) { c.innerHTML = 'Estantería'; return; }
+  if (!nb) { c.innerHTML = say('Shelf'); return; }
   const rel = nb.dir.startsWith(lib?.root || '\0') ? nb.dir.slice(lib.root.length + 1) : '';
   c.innerHTML = `${rel ? esc(rel.replace(/\//g, ' / ')) + ' / ' : ''}<b>${esc(nb.name)}</b>${nb.meta.autor ? ' · ' + esc(nb.meta.autor) : ''}`;
 }
@@ -609,12 +609,12 @@ function pageHTML(i, lado, imprimir = false) {
   const box = `width:${PW}px;height:${imprimir ? PH - 1 : PH}px`;
   if (i < 0) {   // interior de la tapa
     return `<div class="hoja contratapa lado-izq" style="${box};background:color-mix(in oklab, var(--tapa) 82%, #000)">` +
-      `<div class="exlibris"><small>Ex libris</small><b lang="es">${esc(nb.name)}</b></div></div>`;
+      `<div class="exlibris"><small>Ex libris</small><b lang="${LANG}">${esc(nb.name)}</b></div></div>`;
   }
   const P = nb.paginas;
   if (i >= P.length) {
     const first = i === P.length;
-    return `<div class="${clasesHoja()} lado-${lado}${first ? ' fantasma' : ''}" style="${box}">${first ? '<div class="mas">＋ Capítulo nuevo</div>' : ''}</div>`;
+    return `<div class="${clasesHoja()} lado-${lado}${first ? ' fantasma' : ''}" style="${box}">${first ? ('<div class="mas">' + say('＋ New chapter') + '</div>') : ''}</div>`;
   }
   const pg = P[i];
   const left = lado === 'der' ? c.mIn : c.mOut;
@@ -625,7 +625,7 @@ function pageHTML(i, lado, imprimir = false) {
       (c.subtitulo ? `<div class="pt-sub">${esc(c.subtitulo)}</div>` : '') + `<div class="pt-orn"></div><div class="pt-autor">${esc(c.autor || '')}</div></div>`;
   } else if (pg.t === 'creditos') {
     const anio = (nb.meta.creada || hoy()).slice(0, 4);
-    dentro = `<div class="creditos" style="${centro};top:${c.mTop}px;height:${c.H}px"><p>© ${anio}${c.autor ? ' ' + esc(c.autor) : ''}</p><p>Todos los derechos reservados.</p><p>Primera edición: ${anio}</p></div>`;
+    dentro = `<div class="creditos" style="${centro};top:${c.mTop}px;height:${c.H}px"><p>© ${anio}${c.autor ? ' ' + esc(c.autor) : ''}</p><p>${say('All rights reserved.')}</p><p>${say('First edition:')} ${anio}</p></div>`;
   } else if (pg.t === 'dedicatoria') {
     dentro = `<div class="dedicatoria" style="${centro};top:${c.mTop + c.H * 0.22}px">${esc(c.dedicatoria).replace(/\\n|\s\/\s/g, '<br>')}</div>`;
   } else if (pg.t === 'cap') {
@@ -638,10 +638,10 @@ function pageHTML(i, lado, imprimir = false) {
     }
     if (c.numeros !== 'no') folio = `<div class="folio" style="${centro};top:${c.mTop + c.H + Math.round((PH - c.mTop - c.H) * 0.38)}px">${i + 1}</div>`;
   }
-  return `<div class="${clasesHoja()} lado-${lado}${imprimir ? ' imp' : ''}" lang="es" data-p="${i}" style="${box}">${dentro}${cab}${folio}</div>`;
+  return `<div class="${clasesHoja()} lado-${lado}${imprimir ? ' imp' : ''}" lang="${LANG}" data-p="${i}" style="${box}">${dentro}${cab}${folio}</div>`;
 }
 function slotHTML(i, lado) {
-  return `<div class="slot ${lado}" data-i="${i}">${pageHTML(i, lado)}${i >= 0 && i < nb.paginas.length ? '<div class="esquina" title="Pasar página"></div>' : ''}</div>`;
+  return `<div class="slot ${lado}" data-i="${i}">${pageHTML(i, lado)}${i >= 0 && i < nb.paginas.length ? ('<div class="esquina" title="' + say('Turn page') + '"></div>') : ''}</div>`;
 }
 const lomoCentro = () => '<div class="lomo-centro"></div>';
 function renderSpread() {
@@ -665,7 +665,7 @@ function fitBook() {
   const fit = (state.vista || 'auto') === 'auto' ? md.base : doble() ? md.sD : md.sU;
   libro.style.zoom = Math.max(0.3, fit * zoomF());
   const z = zoomF();
-  $('#zoom-v').textContent = Math.abs(z - 1) < 0.01 ? 'Ajustada' : Math.round(z * 100) + ' %';
+  $('#zoom-v').textContent = Math.abs(z - 1) < 0.01 ? say('Fit') : Math.round(z * 100) + ' %';
 }
 let rsT = 0;
 new ResizeObserver(() => { clearTimeout(rsT); rsT = setTimeout(() => { if (nb && !recomputeVista()) fitBook(); }, 30); }).observe($('#mesa'));
@@ -726,10 +726,10 @@ function updateBar() {
   const pg = nb.paginas[Math.max(0, cur)];
   const cap = pg?.t === 'cap' ? nb.caps[pg.c] : null;
   const nombreCap = cap ? (M.plano(M.etiquetaCap(cap, nb.cfg['numero-capitulo'])) || M.plano(cap.titulo)) : '';
-  $('#pag-info').textContent = (vis.length > 1 ? `Págs. ${vis[0]}–${vis[1]} de ${n}` : `Pág. ${vis[0] || cur + 1} de ${n}`) + (nombreCap ? ` · ${nombreCap}` : '');
+  $('#pag-info').textContent = (vis.length > 1 ? `${say('Pages¦2')} ${vis[0]}–${vis[1]} ${say('of')} ${n}` : `${say('Page')} ${vis[0] || cur + 1} ${say('of')} ${n}`) + (nombreCap ? ` · ${nombreCap}` : '');
   $('#prev').disabled = cur <= (doble() ? 0 : 0) && spreadOf(cur)[0] <= -1 || cur <= 0 && !doble();
   $('#next').disabled = spreadOf(cur).at(-1) >= n - 1 && cur >= n - 1;
-  $('#btn-vista').textContent = (state.vista || 'auto') === 'auto' ? `⇔ Auto · ${doble() ? 'doble' : 'una'}` : doble() ? '◫ Doble' : '▯ Una';
+  $('#btn-vista').textContent = (state.vista || 'auto') === 'auto' ? `⇔ Auto · ${doble() ? say('double') : say('single')}` : doble() ? say('◫ Double') : say('▯ Single');
   const sal = $('#salto');
   sal.max = Math.max(0, n - 1); sal.value = Math.max(0, cur);
   state.paginas[nb.file] = cur; persist();
@@ -758,8 +758,8 @@ function pintarContador() {
   const hechas = total - (state.diario.base[nb.file] ?? total);
   const obj = parseInt(nb.meta.objetivo || state.objetivo || 0, 10);
   const pct = obj ? Math.max(0, Math.min(1, hechas / obj)) : 0;
-  $('#contador').innerHTML = `<b>${miles(total)}</b> palabras` + (cap ? ` · ${esc(M.plano(cap.titulo) || M.plano(M.etiquetaCap(cap, nb.cfg['numero-capitulo'])) || 'Inicio')}: ${miles(cap.palabras)}` : '') +
-    ` · hoy <b class="${hechas < 0 ? 'neg' : ''}">${hechas >= 0 ? '+' : ''}${miles(hechas)}</b>` +
+  $('#contador').innerHTML = `<b>${miles(total)}</b> ${say('words')}` + (cap ? ` · ${esc(M.plano(cap.titulo) || M.plano(M.etiquetaCap(cap, nb.cfg['numero-capitulo'])) || say('Start'))}: ${miles(cap.palabras)}` : '') +
+    ` ${say('· today')} <b class="${hechas < 0 ? 'neg' : ''}">${hechas >= 0 ? '+' : ''}${miles(hechas)}</b>` +
     (obj ? ` / ${miles(obj)} <span class="barra"><i style="width:${(pct * 100).toFixed(0)}%"></i></span>${pct >= 1 ? ' ✓' : ''}` : '');
 }
 
@@ -829,7 +829,7 @@ $('#btn-vista').onclick = () => {
   state.vista = orden[(orden.indexOf(state.vista || 'auto') + 1) % 3]; persist();
   autoDoble = calcAutoDoble();
   renderSpread();
-  setStatus({ auto: 'Vista automática: dos páginas si caben bien, una si la ventana es estrecha o haces zoom.', doble: 'Siempre dos páginas.', una: 'Siempre una página.' }[state.vista]);
+  setStatus({ auto: say('Automatic view: two pages if they fit well, one if the window is narrow or you zoom in.'), doble: say('Always two pages.'), una: say('Always one page.') }[state.vista]);
 };
 
 /* ---------- Pulsar en la hoja ---------- */
@@ -1028,7 +1028,7 @@ function marcarCursor(seguir = true) {
     if (best && +sl.dataset.i === p) seguirCursor(best);
   }
   $('#panel-tit').textContent = M.plano(cap.titulo) || M.plano(M.etiquetaCap(cap, nb.cfg['numero-capitulo'])) || nb.name;
-  $('#panel-sub').textContent = ` · ${M.plano(M.etiquetaCap(cap, nb.cfg['numero-capitulo']))}${cap.titulo && M.etiquetaCap(cap, nb.cfg['numero-capitulo']) ? '' : ''} · ${miles(cap.palabras)} palabras · pág. ${p + 1}`.replace(/^ · {2}·/, ' ·');
+  $('#panel-sub').textContent = ` · ${M.plano(M.etiquetaCap(cap, nb.cfg['numero-capitulo']))}${cap.titulo && M.etiquetaCap(cap, nb.cfg['numero-capitulo']) ? '' : ''} · ${miles(cap.palabras)} ${say('words · p.')} ${p + 1}`.replace(/^ · {2}·/, ' ·');
   pintarContador();
 }
 function seguirCursor(el) {
@@ -1230,7 +1230,7 @@ function insertarLineas(texto, enPagina = cur) {
 function insertImages(paths, i = cur) {
   if (!paths?.length) return;
   insertarLineas(paths.map((p) => `![](${encodeURI(p)})`).join('\n'), i);
-  setStatus(paths.length === 1 ? 'Foto añadida.' : `${paths.length} fotos añadidas.`);
+  setStatus(paths.length === 1 ? say('Photo added.') : `${paths.length} ${say('photos added.')}`);
 }
 $('#btn-foto').onclick = async () => insertImages(await guard(() => api.imgPick({ md: nb.file })));
 async function saveImageFile(f) {
@@ -1272,7 +1272,7 @@ $('#libro').addEventListener('drop', async (e) => {
 
 /* ---------- Capítulos: nuevo, mover, borrar ---------- */
 function nuevoCapitulo(alFinal = false) {
-  const nombre = 'Título del capítulo';
+  const nombre = say('Title of the chapter');
   if (editing && !alFinal) {
     const v = nb.body, s = selAbs()[0];
     const a = v.lastIndexOf('\n', s - 1) + 1, b = v.indexOf('\n', s) < 0 ? v.length : v.indexOf('\n', s);
@@ -1284,7 +1284,7 @@ function nuevoCapitulo(alFinal = false) {
     const p = paginaDeLinea(lineaDePos(nb.body, p0));
     if (!spreadOf(cur).includes(p)) { cur = p; renderSpread(); }
     edTA().focus();
-    setStatus('Capítulo nuevo: escribe su título (el número se pone solo).');
+    setStatus(say('New chapter: write its title (the number is added for you).'));
     return;
   }
   const v = nb.body.replace(/\s+$/, '');
@@ -1294,7 +1294,7 @@ function nuevoCapitulo(alFinal = false) {
   cur = nb.paginas.length - 1;
   startEdit(p0);
   ponerSel(p0, p0 + nombre.length);
-  setStatus('Capítulo nuevo: escribe su título (el número se pone solo).');
+  setStatus(say('New chapter: write its title (the number is added for you).'));
 }
 $('#btn-capitulo').onclick = () => nuevoCapitulo();
 $('#btn-mas').onclick = (e) => openPop($('#pop-mas'), e.currentTarget);
@@ -1308,21 +1308,21 @@ $('#pop-mas').onclick = (e) => {
   const caps = M.capitulos(lines.join('\n'));
   const cap = caps[k];
   if (b.dataset.acc === 'salto') { insertSnippet('%% salto %%'); return; }
-  if (!cap) { setStatus('Ve a una página de un capítulo.', true); return; }
+  if (!cap) { setStatus(say('Go to a page of a chapter.'), true); return; }
   const trozo = (c) => lines.slice(c.l0, c.l1);
   if (b.dataset.acc === 'arriba' || b.dataset.acc === 'abajo') {
     const j = b.dataset.acc === 'arriba' ? k - 1 : k + 1;
-    if (j < 0 || j >= caps.length || !caps[j].h || !cap.h) { setStatus('No se puede mover más.', true); return; }
+    if (j < 0 || j >= caps.length || !caps[j].h || !cap.h) { setStatus(say('It cannot be moved any further.'), true); return; }
     const [a, bb] = j < k ? [caps[j], cap] : [cap, caps[j]];
     const fin = (t) => { const x = [...t]; while (x.length && !x[x.length - 1].trim()) x.pop(); return [...x, '']; };
     const nuevo = [...lines.slice(0, a.l0), ...fin(trozo(bb)), ...fin(trozo(a)), ...lines.slice(bb.l1)];
     setBody(nuevo.join('\n').replace(/\n{3,}/g, '\n\n'));
     cur = nb.caps[j]?.p0 ?? cur; renderSpread();
-    setStatus('Capítulo movido.');
+    setStatus(say('Chapter moved.'));
   }
   if (b.dataset.acc === 'borrar') {
-    const nombre = M.plano(cap.titulo) || 'este capítulo';
-    if (!confirm(`¿Borrar «${nombre}» (${miles(M.contarPalabras(cap.texto))} palabras)? No se puede deshacer.`)) return;
+    const nombre = M.plano(cap.titulo) || say('this chapter');
+    if (!confirm(`${say('Delete “')}${nombre}${say('”')} (${miles(M.contarPalabras(cap.texto))} ${say('words)? This cannot be undone.')}`)) return;
     setBody([...lines.slice(0, cap.l0), ...lines.slice(cap.l1)].join('\n'));
     cur = Math.min(cur, nb.paginas.length - 1); renderSpread();
   }
@@ -1332,11 +1332,11 @@ $('#pop-mas').onclick = (e) => {
 $('#btn-indice').onclick = (e) => {
   const pop = $('#pop-indice');
   const c = nb.cfg;
-  pop.innerHTML = `<h4>${esc(nb.name)}<span class="spacer"></span><span class="mini">${miles(totalPalabras())} palabras · ${nb.paginas.length} págs.</span></h4>` +
-    (c.portadilla !== 'no' ? `<button data-p="0"><b>1</b><span>Portadilla</span></button>` : '') +
+  pop.innerHTML = `<h4>${esc(nb.name)}<span class="spacer"></span><span class="mini">${miles(totalPalabras())} ${say('words ·')} ${nb.paginas.length} ${say('pages¦2')}</span></h4>` +
+    (c.portadilla !== 'no' ? `<button data-p="0"><b>1</b><span>${say('Half title')}</span></button>` : '') +
     nb.caps.map((cap) => {
       const et = M.plano(M.etiquetaCap(cap, c['numero-capitulo']));
-      const tit = M.plano(cap.titulo) || (cap.h ? '' : 'Antes del primer capítulo');
+      const tit = M.plano(cap.titulo) || (cap.h ? '' : say('Before the first chapter'));
       let h = `<button data-p="${cap.p0}" class="cap"><b>${cap.p0 + 1}</b><span>${et ? `<small>${esc(et)}</small> ` : ''}${esc(tit)}</span><em>${miles(cap.palabras)}</em></button>`;
       cap.lines.forEach((l, j) => {
         if (!/^##\s/.test(l.trim()) || j < 3) return;
@@ -1370,7 +1370,7 @@ $('#btn-ajustes').onclick = (e) => {
   campo('#a-titulo', 'titulo'); campo('#a-autor', 'autor'); campo('#a-subtitulo', 'subtitulo'); campo('#a-dedicatoria', 'dedicatoria');
   campo('#a-personajes', 'personajes');
   { const det = [...nombresNovela(true).auto].sort((x, y) => x.localeCompare(y, 'es'));
-    $('#a-personajes-det').textContent = det.length ? 'Detectados solos: ' + det.slice(0, 40).join(', ') + (det.length > 40 ? '…' : '') : ''; }
+    $('#a-personajes-det').textContent = det.length ? (say('Found automatically:') + ' ') + det.slice(0, 40).join(', ') + (det.length > 40 ? '…' : '') : ''; }
   chips($('#a-tamano'), M.TAMANOS, c.tamano, (v) => setMeta('tamano', v));
   chips($('#a-numcap'), M.NUMEROS_CAP, c['numero-capitulo'], (v) => setMeta('numero-capitulo', v));
   chips($('#a-escena'), M.ESCENAS, c.escena, (v) => setMeta('escena', v || ' '));
@@ -1401,7 +1401,7 @@ $('#a-foto').onclick = async () => {
   const f = await guard(() => api.imgChoose());
   if (!f) return;
   const rel = await guard(() => api.imgSave({ md: nb.file, from: f }));
-  if (rel) { setMeta('portada', rel); $('#a-foto-quitar').classList.remove('hidden'); setStatus('Foto de portada puesta: se ve en la estantería (vista «Portadas») y al exportar.'); }
+  if (rel) { setMeta('portada', rel); $('#a-foto-quitar').classList.remove('hidden'); setStatus(say('Cover photo set: you can see it on the shelf (“Covers” view) and when exporting.')); }
 };
 $('#a-foto-quitar').onclick = () => { delete nb.meta.portada; setMeta('etiqueta', nb.meta.etiqueta || 'si'); $('#a-foto-quitar').classList.add('hidden'); };
 $('#a-carpeta').onclick = () => api.openPath(nb.dir);
@@ -1415,7 +1415,7 @@ function syncEstilo() {
   const fb = $('#e-letra');
   fb.textContent = c.letra; fb.style.fontFamily = `'${c.letra}'`;
   const ft = $('#e-letra-tit');
-  ft.textContent = 'Títulos: ' + c['letra-titulos']; ft.style.fontFamily = `'${c['letra-titulos']}'`;
+  ft.textContent = (say('Titles:') + ' ') + c['letra-titulos']; ft.style.fontFamily = `'${c['letra-titulos']}'`;
   const rng = (id, v, txt) => { if (document.activeElement !== $(id)) $(id).value = v; $(id + '-v').textContent = txt; };
   const e1 = parseFloat(c['escala-letra']) || 1;
   rng('#e-escala', e1, Math.round(e1 * 100) + '%');
@@ -1423,7 +1423,7 @@ function syncEstilo() {
   const sg = parseFloat(c.sangria) || 0;
   rng('#e-sangria', sg, sg.toFixed(1) + ' em');
   const ep = parseFloat(c['espacio-parrafos']) || 0;
-  rng('#e-parrafos', ep, ep ? ep.toFixed(1) + ' lín.' : 'nada');
+  rng('#e-parrafos', ep, ep ? ep.toFixed(1) + (' ' + say('lines')) : 'nada');
   const xt = parseFloat(c['escala-tablas']) || 1;
   rng('#e-tablas', xt, Math.round(xt * 100) + '%');
   const fx = parseFloat(c['escala-formulas']) || 1;
@@ -1453,7 +1453,7 @@ function randomPaleta() {
   const papel = dark ? oklch(r(0.22, 0.3), r(0.01, 0.04), h) : oklch(r(0.955, 0.985), r(0.008, 0.035), h);
   const tinta = dark ? oklch(0.94, 0.015, h) : oklch(r(0.24, 0.32), r(0.02, 0.07), h2);
   return {
-    nombre: 'Al azar', papel, tinta,
+    nombre: say('Random'), papel, tinta,
     puntos: M.mix(papel, tinta, dark ? 0.26 : 0.28),
     titulos: dark ? oklch(r(0.82, 0.9), r(0.08, 0.14), h3) : oklch(r(0.4, 0.5), r(0.1, 0.16), h3),
     acento: dark ? oklch(r(0.5, 0.6), r(0.1, 0.15), h2) : oklch(r(0.86, 0.92), r(0.08, 0.14), (h3 + r(-40, 40) + 360) % 360),
@@ -1483,13 +1483,13 @@ function renderPaletas() {
   const pins = ps.items.flatMap((it, a) => it.paletas.map((p, b) =>
     palCard(p, `i${a}_${b}`, `<img class="pin-mini" src="${it.thumb}" alt="">`).replace('class="pal ', `class="pal ${it.nuevo ? 'nuevo ' : ''}`))).join('');
   pop.innerHTML =
-    `<h4>📌 Tu Pinterest <span class="mini">«${esc(tablero)}» · ${pinBusy ? 'buscando pines nuevos…' : 'actualizado ' + haceCuanto(ps.lastSync) + ' · se revisa cada semana'}</span><span class="spacer"></span>` +
-    `<button data-acc="pin-sync" ${pinBusy ? 'disabled' : ''} title="Leer ahora el tablero">↻</button><button data-acc="pin-board" title="Cambiar el tablero">Tablero…</button></h4>` +
-    (pins ? `<div class="pal-grid">${pins}</div>` : `<p class="mini">${pinBusy ? 'Leyendo el tablero…' : 'Aún no hay pines leídos. Pulsa ↻.'}</p>`) +
-    `<h4>Paletas</h4><div class="pal-grid">${M.PALETAS.map((p, k) => palCard(p, 'p' + k)).join('')}</div>` +
-    `<h4>Generadas <span class="spacer"></span><button data-acc="otras">🎲 Otras</button></h4><div class="pal-grid">${generadas.map((p, k) => palCard(p, 'g' + k)).join('')}</div>` +
-    `<h4>Mis paletas <span class="spacer"></span><button data-acc="guardar">💾 Guardar la actual</button></h4>` +
-    (mias.length ? `<div class="pal-grid">${mias.map((p, k) => palCard(p, 'm' + k, '<span class="x" data-del="' + k + '" title="Borrar">×</span>')).join('')}</div>` : '<p class="mini">Ajusta los colores a tu gusto y guárdalos aquí para usarlos en otras novelas.</p>');
+    `<h4>${say('📌 Your Pinterest')} <span class="mini">${say('“')}${esc(tablero)}${say('”')} · ${pinBusy ? say('looking for new pins…') : (say('updated') + ' ') + haceCuanto(ps.lastSync) + (' ' + say('· checked every week'))}</span><span class="spacer"></span>` +
+    `<button data-acc="pin-sync" ${pinBusy ? 'disabled' : ''} title="${say('Read the board now')}">↻</button><button data-acc="pin-board" title="${say('Change the board')}">${say('Board…')}</button></h4>` +
+    (pins ? `<div class="pal-grid">${pins}</div>` : `<p class="mini">${pinBusy ? say('Reading the board…') : say('No pins have been read yet. Press ↻.')}</p>`) +
+    `<h4>${say('Palettes')}</h4><div class="pal-grid">${M.PALETAS.map((p, k) => palCard(p, 'p' + k)).join('')}</div>` +
+    `<h4>${say('Generated')} <span class="spacer"></span><button data-acc="otras">${say('🎲 Others')}</button></h4><div class="pal-grid">${generadas.map((p, k) => palCard(p, 'g' + k)).join('')}</div>` +
+    `<h4>${say('My palettes')} <span class="spacer"></span><button data-acc="guardar">${say('💾 Save the current one')}</button></h4>` +
+    (mias.length ? `<div class="pal-grid">${mias.map((p, k) => palCard(p, 'm' + k, '<span class="x" data-del="' + k + ('" title="' + say('Delete') + '">×</span>'))).join('')}</div>` : ('<p class="mini">' + say('Adjust the colours as you like and save them here to use them in other novels.') + '</p>'));
 }
 $('#pop-paletas').addEventListener('click', async (e) => {
   const del = e.target.closest('[data-del]');
@@ -1497,19 +1497,19 @@ $('#pop-paletas').addEventListener('click', async (e) => {
   const acc = e.target.closest('[data-acc]')?.dataset.acc;
   if (acc === 'otras') { generadas = Array.from({ length: 6 }, randomPaleta); renderPaletas(); return; }
   if (acc === 'guardar') {
-    const nombre = await askText('Nombre de la paleta', nb.name, 'Guardar');
+    const nombre = await askText(say('Name of the palette'), nb.name, say('Save'));
     if (!nombre) return;
     const c = nb.cfg;
     (state.paletas = state.paletas || []).push({ nombre, papel: c.paper.fondo, puntos: M.mix(c.paper.fondo, c.tinta, 0.3), tinta: c.tinta, titulos: c.titulos, acento: c.acento, tapa: c.tapa });
-    persist(); renderPaletas(); setStatus(`Paleta «${nombre}» guardada.`);
+    persist(); renderPaletas(); setStatus(`${say('Palette “')}${nombre}${say('” saved.')}`);
     return;
   }
   if (acc === 'pin-sync') { syncPinterest(); return; }
   if (acc === 'pin-board') {
     const ps = pinState();
-    const url = await askText('Enlace del tablero público de Pinterest', ps.board, 'Usar');
+    const url = await askText(say('Link of the public Pinterest board'), ps.board, say('Use'));
     if (!url) return;
-    try { if (!/pinterest\./.test(new URL(url).hostname)) throw 0; } catch { setStatus('Ese enlace no es de Pinterest.', true); return; }
+    try { if (!/pinterest\./.test(new URL(url).hostname)) throw 0; } catch { setStatus(say('That is not a Pinterest link.'), true); return; }
     ps.board = url; ps.items = SERIE.items(); ps.lastSync = 0; persist(); syncPinterest();
     return;
   }
@@ -1528,9 +1528,9 @@ const SEMANA = 7 * 24 * 3600 * 1000;
 const pinState = () => (state.pinterest ||= { board: PIN_BOARD, lastSync: 0, items: SERIE.items() });
 let pinBusy = false;
 function haceCuanto(t) {
-  if (!t) return 'nunca';
+  if (!t) return say('never');
   const d = Math.floor((Date.now() - t) / 86400000);
-  return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`;
+  return d <= 0 ? say('today') : d === 1 ? say('yesterday') : say('{n} days ago').replace('{n}', d);
 }
 function rgbToOklab(r, g, b) {
   const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -1595,7 +1595,7 @@ function paletasDePin(cols) {
   }
   if (cols[0].L < 0.42) {
     const papel = oklch(cl(osc.L, 0.2, 0.3), Math.min(osc.C, 0.05), osc.H), tinta = oklch(0.94, Math.min(cla.C, 0.03), cla.H);
-    out.push({ nombre: 'Pinterest · oscura', papel, tinta, puntos: M.mix(papel, tinta, 0.26),
+    out.push({ nombre: say('Pinterest · dark'), papel, tinta, puntos: M.mix(papel, tinta, 0.26),
       titulos: oklch(0.83, cl(v1.C, 0.08, 0.14), v1.H), acento: oklch(0.55, cl(v2.C, 0.08, 0.14), v2.H),
       tapa: oklch(cl(v1.L, 0.42, 0.62), cl(v1.C, 0.06, 0.16), v1.H) });
   }
@@ -1617,7 +1617,7 @@ function pinBadge() {
   $('#pin-badge').textContent = n; $('#pin-badge').classList.toggle('hidden', !n);
 }
 async function syncPinterest({ quiet = false } = {}) {
-  if (!pinState().board) { if (!quiet) setStatus('Pon primero el enlace de un tablero público de Pinterest.'); return; }
+  if (!pinState().board) { if (!quiet) setStatus(say('First add the link of a public Pinterest board.')); return; }
   if (pinBusy) return;
   const ps = pinState();
   pinBusy = true;
@@ -1629,8 +1629,8 @@ async function syncPinterest({ quiet = false } = {}) {
     ps.items = [...nuevos, ...ps.items];
     ps.lastSync = Date.now();
     persist();
-    if (nuevos.length) setStatus(`📌 ${nuevos.length} pin${nuevos.length > 1 ? 'es' : ''} nuevo${nuevos.length > 1 ? 's' : ''} de Pinterest → 🎨 Paletas`);
-    else if (!quiet) setStatus('📌 Pinterest: no hay pines nuevos.');
+    if (nuevos.length) setStatus(`📌 ${nuevos.length} ${nuevos.length > 1 ? say('new pins') : say('new pin')} ${say('from Pinterest → 🎨 Palettes')}`);
+    else if (!quiet) setStatus(say('📌 Pinterest: there are no new pins.'));
   } catch (err) {
     if (!quiet) setStatus('📌 Pinterest: ' + String(err.message || err).replace(/^Error invoking remote method[^:]*: (Error: )?/, ''), true);
   } finally {
@@ -1645,7 +1645,7 @@ $('#btn-paletas').onclick = (e) => {
     if (ps.items.some((x) => x.nuevo)) { ps.items.forEach((x) => (x.nuevo = false)); persist(); setTimeout(pinBadge, 1500); }
   }
 };
-$('#btn-azar').onclick = () => { if (nb) { applyPaleta(randomPaleta()); setStatus('Paleta al azar aplicada (Ctrl+Shift+G para otra).'); } };
+$('#btn-azar').onclick = () => { if (nb) { applyPaleta(randomPaleta()); setStatus(say('Random palette applied (Ctrl+Shift+G for another).')); } };
 
 
 let fontPick = null;
@@ -1669,8 +1669,8 @@ function renderFontList() {
   if (q) list = (fontPick.tab === 'todas' ? sysFonts : list).filter((f) => fold(f).includes(q));
   const box = $('#letras-lista');
   fontObs.disconnect();
-  box.innerHTML = list.length ? list.map((f) => `<button data-f="${esc(f)}" class="${f === fontPick.current ? 'on' : ''}"><span class="muestra">${fontPick.tab === 'mono' ? 'def f(x): return 0 != 1' : 'Érase una vez… ¿quién? ñ'}</span><span class="nombre">${esc(f)}</span></button>`).join('')
-    : '<p class="mini" style="padding:8px">Ninguna fuente con ese nombre.</p>';
+  box.innerHTML = list.length ? list.map((f) => `<button data-f="${esc(f)}" class="${f === fontPick.current ? 'on' : ''}"><span class="muestra">${fontPick.tab === 'mono' ? 'def f(x): return 0 != 1' : say('Once upon a time… who? ñ')}</span><span class="nombre">${esc(f)}</span></button>`).join('')
+    : ('<p class="mini" style="padding:8px">' + say('No font with that name.') + '</p>');
   $$('button', box).forEach((b) => fontObs.observe(b));
   $('.on', box)?.scrollIntoView({ block: 'center' });
 }
@@ -1695,7 +1695,7 @@ function marcarRejilla(f, c) {
     el.classList.toggle('on', r < f && k < c);
     el.classList.toggle('cab', cab && r === 0);
   });
-  $('#tabla-dim').textContent = `${f} × ${c}` + (cab ? ' (1 de cabecera)' : '');
+  $('#tabla-dim').textContent = `${f} × ${c}` + (cab ? (' ' + say('(1 header)')) : '');
 }
 function openTablaPicker() {
   const g = $('#tabla-rejilla');
@@ -1775,7 +1775,7 @@ $('#panel-tirador').addEventListener('dblclick', () => setPanelW(400));
    Al empezar una línea (tras «# », «- », «1. », «> », «:::ejercicio »…) o tras . ! ? … y un espacio, la primera
    letra va en mayúscula. No en código, fórmulas, directivas (%% { |) ni tras abreviaturas (etc., p. ej., pág.).
    Ctrl+Z justo después la vuelve a minúscula. Se quita en ⚙ Libro (vale para todas). */
-const ABREVIATURAS = new Set(['etc', 'ej', 'p', 'pág', 'págs', 'pag', 'fig', 'figs', 'núm', 'num', 'nº', 'aprox', 'vs', 'sr', 'sra', 'srta', 'dr', 'dra', 'prof', 'cap', 'vol', 'art', 'ed', 'cf', 'ss', 'pp', 'min', 'máx', 'max', 'mín', 'apdo', 'avda', 'eq', 'ec', 'obs', 'tel', 'ud', 'uds', 'izq', 'dcha', 'approx', 'resp', 'sig', 'sigs', 'tb', 'tmb', 'vid', 'op', 'cit', 'id', 'ib', 'ibid', 'al']);
+const ABREVIATURAS = new Set(['etc', 'eg', 'ie', 'mr', 'mrs', 'ms', 'ej', 'p', 'pág', 'págs', 'pag', 'fig', 'figs', 'núm', 'num', 'nº', 'aprox', 'vs', 'sr', 'sra', 'srta', 'dr', 'dra', 'prof', 'cap', 'vol', 'art', 'ed', 'cf', 'ss', 'pp', 'min', 'máx', 'max', 'mín', 'apdo', 'avda', 'eq', 'ec', 'obs', 'tel', 'ud', 'uds', 'izq', 'dcha', 'approx', 'resp', 'sig', 'sigs', 'tb', 'tmb', 'vid', 'op', 'cit', 'id', 'ib', 'ibid', 'al']);
 const mayusActiva = () => state.mayusculas !== false;
 let ultimaMayus = null;   // { ta, pos, letra } de la última mayúscula puesta sola
 // escribe como si se tecleara (así no se pierde el historial de Ctrl+Z del cuadro de texto)
@@ -1993,23 +1993,23 @@ $('#btn-estilo').onclick = () => toggleEstilo();
 
 /* ---------- Pestaña de símbolos ---------- */
 const SIMBOLOS = {
-  'Novela': '« » “ ” ‘ ’ — – … ¿ ¡ ⁂ ❦ ❧ ☙ ✦ ✧ § ¶ † ‡ ° · • ‹ ›',
-  'Formas': '★ ☆ ✦ ✧ ✱ ✶ ■ □ ▪ ▫ ◼ ◻ ▲ △ ▼ ▽ ▶ ▷ ◀ ◁ ► ◄ ◆ ◇ ❖ ● ○ ◉ ◎ ◐ ◑ ⬤ ◯ ♦ ♢ ♠ ♣ ♥ ♡ ⬟ ⬢ ⬡ ⯃',
-  'Flechas': '→ ← ↑ ↓ ↔ ↕ ⇒ ⇐ ⇔ ⇑ ⇓ ↗ ↘ ↙ ↖ ⟶ ⟵ ⟹ ↦ ↪ ↩ ↺ ↻ ➜ ➝ ➞ ↰ ↱ ⇄ ⇆',
-  'Marcas': '✓ ✔ ✗ ✘ ☐ ☑ ☒ • · ‣ ◦ … † ‡ § ¶ № ° ′ ″ ‰ © ® ™ ※ ⁂ ✎ ✐ ⌘ ⚑ ⚐ ♪ ♫ ☼ ☾ ⚠ ⓘ',
-  'Números': '① ② ③ ④ ⑤ ⑥ ⑦ ⑧ ⑨ ⑩ ❶ ❷ ❸ ❹ ❺ ❻ ❼ ❽ ❾ ❿ ½ ⅓ ¼ ¾ ² ³ ¹ ⁿ ₀ ₁ ₂',
-  'Mates': '± ∓ × ÷ · ≈ ≠ ≡ ≤ ≥ ≪ ≫ ∝ ∞ √ ∑ ∏ ∫ ∮ ∂ ∇ ∆ ∈ ∉ ⊂ ⊆ ∪ ∩ ∅ ∀ ∃ ¬ ∧ ∨ ⊕ ⊗ ⊥ ∥ ∠ ℝ ℕ ℤ ℚ ℂ',
-  'Griego': 'α β γ δ ε ζ η θ λ μ ν ξ π ρ σ τ φ χ ψ ω Γ Δ Θ Λ Ξ Π Σ Φ Ψ Ω',
+  [say('Novel')]: '« » “ ” ‘ ’ — – … ¿ ¡ ⁂ ❦ ❧ ☙ ✦ ✧ § ¶ † ‡ ° · • ‹ ›',
+  [say('Shapes')]: '★ ☆ ✦ ✧ ✱ ✶ ■ □ ▪ ▫ ◼ ◻ ▲ △ ▼ ▽ ▶ ▷ ◀ ◁ ► ◄ ◆ ◇ ❖ ● ○ ◉ ◎ ◐ ◑ ⬤ ◯ ♦ ♢ ♠ ♣ ♥ ♡ ⬟ ⬢ ⬡ ⯃',
+  [say('Arrows')]: '→ ← ↑ ↓ ↔ ↕ ⇒ ⇐ ⇔ ⇑ ⇓ ↗ ↘ ↙ ↖ ⟶ ⟵ ⟹ ↦ ↪ ↩ ↺ ↻ ➜ ➝ ➞ ↰ ↱ ⇄ ⇆',
+  [say('Marks')]: '✓ ✔ ✗ ✘ ☐ ☑ ☒ • · ‣ ◦ … † ‡ § ¶ № ° ′ ″ ‰ © ® ™ ※ ⁂ ✎ ✐ ⌘ ⚑ ⚐ ♪ ♫ ☼ ☾ ⚠ ⓘ',
+  [say('Numbers')]: '① ② ③ ④ ⑤ ⑥ ⑦ ⑧ ⑨ ⑩ ❶ ❷ ❸ ❹ ❺ ❻ ❼ ❽ ❾ ❿ ½ ⅓ ¼ ¾ ² ³ ¹ ⁿ ₀ ₁ ₂',
+  [say('Maths')]: '± ∓ × ÷ · ≈ ≠ ≡ ≤ ≥ ≪ ≫ ∝ ∞ √ ∑ ∏ ∫ ∮ ∂ ∇ ∆ ∈ ∉ ⊂ ⊆ ∪ ∩ ∅ ∀ ∃ ¬ ∧ ∨ ⊕ ⊗ ⊥ ∥ ∠ ℝ ℕ ℤ ℚ ℂ',
+  [say('Greek')]: 'α β γ δ ε ζ η θ λ μ ν ξ π ρ σ τ φ χ ψ ω Γ Δ Θ Λ Ξ Π Σ Φ Ψ Ω',
 };
 // variación «texto» (U+FE0E) para los que algunas fuentes pintan como emoji de colores
 const VS_TEXTO = new Set('▶ ◀ ▪ ▫ ◼ ◻ ♠ ♣ ♥ ♦ ✔ ☑ ↔ ↕ ↗ ↘ ↙ ↖ ↪ ↩ ⤴ ⤵ ⚠ ✳ ☼ ❖ ✱ ©  ® ™ ⬛ ⬜'.split(' '));
 const simTexto = (c) => (VS_TEXTO.has(c) ? c + '\uFE0E' : c);
 function pintarSimbolos() {
   const rec = (state.simRecientes || []).slice(0, 10);
-  const grupos = (rec.length ? [['Recientes', rec]] : []).concat(Object.entries(SIMBOLOS).map(([g, t]) => [g, t.split(' ').filter(Boolean)]));
+  const grupos = (rec.length ? [[say('Recent'), rec]] : []).concat(Object.entries(SIMBOLOS).map(([g, t]) => [g, t.split(' ').filter(Boolean)]));
   $('#pop-simbolos').innerHTML = grupos.map(([g, cs]) => `<div class="sim-grupo"><small>${g}</small><div class="sim-rejilla">` +
     cs.map((c) => `<button class="sim" data-c="${esc(c)}" title="${esc(c)}">${esc(simTexto(c))}</button>`).join('') + '</div></div>').join('') +
-    '<div class="sim-pie">Clic: se escribe donde estás (si no, se copia) · clic derecho: copiar</div>';
+    ('<div class="sim-pie">' + say('Click: written where you are (otherwise copied) · right click: copy') + '</div>');
 }
 function usarSimbolo(c, copiar) {
   state.simRecientes = [c, ...(state.simRecientes || []).filter((x) => x !== c)].slice(0, 10); persist();
@@ -2020,9 +2020,9 @@ function usarSimbolo(c, copiar) {
     ta.setRangeText(t, a, b, 'end');
     ta.focus();
     ta.dispatchEvent(new Event('input'));
-    setStatus(`«${c}» escrito.`);
+    setStatus(`${say('“')}${c}${say('” written.')}`);
   } else {
-    navigator.clipboard.writeText(t).then(() => setStatus(`«${c}» copiado: pégalo con Ctrl+V.`), () => setStatus('No se pudo copiar.', true));
+    navigator.clipboard.writeText(t).then(() => setStatus(`${say('“')}${c}${say('” copied: paste it with Ctrl+V.')}`), () => setStatus(say('Could not copy.'), true));
   }
 }
 $('#btn-simbolos').onclick = (e) => { pintarSimbolos(); openPop($('#pop-simbolos'), e.currentTarget); };
@@ -2090,7 +2090,7 @@ async function cargarFotos() {
 function avisoGuardado(out, que) {
   const m = $('#status-msg');
   m.className = '';
-  m.innerHTML = `${que} guardado: ${esc(tilde(out))} · <a href="#" id="open-pdf">abrir</a>`;
+  m.innerHTML = `${que} ${say('saved:')} ${esc(tilde(out))} · <a href="#" id="open-pdf">${say('open')}</a>`;
   $('#open-pdf').onclick = (ev) => { ev.preventDefault(); api.openPath(out); };
 }
 // HTML del manuscrito: título, autor y palabras en la primera hoja; cada capítulo en hoja nueva; a doble espacio
@@ -2098,8 +2098,8 @@ function manuscritoHTML() {
   const c = { ...M.config({ ...nb.meta, silabear: 'no', capitular: 'no' }) };
   const ctx = { cfg: c, url: imgURL, ratio: imgRatio };
   const total = totalPalabras(), redondo = total > 1000 ? Math.round(total / 500) * 500 : total;
-  let h = `<section class="ms-portada"><div class="ms-dato">${esc(c.autor || '')}</div><div class="ms-dato">${miles(redondo)} palabras</div>` +
-    `<div class="ms-titulo">${esc(nb.name)}</div>${c.subtitulo ? `<div class="ms-sub">${esc(c.subtitulo)}</div>` : ''}<div class="ms-autor">${c.autor ? 'por ' + esc(c.autor) : ''}</div></section>`;
+  let h = `<section class="ms-portada"><div class="ms-dato">${esc(c.autor || '')}</div><div class="ms-dato">${miles(redondo)} ${say('words')}</div>` +
+    `<div class="ms-titulo">${esc(nb.name)}</div>${c.subtitulo ? `<div class="ms-sub">${esc(c.subtitulo)}</div>` : ''}<div class="ms-autor">${c.autor ? say('by') + ' ' + esc(c.autor) : ''}</div></section>`;
   const cuenta = {};
   for (const cap of M.capitulos(nb.body)) {
     const cuerpo = M.renderFlujo(cap.lines, { ...ctx, cap, cuenta: { ...cuenta } });
@@ -2109,10 +2109,10 @@ function manuscritoHTML() {
   return h;
 }
 async function exportPDF(modo = 'libro') {
-  if (!nb) { setStatus('Abre una novela primero.'); return; }
+  if (!nb) { setStatus(say('Open a novel first.')); return; }
   commitEdit(false);
   await saveNow();
-  setStatus(modo === 'manuscrito' ? 'Preparando el manuscrito…' : 'Preparando el libro en PDF…');
+  setStatus(modo === 'manuscrito' ? say('Preparing the manuscript…') : say('Preparing the book in PDF…'));
   await cargarFotos();
   const pr = $('#print');
   const c = nb.cfg;
@@ -2133,8 +2133,8 @@ async function exportPDF(modo = 'libro') {
   const cabecera = `${nb.meta.autor ? nb.meta.autor + ' — ' : ''}${nb.name}`;
   const out = await guard(() => api.exportPDF({ suggested: nb.name, dir: nb.dir, modo, cabecera }));
   pr.innerHTML = ''; pr.className = ''; pr.style.cssText = '';
-  if (out) avisoGuardado(out, modo === 'manuscrito' ? 'Manuscrito' : 'PDF');
-  else setStatus('Exportación cancelada.');
+  if (out) avisoGuardado(out, modo === 'manuscrito' ? say('Manuscript') : 'PDF');
+  else setStatus(say('Export cancelled.'));
 }
 // La tapa como primera hoja del PDF del libro
 function tapaImpresa() {
@@ -2145,16 +2145,16 @@ async function exportDocx() {
   if (!nb) return;
   commitEdit(false);
   await saveNow();
-  setStatus('Preparando el Word (con LibreOffice)…');
+  setStatus(say('Preparing the Word file (with LibreOffice)…'));
   await cargarFotos();
   // Word no entiende las clases: estilos en línea y saltos de página
   const doc = document.createElement('div');
   doc.innerHTML = manuscritoHTML();
   const P = 'font-family:"Times New Roman";font-size:12pt;line-height:200%;margin:0;';
-  $$('.ms-portada', doc).forEach((s) => (s.outerHTML = `<p style="${P}">${esc(nb.meta.autor || '')}</p><p style="${P}">${miles(totalPalabras())} palabras</p>` +
+  $$('.ms-portada', doc).forEach((s) => (s.outerHTML = `<p style="${P}">${esc(nb.meta.autor || '')}</p><p style="${P}">${miles(totalPalabras())} ${say('words')}</p>` +
     `<p style="${P}text-align:center;margin-top:5cm;font-size:16pt;font-weight:bold">${esc(nb.name)}</p>` +
     (nb.meta.subtitulo ? `<p style="${P}text-align:center;font-style:italic">${esc(nb.meta.subtitulo)}</p>` : '') +
-    `<p style="${P}text-align:center">${nb.meta.autor ? 'por ' + esc(nb.meta.autor) : ''}</p>`));
+    `<p style="${P}text-align:center">${nb.meta.autor ? say('by') + ' ' + esc(nb.meta.autor) : ''}</p>`));
   $$('header.cap-cab', doc).forEach((h) => {
     const num = $('.cap-num', h)?.textContent || '', tit = $('h1', h)?.innerHTML || '', sub = $('.cap-sub', h)?.innerHTML || '';
     h.outerHTML = `<h1 style="page-break-before:always;${P}text-align:center;font-size:14pt;margin-top:3cm">${esc(num)}${num && tit ? '<br>' : ''}${tit}</h1>` +
@@ -2170,9 +2170,9 @@ async function exportDocx() {
   $$('.carta, .epigrafe, .centro, .poema', doc).forEach((x) => x.setAttribute('style', 'margin-left:1.25cm;font-style:italic'));
   $$('.salto', doc).forEach((x) => (x.outerHTML = '<p style="page-break-before:always"></p>'));
   $$('.foto img', doc).forEach((im) => im.removeAttribute('style'));
-  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(nb.name)}</title></head><body>${doc.innerHTML.replace(/\u00ad/g, '')}</body></html>`;
+  const html = `<!DOCTYPE html><html lang="${LANG}"><head><meta charset="utf-8"><title>${esc(nb.name)}</title></head><body>${doc.innerHTML.replace(/\u00ad/g, '')}</body></html>`;
   const out = await guard(() => api.exportDocx({ suggested: nb.name, dir: nb.dir, html }));
-  if (out) avisoGuardado(out, 'Word'); else setStatus('Exportación cancelada.');
+  if (out) avisoGuardado(out, 'Word'); else setStatus(say('Export cancelled.'));
 }
 
 /* ---------- ePub: libro electrónico (EPUB 3, con índice y tapa) ----------
@@ -2208,7 +2208,7 @@ async function exportEpub() {
   if (!nb) return;
   commitEdit(false);
   await saveNow();
-  setStatus('Preparando el ePub…');
+  setStatus(say('Preparing the ePub…'));
   await cargarFotos();
   await ensureFont(nb.cfg['letra-titulos']);
   if (!nb.meta['epub-id']) { nb.meta['epub-id'] = (crypto.randomUUID?.() || String(Date.now())); scheduleSave(); }
@@ -2234,7 +2234,7 @@ async function exportEpub() {
     return [...d.childNodes].map((n) => new XMLSerializer().serializeToString(n)).join('\n')
       .replace(/ xmlns="http:\/\/www\.w3\.org\/1999\/xhtml"/g, '');
   };
-  const pagina = (titulo, cuerpo, clase = '') => `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="es" lang="es">\n<head><meta charset="utf-8"/><title>${xmlEsc(titulo)}</title><link rel="stylesheet" type="text/css" href="estilo.css"/></head>\n<body${clase ? ` class="${clase}"` : ''}>\n${cuerpo}\n</body>\n</html>\n`;
+  const pagina = (titulo, cuerpo, clase = '') => `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${LANG}" lang="${LANG}">\n<head><meta charset="utf-8"/><title>${xmlEsc(titulo)}</title><link rel="stylesheet" type="text/css" href="estilo.css"/></head>\n<body${clase ? ` class="${clase}"` : ''}>\n${cuerpo}\n</body>\n</html>\n`;
   // tapa
   const fotoTapa = nb.meta.portada ? (nb.meta.portada.startsWith('/') ? nb.meta.portada : nb.dir + '/' + nb.meta.portada) : '';
   const tapaArchivo = fotoTapa ? 'images/tapa' + (fotoTapa.match(/\.\w+$/) || ['.jpg'])[0].toLowerCase() : 'images/tapa.jpg';
@@ -2245,18 +2245,18 @@ async function exportEpub() {
     spine.push({ id, archivo });
     if (enIndice) toc.push({ archivo, titulo });
   };
-  add('tapa', 'tapa.xhtml', 'Tapa', `<div class="tapa"><img src="${tapaArchivo}" alt="${xmlEsc(nb.name)}"/></div>`, 'sin-margen', false);
+  add('tapa', 'tapa.xhtml', say('Cover'), `<div class="tapa"><img src="${tapaArchivo}" alt="${xmlEsc(nb.name)}"/></div>`, 'sin-margen', false);
   const anio = (nb.meta.creada || hoy()).slice(0, 4);
   add('portadilla', 'portadilla.xhtml', nb.name, `<section class="portadilla" epub:type="titlepage"><h1 class="pt-titulo">${xmlEsc(nb.name)}</h1>` +
     (nb.meta.subtitulo ? `<p class="pt-sub">${xmlEsc(nb.meta.subtitulo)}</p>` : '') + `<p class="pt-orn">❦</p><p class="pt-autor">${xmlEsc(autor)}</p></section>` +
-    `<section class="creditos" epub:type="copyright-page"><p>© ${anio}${autor ? ' ' + xmlEsc(autor) : ''}</p><p>Todos los derechos reservados.</p></section>`, '', false);
-  if (nb.meta.dedicatoria) add('dedicatoria', 'dedicatoria.xhtml', 'Dedicatoria', `<section class="dedicatoria" epub:type="dedication"><p>${xmlEsc(nb.meta.dedicatoria)}</p></section>`, '', false);
+    `<section class="creditos" epub:type="copyright-page"><p>© ${anio}${autor ? ' ' + xmlEsc(autor) : ''}</p><p>${say('All rights reserved.')}</p></section>`, '', false);
+  if (nb.meta.dedicatoria) add('dedicatoria', 'dedicatoria.xhtml', say('Dedication'), `<section class="dedicatoria" epub:type="dedication"><p>${xmlEsc(nb.meta.dedicatoria)}</p></section>`, '', false);
   const cuenta = {};
   M.capitulos(nb.body).forEach((cap, k) => {
     const cuerpo = aXHTML(M.renderFlujo(cap.lines, { ...ctx, cap, cuenta: { ...cuenta } }));
     M.contarBloques(cap.texto, cuenta);
     const et = M.plano(M.etiquetaCap(cap, c['numero-capitulo'])), tit = M.plano(cap.titulo);
-    const nombre = [et, tit].filter(Boolean).join('. ') || (k ? `Parte ${k + 1}` : 'Inicio');
+    const nombre = [et, tit].filter(Boolean).join('. ') || (k ? `${say('Part')} ${k + 1}` : say('Start'));
     const n = String(k + 1).padStart(3, '0');
     add('cap' + n, `cap${n}.xhtml`, nombre, `<section epub:type="chapter">\n${cuerpo}\n</section>`);
   });
@@ -2312,12 +2312,12 @@ body.sin-margen { margin: 0; padding: 0; text-align: center; }
   const imagenes = [tapaArchivo, ...fotos.values()];
   const modificado = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   files.push({ path: 'OEBPS/content.opf', text: `<?xml version="1.0" encoding="utf-8"?>
-<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="es">
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="${LANG}">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
 <dc:identifier id="uid">urn:uuid:${xmlEsc(nb.meta['epub-id'])}</dc:identifier>
 <dc:title>${xmlEsc(nb.name)}</dc:title>
 ${autor ? `<dc:creator>${xmlEsc(autor)}</dc:creator>` : ''}
-<dc:language>es</dc:language>
+<dc:language>${LANG}</dc:language>
 <dc:date>${anio}</dc:date>
 <meta property="dcterms:modified">${modificado}</meta>
 <meta name="cover" content="img0"/>
@@ -2334,7 +2334,7 @@ ${spine.map((x) => `<itemref idref="${x.id}"/>`).join('\n')}
 </spine>
 </package>
 ` });
-  files.push({ path: 'OEBPS/nav.xhtml', text: pagina('Índice', `<nav epub:type="toc" id="toc"><h1>Índice</h1><ol>\n${toc.map((t) => `<li><a href="${t.archivo}">${xmlEsc(t.titulo)}</a></li>`).join('\n')}\n</ol></nav>\n<nav epub:type="landmarks" hidden="hidden"><ol><li><a epub:type="cover" href="tapa.xhtml">Tapa</a></li><li><a epub:type="bodymatter" href="${toc[0]?.archivo || 'portadilla.xhtml'}">Comienzo</a></li></ol></nav>`) });
+  files.push({ path: 'OEBPS/nav.xhtml', text: pagina(say('Contents'), `<nav epub:type="toc" id="toc"><h1>${say('Contents')}</h1><ol>\n${toc.map((t) => `<li><a href="${t.archivo}">${xmlEsc(t.titulo)}</a></li>`).join('\n')}\n</ol></nav>\n<nav epub:type="landmarks" hidden="hidden"><ol><li><a epub:type="cover" href="tapa.xhtml">${say('Cover')}</a></li><li><a epub:type="bodymatter" href="${toc[0]?.archivo || 'portadilla.xhtml'}">${say('Start¦2')}</a></li></ol></nav>`) });
   files.push({ path: 'OEBPS/toc.ncx', text: `<?xml version="1.0" encoding="utf-8"?>
 <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="urn:uuid:${xmlEsc(nb.meta['epub-id'])}"/></head>
 <docTitle><text>${xmlEsc(nb.name)}</text></docTitle><navMap>
@@ -2342,7 +2342,7 @@ ${toc.map((t, k) => `<navPoint id="n${k + 1}" playOrder="${k + 1}"><navLabel><te
 </navMap></ncx>
 ` });
   const out = await guard(() => api.exportEpub({ suggested: nb.name, dir: nb.dir, files }));
-  if (out) avisoGuardado(out, 'ePub'); else setStatus('Exportación cancelada.');
+  if (out) avisoGuardado(out, 'ePub'); else setStatus(say('Export cancelled.'));
 }
 
 /* ---------- Letras: tamaño automático y buscador ---------- */
@@ -2365,7 +2365,7 @@ async function ensureFont(f) {
 }
 
 /* ---------- Otros: tablas, fórmulas y código ---------- */
-const ESTILOS_CODIGO = { libreta: 'Fondo suave', invertido: 'Invertido (oscuro)', recuadro: 'Recuadro', 'sin-fondo': 'Sin fondo' };
+const ESTILOS_CODIGO = { libreta: say('Soft background'), invertido: say('Inverted (dark)'), recuadro: say('Box'), 'sin-fondo': say('No background') };
 function syncCodigo() {
   const c = { ...M.DEFAULTS, ...nb.meta };
   for (const [k, id] of [['codigo-linea', '#c-linea-f'], ['codigo-bloque', '#c-bloque-f']]) { $(id).textContent = c[k]; $(id).style.fontFamily = `'${c[k]}', monospace`; }
@@ -2388,25 +2388,25 @@ $('#c-colorear').onchange = (e) => setMeta('colorear-codigo', e.target.checked ?
 const PLANTILLAS = {
   escena: '***',
   dialogo: '—',
-  epigrafe: ':::epigrafe Autor de la cita\n«Una cita que abre el capítulo.»\n:::',
-  carta: '> Querido…\n> \n> Firmado,',
-  centro: ':::centro\nTexto centrado\n:::',
-  poema: ':::poema Título\nPrimer verso\nSegundo verso\n:::',
+  epigrafe: say(":::epigrafe Author of the quote\n“A quote that opens the chapter.”\n:::"),
+  carta: say("> Dear…\n> \n> Yours,"),
+  centro: say(":::centro\nCentred text\n:::"),
+  poema: say(":::poema Title\nFirst line\nSecond line\n:::"),
   salto: '%% salto %%',
-  'nota-oculta': '%% Nota: … %%',
+  'nota-oculta': say('%% Note: … %%'),
   formula: '$$ \\frac{a}{b} = \\sqrt{x^2 + y^2} $$',
   'formula-linea': '$E = mc^2$',
-  codigo: '```\ntexto\n```',
-  casillas: '[ ] tarea\n[ ] otra tarea',
-  lista: '* idea\n* otra idea',
-  numerada: '1. primero\n2. segundo',
-  recuadro: '!! importante',
-  mapa: ':::mapa Tema central\n- Idea 1\n  - detalle\n- Idea 2\n- Idea 3\n:::',
-  arbol: ':::arbol Familia\n- Hija\n  - Nieta\n- Hijo\n:::',
-  flujov: ':::flujo\nInicio\nNudo\nDesenlace\n:::',
-  flujoh: ':::flujoh\nAntes\nDurante\nDespués\n:::',
-  flujoc: ':::flujoc Ciclo\nUno\nDos\nTres\n:::',
-  quote: ':::quote Autor\n…\n:::',
+  codigo: say("```\ntext\n```"),
+  casillas: say("[ ] task\n[ ] another task"),
+  lista: say("* idea\n* another idea"),
+  numerada: say("1. first\n2. second"),
+  recuadro: say('!! important'),
+  mapa: say(":::mapa Main topic\n- Idea 1\n  - detail\n- Idea 2\n- Idea 3\n:::"),
+  arbol: say(":::arbol Family\n- Daughter\n  - Granddaughter\n- Son\n:::"),
+  flujov: say(":::flujo\nBeginning\nMiddle\nEnd\n:::"),
+  flujoh: say(":::flujoh\nBefore\nDuring\nAfter\n:::"),
+  flujoc: say(":::flujoc Cycle\nOne\nTwo\nThree\n:::"),
+  quote: say(":::quote Author\n…\n:::"),
   concepto: ':::concepto \n…\n:::',
   definicion: ':::definición \n…\n:::',
   resumen: ':::resumen\n* \n:::',
@@ -2429,7 +2429,7 @@ async function insertSnippet(t, enLinea = false, sel = null) {
   else ta.setSelectionRange(pos + ins.length, pos + ins.length);
   ta.focus();
   ta.dispatchEvent(new Event('input'));
-  setStatus('Insertado.');
+  setStatus(say('Inserted.'));
 }
 $('#pop-insertar').onclick = async (e) => {
   const b = e.target.closest('[data-ins]');
@@ -2470,7 +2470,7 @@ $('#scrim').onclick = () => { if (!$('#dlg-nueva').classList.contains('hidden'))
 
 /* ---------- Arranque ---------- */
 async function createExample() {
-  const dir = await guard(() => api.libNewFolder({ parent: lib.root, name: 'Mis novelas' }));
+  const dir = await guard(() => api.libNewFolder({ parent: lib.root, name: say('My novels') }));
   if (!dir) return;
   const E = window.EJEMPLO;
   await crearNovela({ dir, name: E.titulo, autor: E.autor, subtitulo: E.subtitulo, meta: E.meta, texto: E.texto });
@@ -2504,7 +2504,7 @@ function ponerTamFoto(tam) {
   const alt = m[2].replace(/\s*\|\s*\d{1,3}\s*%?\s*$/, '');
   lines[fotoSel.l] = `${m[1]}![${alt}${tam ? `|${tam}%` : ''}](${m[3]})`;
   setBody(lines.join('\n'));
-  $('#foto-v').textContent = tam ? tam + ' %' : 'automático';
+  $('#foto-v').textContent = tam ? tam + ' %' : say('automatic');
 }
 $('#libro').addEventListener('click', (e) => {
   const f = e.target.closest('.foto');
@@ -2515,7 +2515,7 @@ $('#libro').addEventListener('click', (e) => {
   fotoSel = { l: nb.caps[pg.c].l0 + +f.dataset.l };
   const m = (nb.body.split('\n')[fotoSel.l] || '').match(/\|\s*(\d{1,3})\s*%?\s*\]/);
   $('#foto-tam').value = m ? +m[1] : 100;
-  $('#foto-v').textContent = m ? m[1] + ' %' : 'automático';
+  $('#foto-v').textContent = m ? m[1] + ' %' : say('automatic');
   setTimeout(() => { closePops(); openPop($('#pop-foto'), f.isConnected ? f : sl); }, 60);
 });
 $('#foto-tam').oninput = debounce((e) => ponerTamFoto(+e.target.value), 120);
@@ -2548,7 +2548,7 @@ function marcaPos(m, lado, frente, impresa = false) {
 }
 function marcaHTML(m, i, lado, frente, impresa = false) {
   const { cls, st } = marcaPos(m, lado, frente, impresa);
-  const tit = impresa ? '' : frente ? 'Arrastra para moverlo · clic para cambiarlo' : `Ir a la página ${i + 1}${m.texto ? ' · ' + m.texto : ''}`;
+  const tit = impresa ? '' : frente ? say('Drag to move it · click to change it') : `${say('Go to page')} ${i + 1}${m.texto ? ' · ' + m.texto : ''}`;
   return `<div class="${cls}" data-i="${i}" data-l="${m.l}" style="${st}"${tit ? ` title="${esc(tit)}"` : ''}><span>${esc(m.texto || '')}</span></div>`;
 }
 function renderMarcas() {
@@ -2625,13 +2625,13 @@ function abrirMarca(l) {
   if (!m) return;
   const i = paginaDeLinea(l);
   const nombres = Object.entries(M.COLORES_MARCA);
-  pop.innerHTML = `<div class="titulo"><b>Marcador · página ${i + 1}</b></div>` +
-    `<div class="mk-fila"><span title="Colores a juego con la paleta de este libro">Libro</span><div class="swatches mk-color" data-fila="libro"></div></div>` +
-    `<div class="mk-fila"><span>Clásicos</span><div class="swatches mk-color" data-fila="clasicos"></div></div>` +
-    `<div class="mk-fila"><span>Borde</span><div class="chips" id="mk-lado"></div></div>` +
+  pop.innerHTML = `<div class="titulo"><b>${say('Bookmark · page')} ${i + 1}</b></div>` +
+    `<div class="mk-fila"><span title="${say('Colours that match the palette of this book')}">${say('Book')}</span><div class="swatches mk-color" data-fila="libro"></div></div>` +
+    `<div class="mk-fila"><span>${say('Classic')}</span><div class="swatches mk-color" data-fila="clasicos"></div></div>` +
+    `<div class="mk-fila"><span>${say('Edge')}</span><div class="chips" id="mk-lado"></div></div>` +
     `<input type="text" id="mk-texto" maxlength="16" placeholder="En blanco, unas letras o un símbolo" value="${esc(m.texto || '')}">` +
     `<div class="mk-simbolos">${SIMBOLOS_MARCA.map((s) => `<button data-s="${esc(s)}" title="Poner ${esc(s)}">${esc(s)}</button>`).join('')}</div>` +
-    `<div class="mk-acciones"><button id="mk-blanco">En blanco</button><button id="mk-quitar" class="peligro">Quitar marcador</button></div>`;
+    `<div class="mk-acciones"><button id="mk-blanco">${say('Blank')}</button><button id="mk-quitar" class="peligro">${say('Remove bookmark')}</button></div>`;
   const aplicar = debounce(() => guardarMarca(l, m), 60);
   const filas = { libro: coloresMarcaLibreta(), clasicos: nombres.map(([, c]) => c) };
   const marcarOn = () => {
@@ -2651,7 +2651,7 @@ function abrirMarca(l) {
   });
   $('.mk-color input', pop).oninput = (e) => { m.color = e.target.value.toLowerCase(); aplicar(); marcarOn(); };
   marcarOn();
-  chips($('#mk-lado', pop), { canto: 'Canto', arriba: 'Arriba', abajo: 'Abajo' }, m.lado, (v) => { m.lado = v; aplicar(); });
+  chips($('#mk-lado', pop), { canto: say('Side'), arriba: say('Top'), abajo: say('Bottom') }, m.lado, (v) => { m.lado = v; aplicar(); });
   const inp = $('#mk-texto', pop);
   inp.oninput = () => { m.texto = inp.value.replace(/%%/g, '%').trim(); aplicar(); };
   inp.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === 'Escape') { ev.stopPropagation(); closePops(); } };
@@ -2669,7 +2669,7 @@ $('#btn-marca').onclick = () => {
   if (!nb) return;
   const i = editing ? paginaDeLinea(lineaDePos(nb.body, selAbs()[0]), selAbs()[0]) : cur;
   const pg = nb.paginas[i];
-  if (!pg || pg.t !== 'cap') { setStatus('Los marcadores van en las páginas del texto.', true); return; }
+  if (!pg || pg.t !== 'cap') { setStatus(say('Bookmarks go on the pages of the text.'), true); return; }
   const todas = marcadores();
   const ocupadas = todas.filter((m) => m.lado === 'canto').map((m) => m.pos);
   let pos = 0.12;
@@ -2689,7 +2689,7 @@ $('#btn-marca').onclick = () => {
   setBody(lines.join('\n'), sel);
   if (!spreadOf(cur).includes(i)) { cur = i; renderSpread(); }
   abrirMarca(l);
-  setStatus('Marcador puesto: arrástralo por el borde de la página; clic para cambiar el color o escribir en él.');
+  setStatus(say('Bookmark set: drag it along the edge of the page; click to change its colour or write on it.'));
 };
 
 /* ---------- Sinónimos (clic derecho en el panel; el menú lo monta main.js) ---------- */
@@ -2716,7 +2716,7 @@ function cambiarPalabra(a, b, nueva) {
    (qeu → que) o una letra repetida de más (mañanna → mañana) o una letra que falta en palabras de 4 o más (aunqe → aunque).
    Retroceso justo después deja la palabra como estaba
    (y ya no se vuelve a tocar en esta sesión). Las palabras con mayúscula (nombres) solo se tocan para la tilde. */
-const autocorrActiva = () => state.autocorregir !== false;
+const autocorrActiva = () => (state.autocorregir ?? LANG === 'es');
 let ultimaCorr = null;            // { ta, a, orig, nueva, pos }
 const noCorregir = new Set();     // las que deshizo con Retroceso
 const sinTildes = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');

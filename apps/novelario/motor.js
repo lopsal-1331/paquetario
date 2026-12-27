@@ -6,30 +6,30 @@
 
   // Tamaños de libro en mm (ancho × alto). «novela» es el de tu plantilla de LaTeX (14 × 21,5 cm)
   const TAMANOS = {
-    bolsillo: { w: 110, h: 170, nombre: 'Bolsillo (11×17)' },
-    novela:   { w: 140, h: 215, nombre: 'Novela (14×21,5)' },
+    bolsillo: { w: 110, h: 170, nombre: say('Pocket (11×17)') },
+    novela:   { w: 140, h: 215, nombre: say('Novel (14×21.5)') },
     a5:       { w: 148, h: 210, nombre: 'A5 (14,8×21)' },
-    rustica:  { w: 150, h: 230, nombre: 'Rústica (15×23)' },
+    rustica:  { w: 150, h: 230, nombre: say('Paperback (15×23)') },
   };
   // Paletas completas: papel, tinta, títulos, ornamentos (acento) y tapa. «puntos» se guarda por compatibilidad
   // con las paletas del Libretario y de Pinterest, pero en un libro no se ve.
   const PALETAS = [
-    { nombre: 'Ahuesado', papel: '#f6f0e1', puntos: '#c9bda4', tinta: '#2a2622', titulos: '#2a2622', acento: '#b08d3c', tapa: '#7a2e2e' },
-    { nombre: 'Blanco editorial', papel: '#fdfcf8', puntos: '#cfcfcf', tinta: '#1d1d1f', titulos: '#1d1d1f', acento: '#9a9a9a', tapa: '#1f2a44' },
-    { nombre: 'Crema clásica', papel: '#f7f1e3', puntos: '#b9ad97', tinta: '#2b2d42', titulos: '#2b2d42', acento: '#ffe066', tapa: '#c96f53' },
+    { nombre: say('Off-white'), papel: '#f6f0e1', puntos: '#c9bda4', tinta: '#2a2622', titulos: '#2a2622', acento: '#b08d3c', tapa: '#7a2e2e' },
+    { nombre: say("Publisher's white"), papel: '#fdfcf8', puntos: '#cfcfcf', tinta: '#1d1d1f', titulos: '#1d1d1f', acento: '#9a9a9a', tapa: '#1f2a44' },
+    { nombre: say('Classic cream'), papel: '#f7f1e3', puntos: '#b9ad97', tinta: '#2b2d42', titulos: '#2b2d42', acento: '#ffe066', tapa: '#c96f53' },
     { nombre: 'Sepia', papel: '#efe4d0', puntos: '#b8a27f', tinta: '#4a3523', titulos: '#4a3523', acento: '#c49a5a', tapa: '#5a4330' },
-    { nombre: 'Biblioteca', papel: '#f3ecdc', puntos: '#bfb293', tinta: '#2d2a24', titulos: '#5b1f24', acento: '#c8a45a', tapa: '#2f4a3a' },
+    { nombre: say('Library'), papel: '#f3ecdc', puntos: '#bfb293', tinta: '#2d2a24', titulos: '#5b1f24', acento: '#c8a45a', tapa: '#2f4a3a' },
     { nombre: 'Kraft', papel: '#e6d5b8', puntos: '#a48a63', tinta: '#3d2b1f', titulos: '#7a3b1d', acento: '#f6b26b', tapa: '#6b4f36' },
-    { nombre: 'Rosa', papel: '#fbeeee', puntos: '#d9b3b3', tinta: '#4a2b33', titulos: '#b4436c', acento: '#ffc2d1', tapa: '#d98ba4' },
-    { nombre: 'Menta', papel: '#eef6f0', puntos: '#a9c4b2', tinta: '#22392d', titulos: '#2f7a57', acento: '#b8f2c8', tapa: '#6d9a7c' },
-    { nombre: 'Lavanda', papel: '#f3f0fa', puntos: '#bbb2d4', tinta: '#2e2645', titulos: '#6a4fb3', acento: '#d8c8ff', tapa: '#8a6fb0' },
-    { nombre: 'Océano', papel: '#eef4f8', puntos: '#a6bccb', tinta: '#15304a', titulos: '#1d5f8c', acento: '#a5d8ff', tapa: '#2f5d8a' },
-    { nombre: 'Otoño', papel: '#f8efe2', puntos: '#c9b08d', tinta: '#3b2618', titulos: '#b5473a', acento: '#ffc078', tapa: '#a3542f' },
-    { nombre: 'Cereza', papel: '#fdf3f0', puntos: '#d8b4ab', tinta: '#3a1d1d', titulos: '#b0263e', acento: '#ffb3b3', tapa: '#8c1c2e' },
-    { nombre: 'Gris perla', papel: '#ebeae6', puntos: '#b3b1ab', tinta: '#2a2a2a', titulos: '#555b6e', acento: '#ffd6a5', tapa: '#555b6e' },
-    { nombre: 'Pizarra', papel: '#2b3a36', puntos: '#5b6f69', tinta: '#eef1e8', titulos: '#ffe9a8', acento: '#7a9d6b', tapa: '#1d2a27' },
-    { nombre: 'Noche', papel: '#232228', puntos: '#55535e', tinta: '#e9e5dc', titulos: '#f0d9a0', acento: '#8a7bd0', tapa: '#16151a' },
-    { nombre: 'Azul medianoche', papel: '#1d2433', puntos: '#45506a', tinta: '#e8edf7', titulos: '#9ecbff', acento: '#3f6fb5', tapa: '#121826' },
+    { nombre: say('Pink'), papel: '#fbeeee', puntos: '#d9b3b3', tinta: '#4a2b33', titulos: '#b4436c', acento: '#ffc2d1', tapa: '#d98ba4' },
+    { nombre: say('Mint'), papel: '#eef6f0', puntos: '#a9c4b2', tinta: '#22392d', titulos: '#2f7a57', acento: '#b8f2c8', tapa: '#6d9a7c' },
+    { nombre: say('Lavender'), papel: '#f3f0fa', puntos: '#bbb2d4', tinta: '#2e2645', titulos: '#6a4fb3', acento: '#d8c8ff', tapa: '#8a6fb0' },
+    { nombre: say('Ocean'), papel: '#eef4f8', puntos: '#a6bccb', tinta: '#15304a', titulos: '#1d5f8c', acento: '#a5d8ff', tapa: '#2f5d8a' },
+    { nombre: say('Autumn'), papel: '#f8efe2', puntos: '#c9b08d', tinta: '#3b2618', titulos: '#b5473a', acento: '#ffc078', tapa: '#a3542f' },
+    { nombre: say('Cherry'), papel: '#fdf3f0', puntos: '#d8b4ab', tinta: '#3a1d1d', titulos: '#b0263e', acento: '#ffb3b3', tapa: '#8c1c2e' },
+    { nombre: say('Pearl grey'), papel: '#ebeae6', puntos: '#b3b1ab', tinta: '#2a2a2a', titulos: '#555b6e', acento: '#ffd6a5', tapa: '#555b6e' },
+    { nombre: say('Blackboard'), papel: '#2b3a36', puntos: '#5b6f69', tinta: '#eef1e8', titulos: '#ffe9a8', acento: '#7a9d6b', tapa: '#1d2a27' },
+    { nombre: say('Night'), papel: '#232228', puntos: '#55535e', tinta: '#e9e5dc', titulos: '#f0d9a0', acento: '#8a7bd0', tapa: '#16151a' },
+    { nombre: say('Midnight blue'), papel: '#1d2433', puntos: '#45506a', tinta: '#e8edf7', titulos: '#9ecbff', acento: '#3f6fb5', tapa: '#121826' },
   ];
   // Letras de libro (las que tienes instaladas aparecen en la pestaña «Libro» del buscador)
   const LETRAS_LIBRO = [
@@ -46,8 +46,8 @@
     'Delius', 'Mali', 'Itim', 'Pangolin', 'Playpen Sans', 'Shantell Sans', 'Caveat Brush', 'Cedarville Cursive',
   ];
   // Separadores de escena (lo que se ve en lugar de *** / ---)
-  const ESCENAS = { '⁂': '⁂', '* * *': '* * *', '❦': '❦', '✦': '✦', '—': '———', '': 'Línea en blanco' };
-  const NUMEROS_CAP = { cifras: 'Capítulo 1', letras: 'Capítulo uno', romanos: 'Capítulo I', solo: 'Solo el número (1)', nada: 'Sin número' };
+  const ESCENAS = { '⁂': '⁂', '* * *': '* * *', '❦': '❦', '✦': '✦', '—': '———', '': say('Blank line') };
+  const NUMEROS_CAP = { cifras: say('Chapter 1'), letras: say('Chapter one'), romanos: say('Chapter I'), solo: say('Only the number (1)'), nada: say('No number') };
 
   const DEFAULTS = {
     autor: '', subtitulo: '', tapa: '#7a2e2e', 'tapa-dibujo': 'marco', lomo: 'bandas', tamano: 'novela',
@@ -121,8 +121,8 @@
   /* ---------- Capítulos ---------- */
   const H1_RE = /^#\s+(.*?)\s*$/;
   const NOTA_RE = /^\s*%%.*%%\s*$/;
-  const SIN_NUMERO_RE = /^(pr[oó]logo|ep[ií]logo|agradecimientos|interludio|introducci[oó]n|pre[aá]mbulo|dedicatoria|nota (de la |del )?autora?|pr[oó]logo|glosario|ap[eé]ndice|personajes|cronolog[ií]a|fin)\b/i;
-  const ETIQUETA_RE = /^((?:cap[ií]tulo|cap\.|parte|libro)\s+[\wáéíóúñ]+)\s*(?:[.:·—–-]\s*)?(.*)$/i;
+  const SIN_NUMERO_RE = /^(pr[oó]logo|ep[ií]logo|agradecimientos|interludio|introducci[oó]n|pre[aá]mbulo|dedicatoria|nota (de la |del )?autora?|pr[oó]logo|glosario|ap[eé]ndice|personajes|cronolog[ií]a|fin|prologue|epilogue|acknowledge?ments|interlude|introduction|preface|foreword|afterword|dedication|author.s note|glossary|appendix|characters|timeline|the end)\b/i;
+  const ETIQUETA_RE = /^((?:cap[ií]tulo|cap\.|parte|libro|chapter|part|book)\s+[\wáéíóúñ]+)\s*(?:[.:·—–-]\s*)?(.*)$/i;
   // Parte el texto en capítulos (cada «# » empieza uno). Lo que haya antes del primero, si no está vacío, va aparte.
   function capitulos(body) {
     const lines = String(body || '').split('\n');
@@ -139,7 +139,7 @@
     let n = 0;
     const out = [];
     // si los capítulos ya llevan «Capítulo N» escrito, los demás títulos (Sinopsis, Prólogo…) no se numeran
-    const conEtiqueta = caps.some((c) => c.h && /^#\s+cap[ií]tulo\s/i.test(c.h));
+    const conEtiqueta = caps.some((c) => c.h && /^#\s+(?:cap[ií]tulo|chapter)\s/i.test(c.h));
     for (const c of caps) {
       c.lines = lines.slice(c.l0, c.l1);
       c.texto = c.lines.join('\n');
@@ -152,7 +152,7 @@
         c.etiqueta = et ? et[1] : '';
         c.titulo = et ? et[2] : t;
         c.numerado = !sinNum && !et && !conEtiqueta && !SIN_NUMERO_RE.test(t);
-        if (c.numerado || /^cap/i.test(c.etiqueta)) c.n = ++n;
+        if (c.numerado || /^(cap|chapter)/i.test(c.etiqueta)) c.n = ++n;
       } else c.titulo = '';
       out.push(c);
     }
@@ -162,7 +162,10 @@
     'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro',
     'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'];
   const DECENAS = ['', '', '', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
+  const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
   function enLetras(n) {
+    if (LANG !== 'es' && n < 100) return n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : '');
     if (n < 30) return UNIDADES[n];
     if (n < 100) return DECENAS[Math.floor(n / 10)] + (n % 10 ? ' y ' + UNIDADES[n % 10] : '');
     return String(n);
@@ -176,7 +179,7 @@
   function etiquetaCap(c, modo) {
     if (c.etiqueta) return c.etiqueta;
     if (!c.numerado || !c.n) return '';
-    return { cifras: `Capítulo ${c.n}`, letras: `Capítulo ${enLetras(c.n)}`, romanos: `Capítulo ${romano(c.n)}`, solo: String(c.n), nada: '' }[modo] ?? `Capítulo ${c.n}`;
+    return { cifras: `${say('Chapter')} ${c.n}`, letras: `${say('Chapter')} ${enLetras(c.n)}`, romanos: `${say('Chapter')} ${romano(c.n)}`, solo: String(c.n), nada: '' }[modo] ?? `${say('Chapter')} ${c.n}`;
   }
   // Título del capítulo sin marcas, para el índice y la cabecera de las páginas
   const plano = (s) => String(s || '').replace(/[*=_~`]/g, '').replace(/\$[^$]*\$/g, '').trim();
@@ -456,24 +459,24 @@
 
   // Bloques :::tipo Título … ::: (de los apuntes, y los de novela: epígrafe, centrado, carta)
   const BLOQUES = {
-    epigrafe: { nombre: 'Epígrafe' }, centro: { nombre: 'Centrado' }, carta: { nombre: 'Carta' }, poema: { nombre: 'Poema' },
-    nota: { nombre: 'Nota', icono: '✎' },
-    ejercicio: { nombre: 'Ejercicio', icono: '✎', num: true },
-    ejemplo: { nombre: 'Ejemplo', icono: '◆', num: true },
-    solucion: { nombre: 'Solución', icono: '✓' },
-    definicion: { nombre: 'Definición', icono: '❖' },
-    concepto: { nombre: 'Concepto', icono: '✦' },
-    resumen: { nombre: 'Resumen', icono: '≡' },
-    conclusion: { nombre: 'Conclusión', icono: '∴' },
-    q: { nombre: 'Pregunta', icono: '?', num: true },
-    hip: { nombre: 'Hipótesis', icono: 'Ⓗ', num: true },
-    sup: { nombre: 'Supuesto', icono: 'Ⓢ', num: true },
-    quote: { nombre: 'Cita', icono: '❝' },
-    cita: { nombre: 'Cita', icono: '❝' },
-    teorema: { nombre: 'Teorema', icono: '★', num: true },
+    epigrafe: { nombre: say('Epigraph') }, centro: { nombre: say('Centred') }, carta: { nombre: say('Letter') }, poema: { nombre: say('Poem') },
+    nota: { nombre: say('Note'), icono: '✎' },
+    ejercicio: { nombre: say('Exercise'), icono: '✎', num: true },
+    ejemplo: { nombre: say('Example'), icono: '◆', num: true },
+    solucion: { nombre: say('Solution'), icono: '✓' },
+    definicion: { nombre: say('Definition'), icono: '❖' },
+    concepto: { nombre: say('Concept'), icono: '✦' },
+    resumen: { nombre: say('Summary'), icono: '≡' },
+    conclusion: { nombre: say('Conclusion'), icono: '∴' },
+    q: { nombre: say('Question'), icono: '?', num: true },
+    hip: { nombre: say('Hypothesis'), icono: 'Ⓗ', num: true },
+    sup: { nombre: say('Assumption'), icono: 'Ⓢ', num: true },
+    quote: { nombre: say('Quote'), icono: '❝' },
+    cita: { nombre: say('Quote'), icono: '❝' },
+    teorema: { nombre: say('Theorem'), icono: '★', num: true },
     pros: { nombre: 'Pros', icono: '✔' },
-    contras: { nombre: 'Contras', icono: '✘' },
-    limitaciones: { nombre: 'Limitaciones', icono: '⚠' },
+    contras: { nombre: say('Cons'), icono: '✘' },
+    limitaciones: { nombre: say('Limitations'), icono: '⚠' },
   };
   let CUENTA = {};
   const ALIAS_BLOQUE = { hipotesis: 'hip', supuesto: 'sup', supuestos: 'sup', conclusiones: 'conclusion', pregunta: 'q', preguntas: 'q', centrado: 'centro', poesia: 'poema', verso: 'poema', versos: 'poema' };
