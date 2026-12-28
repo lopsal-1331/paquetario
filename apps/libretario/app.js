@@ -1989,23 +1989,10 @@ function debeMayus(v, s) {
   }
   return true;
 }
-function enMate(v, s) {
-  const ls = v.lastIndexOf('\n', s - 1) + 1;
-  let bloque = false;
-  for (const l of v.slice(0, ls).split('\n')) if (/^\s*\$\$\s*$/.test(l)) bloque = !bloque;
-  if (bloque) return true;
-  const antes = v.slice(ls, s).replace(/\\\$/g, '');
-  if (/^\s*\$\$/.test(antes)) return (antes.match(/\$\$/g) || []).length % 2 === 1;   // $$ … $$ in one line
-  return (antes.replace(/\$\$/g, '').match(/\$/g) || []).length % 2 === 1;
-}
+// the words, their braces and where there are formulas: formulas.js
+const { PALABRAS: MATE_PALABRAS, PALABRAS_YA: MATE_YA, COMANDOS: COMANDOS_MATE, enMate, enTexto } = window.Formulas;
 const PARES = { '(': ')', '[': ']', '{': '}' };
 const CIERRES = new Set([')', ']', '}']);
-// commands completed with their braces as soon as they are written (or with Tab)
-const COMANDOS_MATE = {
-  frac: '{}{}', dfrac: '{}{}', tfrac: '{}{}', binom: '{}{}', sqrt: '{}', vec: '{}', hat: '{}', bar: '{}', tilde: '{}', dot: '{}', ddot: '{}',
-  overline: '{}', underline: '{}', overbrace: '{}', underbrace: '{}', mathbf: '{}', mathrm: '{}', mathcal: '{}', mathbb: '{}',
-  boldsymbol: '{}', text: '{}', textbf: '{}', textit: '{}', operatorname: '{}', underset: '{}{}', overset: '{}{}', cancel: '{}', boxed: '{}',
-};
 const SOLO_CON_TAB = new Set(['text', 'bar', 'dot']);   // they are the beginning of another command
 function autoPares(e, ta, v, s, en, set) {
   if (e.ctrlKey || e.altKey || e.metaKey) return false;
@@ -2119,25 +2106,6 @@ function numeradorDesde(v, s) {
   return i;
 }
 
-// Formula words that take a backslash. Those that are the beginning of another (sin → sinh, inf → infty…) or very short
-// are completed when the word ends; the rest, when their last letter is written.
-const MATE_PALABRAS = new Set(('alpha beta gamma Gamma delta Delta epsilon varepsilon zeta eta theta Theta vartheta iota kappa lambda Lambda ' +
-  'mu nu xi Xi pi Pi rho varrho sigma Sigma tau upsilon phi Phi varphi chi psi Psi omega Omega ' +
-  'sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh coth ln log exp lim max min det sup inf infty partial nabla ' +
-  'cdot cdots ldots times div sum prod int iint oint approx neq leq geq equiv sim propto forall exists emptyset ' +
-  'rightarrow leftarrow Rightarrow Leftarrow iff implies mapsto quad qquad ' +
-  'frac dfrac sqrt vec hat tilde text textbf textit mathbf mathrm mathbb mathcal overline underline binom boxed cancel operatorname').split(' '));
-const MATE_YA = new Set([...MATE_PALABRAS].filter((w) => w.length >= 3 && ![...MATE_PALABRAS].some((o) => o !== w && o.startsWith(w))));
-// Inside \text{…}, \mathrm{…} or \operatorname{…}? (words are not touched there)
-function enTexto(v, s) {
-  const ls = v.lastIndexOf('\n', s - 1) + 1;
-  let d = 0;
-  for (let k = s - 1; k >= ls; k--) {
-    if (v[k] === '}') d++;
-    else if (v[k] === '{') { if (d) d--; else if (/\\(text|textbf|textit|mathrm|operatorname|mbox)$/.test(v.slice(ls, k))) return true; }
-  }
-  return false;
-}
 
 /* ---------- Fold the style bar (palettes, colours, font…) ---------- */
 function toggleEstilo(mostrar = !!state.estiloOculto, guardar = true) {

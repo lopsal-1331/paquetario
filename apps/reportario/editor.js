@@ -147,12 +147,8 @@ function expandir(sn, m) {
 
 /* ---------- Formula words that take a backslash (as in Libretario) ---------- */
 const PARES = { '(': ')', '[': ']', '{': '}' }, CIERRES = new Set([')', ']', '}']);
-const COMANDOS = { frac: '{}{}', dfrac: '{}{}', tfrac: '{}{}', binom: '{}{}', sqrt: '{}', vec: '{}', hat: '{}', bar: '{}', tilde: '{}', dot: '{}', ddot: '{}', overline: '{}', underline: '{}', overbrace: '{}', underbrace: '{}', mathbf: '{}', mathrm: '{}', mathcal: '{}', mathbb: '{}', boldsymbol: '{}', text: '{}', textbf: '{}', textit: '{}', operatorname: '{}', underset: '{}{}', overset: '{}{}', cancel: '{}', boxed: '{}' };
+const { COMANDOS, PALABRAS: PAL, PALABRAS_YA: PAL_YA } = window.Formulas;   // formulas.js
 const SOLO_TAB = new Set(['text', 'bar', 'dot']);
-const PAL = new Set(('alpha beta gamma Gamma delta Delta epsilon varepsilon zeta eta theta Theta vartheta iota kappa lambda Lambda mu nu xi Xi pi Pi rho varrho sigma Sigma tau upsilon phi Phi varphi chi psi Psi omega Omega ' +
-  'sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh coth ln log exp lim max min argmin argmax det sup inf infty partial nabla cdot cdots ldots times div sum prod int iint oint approx neq leq geq equiv sim propto forall exists emptyset ' +
-  'rightarrow leftarrow Rightarrow Leftarrow iff implies mapsto quad qquad frac dfrac sqrt vec hat tilde text textbf textit mathbf mathrm mathbb mathcal overline underline binom boxed cancel operatorname').split(' '));
-const PAL_YA = new Set([...PAL].filter((w) => w.length >= 3 && ![...PAL].some((o) => o !== w && o.startsWith(w))));
 function numeradorDesde(v, s, tope) {
   const pareja = (i, abre, cierra) => { let d = 0; for (let k = i; k >= tope; k--) { if (v[k] === cierra) d++; else if (v[k] === abre && --d === 0) return k; } return -1; };
   let i = s;

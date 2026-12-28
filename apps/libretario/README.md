@@ -36,7 +36,7 @@ if there are photos, the page arranges itself with a layout.
 - **Bookmarks**: “⚑ Bookmark” puts a long sticky note that sticks out of the edge. Drag it along the edge; click it to change its
   colour, write on it or remove it. Saved at the end of the page as `%% marcador canto 30 rosa T2 %%` (edge, position 0-100, colour, text).
 - **Autocomplete**: ( [ { $ close by themselves. In formulas: `^` and `_` add braces, `\frac`, `\sqrt`… get theirs, Tab jumps to
-  the next gap, `a/` → `\frac{a}{|}`, and sin, alpha, infty… get their backslash.
+  the next gap, `a/` → `\frac{a}{|}`, and sin, alpha, to, vee, wedge, neg… get their backslash.
 - **Tab** inside ( ), quotes, `**bold**`, `*italics*`, `==highlighter==`, `code` or a formula leaves it; outside, it indents.
 - **Photos in place**: each photo stays where you put it in the text. Size: `![caption|50%](photo)` or click the photo.
 - **＋ Insert**: formulas (KaTeX), tables, code, checkboxes, lists, sticky note, box, separator.

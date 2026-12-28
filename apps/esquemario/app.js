@@ -1741,6 +1741,7 @@ function finBloque(v, s, solo = false) {
   return -1;
 }
 src.addEventListener('keydown', (e) => {
+  if (Formulas.alTeclear(e, src)) return;   // to, vee, neg, alpha… in a formula → \to, \vee, \neg, \alpha
   if (e.key === 'Tab') {   // inside (…), **…**, ==…==…: leave it; outside, two spaces
     e.preventDefault();
     const s = src.selectionStart, en = src.selectionEnd;
