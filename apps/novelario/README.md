@@ -22,12 +22,12 @@ writing, palettes, fonts, symbols, bookmarks, photos, tables and formulas with L
 - Spell checker, synonyms and autocorrection are made for Spanish.
 - **Counter**: words of the book, of the chapter and of today, with a daily goal (⚙ Book).
 - **Contents** (☰): chapters and sections with pages and words. **⋯**: move or delete the chapter, page break.
-- **Import** (⤓): Word (.docx; .doc .odt .rtf through LibreOffice), LaTeX (follows `\input`), PDF (rebuilds paragraphs) and text.
-- **Export** (Ctrl+E): book in PDF, manuscript in PDF (A4, Times 12, double spaced), Word (with LibreOffice) and ePub 3.
+- **Import** (⤓): Word (.docx and .doc), .odt, .rtf, LaTeX (follows `\input`), PDF (rebuilds paragraphs) and text.
+- **Export** (Ctrl+E): book in PDF, manuscript in PDF (A4, Times 12, double spaced), Word (.docx) and ePub 3. LibreOffice is not needed.
 - The **EN / ES** button changes the language of the interface.
 
 Files: `motor.js` (chapters, dashes, syllables, text → blocks), `app.js` (interface and pagination), `hoja.css` (page, chapters,
-covers, manuscript), `style.css`, `main.js` (library, import, PDF, Word), `ejemplo.js` (sample novel, if the shelf is empty).
+covers, manuscript), `word.js` (.docx), `formatos.js` (reads .odt, .rtf and .doc), `style.css`, `main.js` (library, import, PDF, Word), `ejemplo.js` (sample novel, if the shelf is empty).
 
 Self-test without a window: `NOVELARIO_SELFTEST=/tmp/out NOVELARIO_LIB=/tmp/lib NOVELARIO_DATA=/tmp/data electron43 .`
 (optional `NOVELARIO_SELFTEST_JS='…'`, `NOVELARIO_SELFTEST_PDF=libro|manuscrito`, `NOVELARIO_SELFTEST_WAIT=ms`,
