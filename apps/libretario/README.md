@@ -45,7 +45,8 @@ if there are photos, the page arranges itself with a layout.
 
 Syntax: `#`/`##`/`###` titles · `- ` list · `1. ` numbered · `[ ]`/`[x]` checkboxes · `==highlighter==` · `> sticky note` ·
 `!! box` · `-> arrow` · `---` separator · `$x^2$` / `$$…$$` formulas · `| a | b |` tables · ``` code · `:::ejercicio Title` …
-`:::` blocks (also ejemplo, solucion, definicion, teorema, pros, contras, limitaciones…) · `![caption](photo.jpg)` ·
+`:::` blocks (also ejemplo, solucion, definicion, teorema, pros, contras, limitaciones…; `:::fun add(a, b)` explains a
+function, with its name in code) · `![caption](photo.jpg)` ·
 `? question` and `Resumen:` (Cornell).
 
 Files: `motor.js` (reading, layout on the grid, page layouts, photos), `hoja.css` (paper, ink, covers), `app.js` (interface),

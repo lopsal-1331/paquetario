@@ -329,6 +329,7 @@
     ejemplo: { nombre: say('Example'), icono: '◆', num: true },
     solucion: { nombre: say('Solution'), icono: '✓' },
     definicion: { nombre: say('Definition'), icono: '❖' },
+    fun: { nombre: say('Function'), icono: 'ƒ' },
     concepto: { nombre: say('Concept'), icono: '✦' },
     resumen: { nombre: say('Summary'), icono: '≡' },
     conclusion: { nombre: say('Conclusion'), icono: '∴' },
@@ -343,7 +344,7 @@
     limitaciones: { nombre: say('Limitations'), icono: '⚠' },
   };
   let CUENTA = {};
-  const ALIAS_BLOQUE = { hipotesis: 'hip', supuesto: 'sup', supuestos: 'sup', conclusiones: 'conclusion', pregunta: 'q', preguntas: 'q' };
+  const ALIAS_BLOQUE = { hipotesis: 'hip', supuesto: 'sup', supuestos: 'sup', conclusiones: 'conclusion', pregunta: 'q', preguntas: 'q', funcion: 'fun', function: 'fun', func: 'fun' };
   const tipoBloque = (t) => { const k = String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); return ALIAS_BLOQUE[k] || k; };
   function bloque(tipo, titulo, inner, pad, cont = false) {
     const B = BLOQUES[tipo];
@@ -363,8 +364,10 @@
       return `<div class="bloque b-quote snap"${pad}><span class="q-comillas">“</span><div class="b-cuerpo">${renderLines(inner)}</div>` +
         (titulo.trim() ? `<div class="q-autor">— ${inline(titulo.trim())}</div>` : '') + `</div>`;
     }
+    // :::fun name(a, b): the title is code, as `inline code` (if it already has `…`, only that is code)
+    const nombre = tipo === 'fun' && !titulo.includes('`') ? `<code>${esc(titulo.trim())}</code>` : inline(titulo.trim());
     return `<div class="bloque b-${tipo} snap"${pad}><div class="b-tit"><span class="b-etq">${B.icono} ${B.nombre}${n}</span>` +
-      (titulo.trim() ? `<span class="b-nombre">${inline(titulo.trim())}</span>` : '') +
+      (titulo.trim() ? `<span class="b-nombre">${nombre}</span>` : '') +
       `</div><div class="b-cuerpo">${renderLines(inner)}</div></div>`;
   }
   // Block left open at the end of a text (to go on with it in the next page)

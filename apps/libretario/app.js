@@ -1729,6 +1729,7 @@ const PLANTILLAS = {
   solucion: ':::solución\n…\n:::',
   definicion: ':::definición \n…\n:::',
   teorema: ':::teorema \n…\n:::',
+  fun: say(":::fun name(a, b)\nWhat it does…\n:::"),
   concepto: ':::concepto \n…\n:::',
   resumen: ':::resumen\n- \n:::',
   conclusion: ':::conclusion\n…\n:::',
@@ -1968,6 +1969,7 @@ function debeMayus(v, s) {
   if (/^\s*(%%|\{|\||```|~~~|!\[|<)/.test(linea)) return false;   // directives, tables, photos, html
   if ((linea.match(/`/g) || []).length % 2) return false;            // `inline code`
   if (/(https?:\/\/|www\.)\S*$/.test(linea)) return false;
+  if (/^\s*:::\s*fun(c|ci[oó]n|ction)?\+?\s/i.test(linea)) return false;   // the name of a function is code
   const antes = linea.replace(/[¿¡"'«“‘(\[*_=]+$/, '');                  // ¿, ¡, quotes, **, ==… when they open
   // starts the line (with its title, list, checkbox, quote or block mark before)
   if (/^\s*(>\s*)*(#{1,6}\s+|[-*+•]\s+(\[[ xX]\]\s+)?|\[[ xX]\]\s+|\d+[.)]\s+|[a-z][.)]\s+|:::[a-zñ]+\+?\s+)?$/.test(antes)) {
