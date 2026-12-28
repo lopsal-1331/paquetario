@@ -19,7 +19,7 @@ writing, palettes, fonts, symbols, bookmarks, photos, tables and formulas with L
   - Tab inside ( ), « », `**bold**`, `*italics*`, `==highlighter==`… leaves it; outside, it indents.
   - `> letter` · `:::epigrafe Author` · `:::centro` · `:::poema` · `%% salto %%` page break · `%% note for you %%` (not printed) ·
     `***` scene break · `* list` · `# Prologue` / `# Anything {-}` without a number.
-- Spell checker, synonyms and autocorrection are made for Spanish.
+- Spell checker, synonyms (right click) and autocorrection while typing are made for Spanish.
 - **Counter**: words of the book, of the chapter and of today, with a daily goal (⚙ Book).
 - **Contents** (☰): chapters and sections with pages and words. **⋯**: move or delete the chapter, page break.
 - **Import** (⤓): Word (.docx and .doc), .odt, .rtf, LaTeX (follows `\input`), PDF (rebuilds paragraphs) and text.

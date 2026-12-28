@@ -9,6 +9,8 @@ Reports and assignments: write in simple text (or directly in LaTeX) and see the
   .tex or a .cls. `@@TITULO@@`, `@@CUERPO@@`… are the gaps the app fills in; a line whose gaps are all empty disappears.
 - **Private templates**, not meant for this repository, go in `~/.local/share/reportario/plantillas/<id>/`, in the same form as
   the built-in ones (with `_comun/` for their `.cls`).
+- **Spelling** (Spanish and English): right click a word for corrections and synonyms, or to add it to the dictionary. Clear mistakes are
+  corrected while typing (cancion → canción, qeu → que); Backspace right after undoes it, and the right-click menu turns it off.
 - **Syntax and shortcuts**: F1 in the app. The **EN / ES** button changes the language; new reports start in that language.
 - **Snippets**: reads yours from VS Code (`latex.hsnips`); otherwise it uses the copy in this folder.
 - **References**: with Referenciario installed, its library appears in the references panel.

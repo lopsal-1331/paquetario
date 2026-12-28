@@ -7,6 +7,8 @@ Study outlines on landscape A4: boxes in 3 columns, organised by subject and top
 - PDF of the topic (Ctrl+E) or of the whole subject (Ctrl+Shift+E).
 - New fonts from Google Fonts or from a file go to `~/.local/share/fonts/esquemario/`.
 - State (last topic, recent colours, combinations): `~/.local/share/esquemario/estado.json`.
+- **Spelling** (Spanish and English): right click a word for corrections and synonyms, or to add it to the dictionary. Clear mistakes are
+  corrected while typing (cancion → canción, qeu → que); Backspace right after undoes it, and the right-click menu turns it off.
 - Syntax: the “? Syntax” button of the app. The **EN / ES** button changes the language.
 
 ## Colours

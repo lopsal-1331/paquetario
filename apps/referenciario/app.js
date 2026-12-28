@@ -147,3 +147,4 @@ api.onOpen((a) => guard(() => openArg(a)));
 window.addEventListener('load', () => { window.ready = guard(async () => {
   state = await api.loadState(); LANG = state.lang || (navigator.language.startsWith('es') ? 'es' : 'en'); applyTheme(); chrome(); const d = await api.load(); lib = d.library; topics = d.topics; libDir = d.root; draw(); const a = await api.start(); if (a) await openArg(a);
   for (const x of topics) if (Date.now() - x.lastSync > 7 * 864e5) await guard(() => syncTopic(x)); if (state.board && Date.now() - (state.lastPins || 0) > 7 * 864e5) await syncPins(true); }); });
+Corrector.vigila('textarea[data-f="notes"]'); // clear mistakes are corrected while typing

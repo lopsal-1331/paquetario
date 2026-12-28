@@ -1,5 +1,5 @@
 // Novelario — main process (window, shelf of novels, import, images, PDF and Word)
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -48,100 +48,12 @@ function createWindow() {
       app.quit();
     }, +(process.env.NOVELARIO_SELFTEST_WAIT || 3000)));
   }
-  ortografia(win);
+  require('./corrector')(win, { say, dir: DATA_DIR, idiomas: LANG === 'es' ? ['es-ES'] : ['en-GB', 'es-ES'] });
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type === 'keyDown' && input.control && input.shift && input.key.toLowerCase() === 'i') win.webContents.toggleDevTools();
   });
 }
-// ---------- Synonyms (LibreOffice thesaurus, Spanish OpenThesaurus, LGPL) ----------
-// in DATA_DIR/sinonimos/th_es_v2.dat (or in the normal data folder if DATA_DIR is a test one)
-let TESAURO = null;
-function cargarTesauro() {
-  if (TESAURO) return TESAURO;
-  TESAURO = new Map();
-  const sitios = [path.join(DATA_DIR, 'sinonimos/th_es_v2.dat'), path.join(HOME, '.local/share/novelario/sinonimos/th_es_v2.dat')];
-  const f = sitios.find((x) => fs.existsSync(x));
-  if (!f) return TESAURO;
-  const lineas = new TextDecoder('latin1').decode(fs.readFileSync(f)).split('\n');
-  for (let i = 1; i < lineas.length; i++) {
-    const m = lineas[i].match(/^([^|]+)\|(\d+)$/);
-    if (!m) continue;
-    const n = +m[2], sentidos = [];
-    for (let k = 1; k <= n; k++) sentidos.push(lineas[i + k].split('|').slice(1).map((s) => s.trim()).filter(Boolean));
-    TESAURO.set(m[1].toLowerCase(), sentidos);
-    i += n;
-  }
-  return TESAURO;
-}
-function sinonimos(palabra) {
-  const T = cargarTesauro(), w = palabra.toLowerCase();
-  // the word as it is and, if it is not there, its base form (plural, feminine)
-  const prueba = [w];
-  if (/es$/.test(w)) prueba.push(w.slice(0, -2));
-  if (/s$/.test(w)) prueba.push(w.slice(0, -1));
-  if (/as$/.test(w)) prueba.push(w.slice(0, -2) + 'o');
-  if (/a$/.test(w)) prueba.push(w.slice(0, -1) + 'o');
-  const base = prueba.find((x) => T.has(x));
-  if (!base) return [];
-  // if it was found by the base form, synonyms are put in feminine and plural like the word
-  const fem = base !== w && /o$/.test(base) && /as?$/.test(w), pl = base !== w && /s$/.test(w);
-  const flex = (s) => {
-    if (s.includes(' ')) return s;
-    if (fem) s = s.replace(/o$/, 'a');
-    if (pl) s = /[aeiouáéó]$/.test(s) ? s + 's'
-      : s.replace(/([áéíóú])([ns])$/, (_m, v, c) => 'aeiou'['áéíóú'.indexOf(v)] + c) + 'es';   // habitación → habitaciones
-    return s;
-  };
-  const mayus = palabra[0] !== palabra[0].toLowerCase();
-  const visto = new Set([base, w]);
-  return T.get(base).map((ls) => ls.filter((s) => !visto.has(s.toLowerCase()) && visto.add(s.toLowerCase()))
-    .map(flex).map((s) => (mayus ? s[0].toUpperCase() + s.slice(1) : s))).filter((ls) => ls.length);
-}
-
-// ---------- Spell checker ----------
-// Red underline; right click: the words it can be changed for and «Add to the dictionary»
-// (added words are kept in the app's own dictionary, for good).
-function ortografia(w) {
-  const ses = w.webContents.session;
-  try { ses.setSpellCheckerLanguages(LANG === 'es' ? ['es-ES'] : ['en-GB', 'es-ES']); } catch (err) { console.error('corrector:', err.message); }
-  ses.setSpellCheckerEnabled(true);
-  w.webContents.on('context-menu', async (_e, p) => {
-    const plantilla = [];
-    // synonyms of the word under the cursor (in the writing panel)
-    let pm = null;
-    if (p.isEditable) pm = await w.webContents.executeJavaScript('typeof palabraMenu === "function" ? palabraMenu() : null').catch(() => null);
-    const sentidos = pm ? sinonimos(pm.palabra) : [];
-    if (sentidos.length) {
-      const sub = [];
-      sentidos.slice(0, 6).forEach((ls, k) => {
-        if (k) sub.push({ type: 'separator' });
-        for (const s of ls.slice(0, 10)) sub.push({ label: s, click: () => w.webContents.executeJavaScript(`cambiarPalabra(${pm.a}, ${pm.b}, ${JSON.stringify(s)})`) });
-      });
-      plantilla.push({ label: `${say('Synonyms of “')}${pm.palabra}${say('”')}`, submenu: sub }, { type: 'separator' });
-    }
-    if (p.misspelledWord) {
-      const sug = p.dictionarySuggestions.slice(0, 8);
-      if (sug.length) for (const s of sug) plantilla.push({ label: s, click: () => w.webContents.replaceMisspelling(s) });
-      else plantilla.push({ label: say('No suggestions'), enabled: false });
-      plantilla.push({ type: 'separator' },
-        { label: `${say('Add “')}${p.misspelledWord}${say('” to the dictionary')}`, click: () => ses.addWordToSpellCheckerDictionary(p.misspelledWord) },
-        { type: 'separator' });
-    }
-    if (p.isEditable) {
-      plantilla.push(
-        { label: say('Cut'), role: 'cut', enabled: p.editFlags.canCut },
-        { label: say('Copy'), role: 'copy', enabled: p.editFlags.canCopy },
-        { label: say('Paste'), role: 'paste', enabled: p.editFlags.canPaste },
-        { type: 'separator' },
-        { label: say('Select all'), role: 'selectAll' });
-    } else if (p.selectionText) {
-      plantilla.push({ label: say('Copy'), role: 'copy' });
-    }
-    if (plantilla.length) Menu.buildFromTemplate(plantilla).popup({ window: w });
-  });
-}
-
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());
 

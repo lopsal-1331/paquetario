@@ -41,6 +41,8 @@ if there are photos, the page arranges itself with a layout.
 - **Photos in place**: each photo stays where you put it in the text. Size: `![caption|50%](photo)` or click the photo.
 - **＋ Insert**: formulas (KaTeX), tables, code, checkboxes, lists, sticky note, box, separator.
 - **PDF** (Ctrl+E): one sheet per page, in the size of the notebook.
+- **Spelling** (Spanish and English): right click a word for corrections and synonyms, or to add it to the dictionary. Clear mistakes are
+  corrected while typing (cancion → canción, qeu → que); Backspace right after undoes it, and the right-click menu turns it off.
 - The **EN / ES** button changes the language of the interface.
 
 Syntax: `#`/`##`/`###` titles · `- ` list · `1. ` numbered · `[ ]`/`[x]` checkboxes · `==highlighter==` · `> sticky note` ·

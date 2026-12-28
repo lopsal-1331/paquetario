@@ -1198,9 +1198,9 @@ function editorKeys(e) {
   };
   const k = e.key.toLowerCase();
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); commitEdit(); return; }
-  if (deshacerCorr(e, ta, v, s, en)) return;
+  if (Corrector.deshacer(e, ta)) return;
   if (autoNombre(e, ta, v, s, en)) return editorKeys(e);
-  if (autoCorregir(e, ta, v, s, en)) return editorKeys(e);   // once the word is corrected, the key goes its way
+  if (Corrector.corregir(e, ta)) return editorKeys(e);   // once the word is corrected, the key goes its way
   if (autoRaya(e, ta, v, s, en, set)) return;
   if (deshacerMayus(e, ta, v, s, en, set)) return;
   if (autoComillas(e, ta, v, s, en, set)) return;
@@ -1466,8 +1466,8 @@ $('#btn-ajustes').onclick = (e) => {
   $('#a-mayus').onchange = (ev) => { state.mayusculas = ev.target.checked; persist(); };
   $('#a-nombres').checked = nombresActiva();
   $('#a-nombres').onchange = (ev) => { state.nombres = ev.target.checked; persist(); };
-  $('#a-autocorr').checked = autocorrActiva();
-  $('#a-autocorr').onchange = (ev) => { state.autocorregir = ev.target.checked; persist(); };
+  $('#a-autocorr').checked = Corrector.activa();
+  $('#a-autocorr').onchange = (ev) => Corrector.poner(ev.target.checked);
   $('#a-rayas').checked = rayasActivas();
   $('#a-rayas').onchange = (ev) => { state.rayas = ev.target.checked; persist(); };
   $('#a-comillas').checked = !!state.comillas;
@@ -2770,90 +2770,6 @@ $('#btn-marca').onclick = () => {
   setStatus(say('Bookmark set: drag it along the edge of the page; click to change its colour or write on it.'));
 };
 
-/* ---------- Synonyms (right click in the panel; main.js builds the menu) ---------- */
-// the word under the cursor or selected in the panel: { palabra, a, b } or null
-function palabraMenu() {
-  const ta = edTA();
-  if (!ta || document.activeElement !== ta) return null;
-  const v = ta.value, L = /[\p{L}\p{M}]/u;
-  let a = ta.selectionStart, b = ta.selectionEnd;
-  if (a === b) { while (a > 0 && L.test(v[a - 1])) a--; while (b < v.length && L.test(v[b])) b++; }
-  const palabra = v.slice(a, b);
-  return palabra && /^[\p{L}\p{M}]+$/u.test(palabra) ? { palabra, a, b } : null;
-}
-// changes that piece for the synonym (can be undone: Ctrl+Z)
-function cambiarPalabra(a, b, nueva) {
-  const ta = edTA();
-  ta.focus(); ta.setSelectionRange(a, b);
-  if (!document.execCommand('insertText', false, nueva)) { ta.setRangeText(nueva, a, b, 'end'); ta.dispatchEvent(new Event('input')); }
-}
-
-/* ---------- Autocorrection of clear mistakes (Spanish) ----------
-   When a word ends (space, Enter or punctuation), if the spell checker rejects it and one of its suggestions is
-   an unmistakable fix, it is changed: missing accent (cancion → canción), two consecutive letters swapped
-   (qeu → que), a repeated letter (mañanna → mañana) or a missing letter in words of 4 or more (aunqe → aunque).
-   Backspace right after leaves the word as it was
-   (and it is not touched again in this session). In words with a capital (names) only the accent is fixed. */
-const autocorrActiva = () => (state.autocorregir ?? LANG === 'es');
-let ultimaCorr = null;            // { ta, a, orig, nueva, pos }
-const noCorregir = new Set();     // those undone with Backspace
-const sinTildes = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');
-function arregloClaro(w, sug) {
-  const lw = w.toLowerCase(), ls = sug.toLowerCase();
-  if (ls === lw || /\s/.test(sug)) return false;
-  if (sinTildes(ls) === sinTildes(lw) && ls.length === lw.length) return 'tilde';
-  if (w[0] !== lw[0]) return false;     // with a capital, only accents
-  if (lw.length < 3) return false;
-  if (ls.length === lw.length) {        // two consecutive letters swapped
-    const d = [...lw].map((c, i) => (c !== ls[i] ? i : -1)).filter((i) => i >= 0);
-    if (d.length === 2 && d[1] === d[0] + 1 && lw[d[0]] === ls[d[1]] && lw[d[1]] === ls[d[0]]) return 'orden';
-  }
-  if (ls.length === lw.length - 1) {    // an extra repeated letter
-    for (let i = 1; i < lw.length; i++) if (lw[i] === lw[i - 1] && lw.slice(0, i) + lw.slice(i + 1) === ls) return 'doble';
-  }
-  if (ls.length === lw.length + 1 && lw.length >= 4) {   // a missing letter (aunqe → aunque)
-    for (let i = 1; i < ls.length; i++) if (ls.slice(0, i) + ls.slice(i + 1) === lw) return 'falta';
-  }
-  return false;
-}
-function autoCorregir(e, ta, v, s, en) {
-  if (!autocorrActiva() || !window.api.malEscrita || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || s !== en) return false;
-  if (!(e.key === ' ' || e.key === 'Enter' || /^[.,;:!?)»”…]$/.test(e.key))) return false;
-  const m = v.slice(0, s).match(/[\p{L}\p{M}]+$/u);
-  if (!m) return false;
-  const w = m[0], a = s - w.length;
-  if (/[\p{L}\p{N}_'’@/\\-]/u.test(v[a - 1] || '') || w.length < 2 || noCorregir.has(w) || enCodigo(v, s)) return false;
-  if (w === w.toUpperCase() && w.length > 1) return false;     // ACRONYMS or shouting
-  if (!window.api.malEscrita(w)) return false;
-  const sugs = window.api.sugerencias(w).slice(0, 4);
-  const claros = sugs.filter((x) => arregloClaro(w, x));
-  if (!claros.length) return false;
-  // if there is more than one different clear fix, it is not clear
-  if (new Set(claros.map((x) => x.toLowerCase())).size > 1) return false;
-  let nueva = claros[0];
-  if (w[0] !== w[0].toLowerCase()) nueva = nueva[0].toUpperCase() + nueva.slice(1);
-  const set = (val, x) => { ta.value = val; ta.setSelectionRange(x, x); ta.dispatchEvent(new Event('input')); };
-  teclear(ta, a, s, nueva, set);
-  ultimaCorr = { ta, a, orig: w, nueva, pos: a + nueva.length + 1 };
-  return true;
-}
-function deshacerCorr(e, ta, v, s, en) {
-  const u = ultimaCorr;
-  if (!u) return false;
-  if (e.key !== 'Backspace' || e.ctrlKey || e.altKey) {
-    if (!(e.key === ' ' || e.key === 'Enter' || /^[.,;:!?)»”…]$/.test(e.key)) || s !== u.pos - 1) ultimaCorr = null;
-    return false;
-  }
-  ultimaCorr = null;
-  if (u.ta !== ta || s !== en || s !== u.pos || v.slice(u.a, u.a + u.nueva.length) !== u.nueva) return false;
-  e.preventDefault();
-  noCorregir.add(u.orig);
-  const set = (val, x) => { ta.value = val; ta.setSelectionRange(x, x); ta.dispatchEvent(new Event('input')); };
-  teclear(ta, u.a, u.a + u.nueva.length, u.orig, set);
-  ta.setSelectionRange(u.pos - u.nueva.length + u.orig.length, u.pos - u.nueva.length + u.orig.length);
-  return true;
-}
-
 /* ---------- Names of characters with a capital ----------
    rosa → Rosa when the word ends. Names: those of the settings («personajes: Rosa, Luz») and those detected
    (words that have a capital in the middle of a sentence, never in lower case, and are not in the dictionary). */
@@ -2884,7 +2800,7 @@ function nombresNovela(fresco = false) {
     auto.add(w);
   }
   const mapa = new Map();
-  const poner = (w) => { w = w.trim(); if (w && /^[\p{L}\p{M}]+$/u.test(w)) { mapa.set(w.toLowerCase(), w); const st = sinTildes(w.toLowerCase()); if (!mapa.has(st)) mapa.set(st, w); } };
+  const poner = (w) => { w = w.trim(); if (w && /^[\p{L}\p{M}]+$/u.test(w)) { mapa.set(w.toLowerCase(), w); const st = Corrector.sinTildes(w.toLowerCase()); if (!mapa.has(st)) mapa.set(st, w); } };
   auto.forEach(poner);
   (nb.meta.personajes || '').split(/[,;]/).forEach((w) => { const x = w.trim(); if (x) poner(x[0].toUpperCase() + x.slice(1)); });
   cacheNombres = { file: nb.file, t: Date.now(), lista: nb.meta.personajes || '', auto, mapa };
@@ -2896,11 +2812,11 @@ function autoNombre(e, ta, v, s, en) {
   const m = v.slice(0, s).match(/[\p{L}\p{M}]+$/u);
   if (!m) return false;
   const w = m[0], a = s - w.length;
-  if (w !== w.toLowerCase() || /[\p{L}\p{N}_'’@/\\-]/u.test(v[a - 1] || '') || noCorregir.has(w) || enCodigo(v, s)) return false;
+  if (w !== w.toLowerCase() || /[\p{L}\p{N}_'’@/\\-]/u.test(v[a - 1] || '') || Corrector.noCorregir.has(w) || enCodigo(v, s)) return false;
   const nombre = nombresNovela().mapa.get(w);
   if (!nombre || nombre === w) return false;
   const set = (val, x) => { ta.value = val; ta.setSelectionRange(x, x); ta.dispatchEvent(new Event('input')); };
   teclear(ta, a, s, nombre, set);
-  ultimaCorr = { ta, a, orig: w, nueva: nombre, pos: a + nombre.length + 1 };
+  Corrector.anota({ ta, a, orig: w, nueva: nombre, pos: a + nombre.length + 1 });
   return true;
 }

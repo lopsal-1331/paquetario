@@ -36,7 +36,7 @@ function createWindow() {
     backgroundColor: '#16151a',
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
-    show: !SELFTEST,
+    show: !SELFTEST || !!process.env.DIAPO_SELFTEST_VISIBLE,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -46,6 +46,7 @@ function createWindow() {
   });
   win.removeMenu();
   win.loadFile('index.html');
+  require('./corrector')(win, { say, dir: DATA_DIR, idiomas: ['es-ES', 'en-US'] });
   if (SELFTEST) {
     // Self-test: lays out, captures the window and exports the presentation without dialogs
     win.webContents.on('console-message', (e) => console.log('[renderer]', e.message || e));

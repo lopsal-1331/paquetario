@@ -21,9 +21,11 @@ else {
 }
 app.on('window-all-closed', () => app.quit());
 function createWindow() {
-  win = new BrowserWindow({ width: 1500, height: 960, title: 'Referenciario', backgroundColor: '#17161b', icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true, show: !SELFTEST,
+  win = new BrowserWindow({ width: 1500, height: 960, title: 'Referenciario', backgroundColor: '#17161b', icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true, show: !SELFTEST || !!process.env.REFERENCIARIO_SELFTEST_VISIBLE,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false } });
   win.removeMenu(); win.loadFile('index.html');
+  const es = { "Synonyms of “": "Sinónimos de «", "”": "»", "No suggestions": "Sin sugerencias", "Add “": "Añadir «", "” to the dictionary": "» al diccionario", "Cut": "Cortar", "Copy": "Copiar", "Paste": "Pegar", "Select all": "Seleccionar todo", "Autocorrect clear mistakes while typing (Spanish)": "Autocorregir errores claros al escribir" };   // texts of the right-click menu
+  require('./corrector')(win, { say: (k) => ((readJSON(STATE, {}).lang || app.getLocale().slice(0, 2)) === 'es' ? es[k] : k), dir: DATA_DIR, idiomas: ['es-ES', 'en-US'] });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   if (SELFTEST) {
