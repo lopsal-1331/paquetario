@@ -12,10 +12,11 @@ cards, timeline, process, image, image + text, gallery, columns, table, equation
   first one big, the rest in a column; with two, overlapping) · 3 polaroids · 4 a single row. Captions are always shown whole.
   A short sentence goes under the title; more text, in a column beside. If any image has `rellenar`, the gallery becomes a
   grid of equal cells. With several images, the “Image N” list of the bar (or a click on the photo) chooses which to adjust.
-- **Style**: 21 complete styles (fonts + palette + decoration): Editorial, Swiss, Pastel, Blackboard, Night, Magazine, Notebook, Minimal and, inspired by Pinterest trends, Bento, Risograph, Album, Neobrutal, Academy, Garden, Y2K, Cyanotype, Cabinet, Jungle, Press, Candle and Evening. Missing fonts are installed from Google Fonts.
+- **Style**: 26 complete styles (fonts + palette + decoration): Editorial, Swiss, Pastel, Blackboard, Night, Magazine, Notebook, Minimal and, inspired by Pinterest trends, Bento, Risograph, Album, Neobrutal, Academy, Garden, Y2K, Cyanotype, Cabinet, Jungle, Press, Candle, Evening, Billboard, Studio, Runway, Citrus and Dragon fruit. Missing fonts are installed from Google Fonts.
 - **🎲 Variant** (Ctrl+.): another version of the layout; saved as `{2}` in the title of the slide.
   Also `{cita}`, `{invertida}`, `{color}`, `{suave}`, `{limpia}`.
 - **🎨 Palettes**: 5 colours (background, text, accent, accent 2, soft) with checked contrast; generator, your Pinterest board
+  as colour strips by family, each with a full-colour, a light and a dark version
   (checked every week when the app opens) and saved ones. Ctrl+Shift+G: a random one.
 - Generative **decoration** with a seed (🎲 next to the list = another roll).
 - **Present**: F5 from the start, Shift+F5 or the button from the current slide. P opens the presenter view (current, next,

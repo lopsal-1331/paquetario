@@ -241,16 +241,11 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .pin-head { display: flex; align-items: center; gap: 4px; }
 .pin-head .mini { flex: 1; }
 .pin-head button { padding: 2px 7px; }
-#pin-list { display: flex; flex-direction: column; gap: 8px; max-height: min(460px, 62vh); overflow: auto; padding-right: 2px; }
-.pin { display: flex; gap: 8px; align-items: flex-start; padding: 6px; border-radius: 9px; background: var(--ui-bg); border: 1px solid var(--ui-line); }
-.pin.nuevo { border-color: var(--ui-accent); }
-.pin > a img { width: 54px; height: 72px; object-fit: cover; border-radius: 6px; display: block; }
-.pin .pin-combos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.pin .pin-dots { display: flex; gap: 3px; flex-wrap: wrap; }
-.pin .pin-dots i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-.pin .combo { padding: 0; }
-.pin .combo:hover { background: transparent; }
-.pin .combo:hover .gen-card { outline: 2px solid var(--ui-accent); }
+#pin-list { max-height: min(460px, 62vh); overflow: auto; padding-right: 2px; }
+.pin-combos { display: flex; flex-direction: column; gap: 4px; }
+.pin-combos .combo { padding: 0; }
+.pin-combos .combo:hover { background: transparent; }
+.pin-combos .combo:hover .gen-card { outline: 2px solid var(--ui-accent); }
 .gen-modes { display: flex; flex-wrap: wrap; gap: 4px; }
 .gen-modes button { padding: 2px 8px; font-size: 11.5px; border-radius: 99px; }
 .gen-modes button.on { background: var(--ui-accent); border-color: var(--ui-accent); color: #fff; }

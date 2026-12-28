@@ -14,7 +14,6 @@ const ES = {
   "Numbers": "Números",
   "Maths": "Mates",
   "Greek": "Griego",
-  "Pinterest · dark": "Pinterest · oscura",
   "From": "De",
   "by": "por",
   "saved:": "guardado:",

@@ -24,6 +24,9 @@ The images of the new pins are in: {{CARPETA}}
 - In `slides.css`, at the end, a block `.e-<id> { … }` with its character: variables `--t-peso`, `--t-track`, `--t-alto`, `--radio`,
   `--pad-e` (only to ask for MORE margin) and rules for `.cab h2`, `.kicker`, `.tarjeta`, `.flujo .paso`, `.stat`, `.foto.marco`,
   lists (`ul > li::marker`), front page/closing (`.e-<id>.l-portada .caja`)… See how the others are made.
+- Take the colours of the pins as they are: vivid ones stay vivid, and backgrounds may be a full colour. Do not fall back on cream and
+  almost-black; compare with the palettes of the other styles so that the new one is clearly different, with strong contrast.
+- No filter that removes the colour of the photos in content slides (charts need it); only `.panel img` (front page and closing).
 - Rules that must NOT be broken: images are never cropped by default; the fixed margin (variables `--mx`/`--my`/`--pad`) is always
   respected; enough contrast.
 

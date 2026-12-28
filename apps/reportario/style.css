@@ -179,13 +179,12 @@ textarea.caja { background: var(--ui-bg); border: 1px solid var(--ui-line); bord
 #pop-datos { width: 560px; } #pop-datos h4 { margin-top: 14px; } #pop-datos h4:first-child { margin-top: 2px; }
 .aut { display: grid; grid-template-columns: 1fr 150px 30px; gap: 6px; margin-bottom: 5px; } .aut button { padding: 2px; }
 .checks { display: flex; flex-wrap: wrap; gap: 7px 18px; margin-top: 10px; }
-#pop-plantilla { width: 660px; } #pop-paletas { width: 640px; }
+#pop-plantilla { width: 660px; } #pop-paletas { width: 640px; } #pop-paletas { --gm-cols: 3; } #pop-paletas .gm { margin-bottom: 14px; } #pop-paletas .gm .pal-grid { margin-bottom: 0; }
 .pal-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin-bottom: 12px; }
 .pal { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; background: transparent; border-color: transparent; white-space: normal; } .pal:hover { border-color: var(--ui-hover-line); } .pal.on { border-color: var(--ui-accent); }
 .pal small { font-size: 10.5px; color: var(--ui-muted); text-align: center; line-height: 1.15; }
 .pal .x { position: absolute; top: 0; right: 2px; font-size: 13px; color: var(--ui-muted); padding: 0 4px; display: none; } .pal:hover .x { display: block; } .pal .x:hover { color: var(--ui-danger); }
 .pal-h { width: 78px; height: 58px; border-radius: 4px; overflow: hidden; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); display: block; position: relative; } .pal-h i { position: absolute; display: block; }
-.pal .pin-mini { position: absolute; right: 4px; top: 3px; width: 22px; height: 28px; object-fit: cover; border-radius: 3px; border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
 .papeles { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; } .sw { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; font-size: 11px; color: var(--ui-muted); max-width: 90px; text-align: center; overflow-wrap: anywhere; }
 .sw input { width: 34px; height: 34px; padding: 0; border: 2px solid var(--ui-line); border-radius: 50%; background: none; cursor: pointer; overflow: hidden; } .sw input::-webkit-color-swatch-wrapper { padding: 0; } .sw input::-webkit-color-swatch { border: 0; border-radius: 50%; }
 #pop-imagenes { width: 480px; }

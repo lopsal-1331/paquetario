@@ -1397,25 +1397,26 @@ function palCard(p, k, extra = '') {
     `<span class="l" style="background:${p.tinta}"></span><span class="m" style="background:${p.acento}"></span><span class="l" style="background:${p.tinta};width:55%"></span></span>` +
     `<small>${esc(p.nombre)}</small>${extra}</button>`;
 }
-let generadas = [];
+let generadas = [], pinOpen = [];   // pinOpen: versions of the strip that is open
 function renderPaletas() {
   const pop = $('#pop-paletas');
   if (!generadas.length) generadas = Array.from({ length: 6 }, randomPaleta);
   const mias = state.paletas || [];
   const ps = pinState();
   const tablero = decodeURIComponent(ps.board.replace(/\/+$/, '').split('/').pop() || 'tablero');
-  const pins = ps.items.flatMap((it, a) => it.paletas.map((p, b) =>
-    palCard(p, `i${a}_${b}`, `<img class="pin-mini" src="${it.thumb}" alt="">`).replace('class="pal ', `class="pal ${it.nuevo ? 'nuevo ' : ''}`))).join('');
+  const pins = ps.items.length && Gamas.view(state.gamas ||= {}, ps.items, (it) => { pinOpen = Gamas.notebook(it.colores).map((p) => ({ nombre: Gamas.modeName(p.modo), ...p })); return `<div class="pal-grid">${pinOpen.map((p, k) => palCard(p, 'i' + k)).join('')}</div>`; });
   pop.innerHTML =
     `<h4>${say('📌 Your Pinterest')} <span class="mini">${say('“')}${esc(tablero)}${say('”')} · ${pinBusy ? say('looking for new pins…') : (say('updated') + ' ') + haceCuanto(ps.lastSync) + (' ' + say('· checked every week'))}</span><span class="spacer"></span>` +
     `<button data-acc="pin-sync" ${pinBusy ? 'disabled' : ''} title="${say('Read the board now')}">↻</button><button data-acc="pin-board" title="${say('Change the board')}">${say('Board…')}</button></h4>` +
-    (pins ? `<div class="pal-grid">${pins}</div>` : `<p class="mini">${pinBusy ? say('Reading the board…') : say('No pins have been read yet. Press ↻.')}</p>`) +
-    `<h4>${say('Palettes')}</h4><div class="pal-grid">${M.PALETAS.map((p, k) => palCard(p, 'p' + k)).join('')}</div>` +
+    (pins ? pins : `<p class="mini">${pinBusy ? say('Reading the board…') : say('No pins have been read yet. Press ↻.')}</p>`) +
+    Gamas.folded(state.gamas ||= {}, say('Palettes'), `<div class="pal-grid">${M.PALETAS.map((p, k) => palCard(p, 'p' + k)).join('')}</div>`) +
     `<h4>${say('Generated')} <span class="spacer"></span><button data-acc="otras">${say('🎲 Others')}</button></h4><div class="pal-grid">${generadas.map((p, k) => palCard(p, 'g' + k)).join('')}</div>` +
     `<h4>${say('My palettes')} <span class="spacer"></span><button data-acc="guardar">${say('💾 Save the current one')}</button></h4>` +
     (mias.length ? `<div class="pal-grid">${mias.map((p, k) => palCard(p, 'm' + k, '<span class="x" data-del="' + k + ('" title="' + say('Delete') + '">×</span>'))).join('')}</div>` : ('<p class="mini">' + say('Adjust the colours as you like and save them here to use them in other notebooks.') + '</p>'));
 }
+Gamas.remember($('#pop-paletas'), () => (state.gamas ||= {}));
 $('#pop-paletas').addEventListener('click', async (e) => {
+  if (Gamas.click(e, state.gamas ||= {})) { persist(); renderPaletas(); return; }
   const del = e.target.closest('[data-del]');
   if (del) { state.paletas.splice(+del.dataset.del, 1); persist(); renderPaletas(); return; }
   const acc = e.target.closest('[data-acc]')?.dataset.acc;
@@ -1440,8 +1441,7 @@ $('#pop-paletas').addEventListener('click', async (e) => {
   const b = e.target.closest('.pal');
   if (!b) return;
   const k = b.dataset.k;
-  if (k[0] === 'i') { const [a, c] = k.slice(1).split('_').map(Number); applyPaleta(pinState().items[a].paletas[c]); renderPaletas(); return; }
-  const list = { p: M.PALETAS, g: generadas, m: state.paletas || [] }[k[0]];
+  const list = { p: M.PALETAS, g: generadas, m: state.paletas || [], i: pinOpen }[k[0]];
   applyPaleta(list[+k.slice(1)]);
   renderPaletas();
 });
@@ -1456,86 +1456,6 @@ function haceCuanto(t) {
   const d = Math.floor((Date.now() - t) / 86400000);
   return d <= 0 ? say('today') : d === 1 ? say('yesterday') : say('{n} days ago').replace('{n}', d);
 }
-function rgbToOklab(r, g, b) {
-  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-  const R = lin(r), Gc = lin(g), B = lin(b);
-  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * Gc + 0.0514459929 * B);
-  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * Gc + 0.1073969566 * B);
-  const s2 = Math.cbrt(0.0883024619 * R + 0.2817188376 * Gc + 0.6299787005 * B);
-  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s2, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s2, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s2];
-}
-const labToLch = ([L, a, b]) => ({ L, C: Math.hypot(a, b), H: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 });
-const hexToLch = (h) => labToLch(rgbToOklab(...[1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16))));
-// Dominant colours of an image (k-means in OKLab), with their weight
-function imagePalette(img, k = 7) {
-  const S = 90, sc = Math.min(1, S / Math.max(img.width, img.height));
-  const cv = document.createElement('canvas');
-  cv.width = Math.max(1, Math.round(img.width * sc)); cv.height = Math.max(1, Math.round(img.height * sc));
-  const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, cv.width, cv.height);
-  const d = cx.getImageData(0, 0, cv.width, cv.height).data, px = [];
-  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) px.push(rgbToOklab(d[i], d[i + 1], d[i + 2]));
-  if (!px.length) return [];
-  const dist = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
-  const cents = [px[Math.floor(px.length / 2)]];
-  while (cents.length < k) {
-    let best = null, bd = -1;
-    for (let i = 0; i < px.length; i += 3) { const dd = Math.min(...cents.map((c) => dist(px[i], c))); if (dd > bd) { bd = dd; best = px[i]; } }
-    cents.push(best);
-  }
-  let groups = [];
-  for (let it = 0; it < 12; it++) {
-    groups = cents.map(() => [0, 0, 0, 0]);
-    for (const p of px) {
-      let bi = 0, bd = Infinity;
-      cents.forEach((c, j) => { const dd = dist(p, c); if (dd < bd) { bd = dd; bi = j; } });
-      const g = groups[bi]; g[0] += p[0]; g[1] += p[1]; g[2] += p[2]; g[3]++;
-    }
-    groups.forEach((g, j) => { if (g[3]) cents[j] = [g[0] / g[3], g[1] / g[3], g[2] / g[3]]; });
-  }
-  const out = [];
-  cents.forEach((c, j) => {
-    const w = groups[j][3] / px.length;
-    if (w < 0.02) return;
-    const twin = out.find((o) => Math.sqrt(dist(o.lab, c)) < 0.06);
-    if (twin) { twin.w += w; return; }
-    out.push({ lab: c, w, ...labToLch(c) });
-  });
-  return out.sort((a, b) => b.w - a.w);
-}
-// From the colours of the pin to notebook palettes: always a light one, and a dark one if the pin is dark
-function paletasDePin(cols) {
-  if (!cols.length) return [];
-  const cl = (v, a, b) => Math.max(a, Math.min(b, v));
-  const hd = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
-  const byL = [...cols].sort((a, b) => a.L - b.L), osc = byL[0], cla = byL[byL.length - 1];
-  const vivos = cols.filter((c) => c.C > 0.035).sort((a, b) => b.C * Math.sqrt(b.w) - a.C * Math.sqrt(a.w));
-  const v1 = vivos[0] || cols[0], v2 = vivos.find((c) => hd(c.H, v1.H) > 35) || vivos[1] || v1;
-  const out = [];
-  {
-    const papel = oklch(cl(cla.L, 0.955, 0.985), Math.min(cla.C, 0.03), cla.H), tinta = oklch(Math.min(osc.L, 0.3), Math.min(osc.C, 0.07), osc.H);
-    out.push({ nombre: 'Pinterest', papel, tinta, puntos: M.mix(papel, tinta, 0.28),
-      titulos: oklch(0.42, cl(v1.C, 0.07, 0.16), v1.H), acento: oklch(0.88, cl(v2.C, 0.07, 0.13), v2.H),
-      tapa: oklch(cl(v1.L, 0.45, 0.68), cl(v1.C, 0.06, 0.16), v1.H) });
-  }
-  if (cols[0].L < 0.42) {
-    const papel = oklch(cl(osc.L, 0.2, 0.3), Math.min(osc.C, 0.05), osc.H), tinta = oklch(0.94, Math.min(cla.C, 0.03), cla.H);
-    out.push({ nombre: say('Pinterest · dark'), papel, tinta, puntos: M.mix(papel, tinta, 0.26),
-      titulos: oklch(0.83, cl(v1.C, 0.08, 0.14), v1.H), acento: oklch(0.55, cl(v2.C, 0.08, 0.14), v2.H),
-      tapa: oklch(cl(v1.L, 0.42, 0.62), cl(v1.C, 0.06, 0.16), v1.H) });
-  }
-  return out;
-}
-const loadImg = (s) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = s; });
-async function pinFromItem(it) {
-  const img = await loadImg(it.data);
-  // if the description of the pin has the #hex, those rule
-  const hexes = [...new Set((it.title.match(/#[0-9a-f]{6}\b/gi) || []).map((h) => h.toLowerCase()))];
-  const cols = hexes.length >= 3 ? hexes.map((h) => ({ w: 1 / hexes.length, ...hexToLch(h) })) : imagePalette(img);
-  const cv = document.createElement('canvas'), sc = 120 / img.height;
-  cv.width = Math.round(img.width * sc); cv.height = 120;
-  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-  return { guid: it.guid, link: it.link, date: it.date, thumb: cv.toDataURL('image/jpeg', 0.72), paletas: paletasDePin(cols), nuevo: true };
-}
 function pinBadge() {
   const n = pinState().items.filter((x) => x.nuevo).length;
   $('#pin-badge').textContent = n; $('#pin-badge').classList.toggle('hidden', !n);
@@ -1549,7 +1469,7 @@ async function syncPinterest({ quiet = false } = {}) {
   try {
     const { items } = await api.pinFetch({ board: ps.board, known: ps.items.map((x) => x.guid) });
     const nuevos = [];
-    for (const it of items) { try { const p = await pinFromItem(it); if (p.paletas.length) nuevos.push(p); } catch { /* unreadable image */ } }
+    for (const it of items) { try { nuevos.push(await Gamas.item(it)); } catch { /* unreadable image */ } }
     ps.items = [...nuevos, ...ps.items];
     ps.lastSync = Date.now();
     persist();
@@ -1882,6 +1802,7 @@ async function createExample() {
   // fonts just downloaded that Chromium does not know yet: loaded from their file
   await ensureFont(M.DEFAULTS.letra);
   pinBadge();
+  Gamas.update(pinState()).then((yes) => { if (yes) persist(); });   // pins read by an older version
   SERIE.refresh(pinState()); if (Date.now() - pinState().lastSync > SEMANA) syncPinterest({ quiet: true });   // weekly check of your board
   $('#fuentes').innerHTML = sysFonts.map((f) => `<option value="${esc(f)}">`).join('');
   await loadLib();

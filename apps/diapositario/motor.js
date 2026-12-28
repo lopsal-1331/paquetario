@@ -75,13 +75,29 @@ const ESTILOS = {
   velada: { nombre: say('Evening'), desc: say('Romantic night: plum, wine and aqua green, moons and stars'),
     'fuente-titulos': 'Marcellus', 'fuente-texto': 'Spectral',
     fondo: '#2A1E27', tinta: '#F1E4DE', acento: '#DC8F95', acento2: '#86AFA9', suave: '#3A2A35', decoracion: 'celeste' },
+  // ---- inspired by the Pinterest board (28 Dec 2026) ----
+  cartel: { nombre: say('Billboard'), desc: say('Huge fat capitals in burgundy and black on cream, full-colour blocks'),
+    'fuente-titulos': 'Passion One', 'fuente-texto': 'Libre Caslon Text',
+    fondo: '#F3E6D3', tinta: '#140C0A', acento: '#6B0508', acento2: '#A8322A', suave: '#E3CDB0', decoracion: 'bloques' },
+  estudio: { nombre: say('Studio'), desc: say('Architecture portfolio: white, brick-red panels and thin frames'),
+    'fuente-titulos': 'Urbanist', 'fuente-texto': 'Urbanist',
+    fondo: '#FFFFFF', tinta: '#161616', acento: '#B53A2C', acento2: '#5C6670', suave: '#E9E7E4', decoracion: 'paneles' },
+  pasarela: { nombre: say('Runway'), desc: say('Wide black headlines on light grey, pen scribbles and electric blue'),
+    'fuente-titulos': 'Syne', 'fuente-texto': 'Urbanist',
+    fondo: '#F2F1EF', tinta: '#161616', acento: '#2438E0', acento2: '#77706A', suave: '#D3CDC6', decoracion: 'garabato' },
+  citrico: { nombre: say('Citrus'), desc: say('Blocks of flat, loud colour, brush lettering and typewriter text'),
+    'fuente-titulos': 'Knewave', 'fuente-texto': 'Space Mono',
+    fondo: '#FF7A1A', tinta: '#17100A', acento: '#4B1480', acento2: '#0B5A45', suave: '#FFD23F', decoracion: 'garabato' },
+  pitaya: { nombre: say('Dragon fruit'), desc: say('Black with glowing red and pink shapes, heavy clean sans serif'),
+    'fuente-titulos': 'Red Hat Display', 'fuente-texto': 'Red Hat Display',
+    fondo: '#0E090B', tinta: '#FFF3F1', acento: '#FF4353', acento2: '#FFA3BE', suave: '#351019', decoracion: 'lava' },
 };
 const COLOR_KEYS = ['fondo', 'tinta', 'acento', 'acento2', 'suave'];
 const DECORACIONES = { ninguna: say('None'), formas: say('Organic shapes'), puntos: say('Dots and rings'), lineas: say('Arcs and lines'),
   geometrico: say('Geometric'), papel: say('Paper grain'), cuaderno: say('Notebook sheet'), riso: say('Risograph (halftones)'),
   collage: say('Collage (tape and cut-outs)'), marco: say('Classic frame'), botanica: say('Branches and flowers'), destellos: say('Y2K sparkles'), aurora: say('Blurred gradient'),
   prensado: say('Pressed flowers'), cenefa: say('Border and checks'), imprenta: say("Printer's marks"), halo: say('Grainy glow'),
-  celeste: say('Moons and stars') };
+  celeste: say('Moons and stars'), bloques: say('Blocks of ink'), paneles: say('Panels and frames'), garabato: say('Pen scribbles'), lava: say('Glowing shapes') };
 
 const DEFAULTS = { estilo: 'editorial', ...pickStyle('editorial'), numeros: 'si', semilla: '1', transicion: 'suave', margen: 'amplios' };
 // Fixed margin (px on the 1280×720 canvas): horizontal; the vertical one is ~0.72 of it
@@ -143,11 +159,6 @@ function rgbToOklab(r, g, b) {
 }
 const labToLch = ([L, a, b]) => ({ L, C: Math.hypot(a, b), H: wrapH(Math.atan2(b, a) * 180 / Math.PI) });
 const hexToLch = (hex) => labToLch(rgbToOklab(...hexRgb(hex)));
-// Moves the lightness (without touching the hue) until the test passes
-function fitL(c, test, dir) {
-  for (let L = c.L; L >= 0.08 && L <= 0.99; L += dir * 0.012) { const h = oklch(L, c.C, c.H); if (test(h)) return h; }
-  return oklch(dir < 0 ? 0.15 : 0.97, c.C * 0.6, c.H);
-}
 const onColor = (bg, ink) => (contrast(bg, ink) >= 4.5 ? ink : contrast(bg, '#FFFFFF') >= contrast(bg, '#141414') ? '#FFFFFF' : '#141414');
 
 /* ---------- Generator of 5-colour palettes with guaranteed contrast ---------- */
@@ -173,50 +184,27 @@ function genPalette(modo = 'sorpresa') {
     if (modo === 'tierra') h = pick([rnd(25, 75), rnd(120, 160), rnd(15, 40)]);
     const h2 = modo === 'mono' ? h + rnd(-12, 12) : modo === 'tierra' ? pick([rnd(30, 70), rnd(110, 160), rnd(15, 40)]) : h + harm;
     if (modo === 'oscuro') {
-      fondo = oklch(rnd(0.13, 0.22), rnd(0.015, 0.05), h + rnd(-30, 30));
+      fondo = oklch(rnd(0.19, 0.27), rnd(0.035, 0.085), h + rnd(-30, 30));
       tinta = oklch(rnd(0.92, 0.97), rnd(0.005, 0.03), h);
       acento = oklch(rnd(0.72, 0.86), rnd(0.12, 0.2), h + pick([0, 180, 60]));
       acento2 = oklch(rnd(0.65, 0.82), rnd(0.1, 0.18), h2 + 90);
     } else {
       const pastel = modo === 'pastel';
-      fondo = oklch(rnd(pastel ? 0.95 : 0.96, 0.99), rnd(0.005, pastel ? 0.035 : modo === 'tierra' ? 0.03 : 0.02), h + rnd(-20, 20));
+      if (modo === 'vibrante') {   // the background is a vivid colour
+        const c = Gamas.versions([oklch(rnd(0.5, 0.82), rnd(0.13, 0.22), wrapH(h)), oklch(rnd(0.75, 0.9), rnd(0.09, 0.17), wrapH(h2)), oklch(rnd(0.3, 0.5), 0.1, wrapH(h + 200)), oklch(0.96, 0.02, h), oklch(0.18, 0.03, h)])[0];
+        return { ...Object.fromEntries(COLOR_KEYS.map((k) => [k, c[k].toUpperCase()])), modo };
+      }
+      fondo = oklch(rnd(pastel ? 0.9 : 0.935, pastel ? 0.94 : 0.97), rnd(0.025, pastel ? 0.07 : 0.05), h + rnd(-20, 20));
       tinta = oklch(rnd(0.16, 0.27), rnd(0.01, modo === 'mono' ? 0.05 : 0.04), h + rnd(-20, 20));
-      const cA = modo === 'vibrante' ? rnd(0.18, 0.26) : modo === 'tierra' ? rnd(0.07, 0.13) : pastel ? rnd(0.09, 0.14) : rnd(0.12, 0.19);
+      const cA = modo === 'tierra' ? rnd(0.07, 0.13) : pastel ? rnd(0.09, 0.14) : rnd(0.12, 0.19);
       acento = oklch(rnd(0.45, pastel ? 0.62 : 0.6), cA, h);
       acento2 = oklch(rnd(0.45, 0.68), cA * rnd(0.6, 1), h2);
     }
-    const suave = mix(acento, fondo, modo === 'oscuro' ? 0.12 : 0.13);
+    const suave = mix(acento2, fondo, modo === 'oscuro' ? 0.2 : 0.22);
     const p = { fondo, tinta, acento, acento2, suave, modo };
     if (paletteOk(p)) return p;
   }
   return { ...pickStyle('editorial'), modo };
-}
-
-/* ---------- Palette taken from an image (Pinterest) → 1-2 slide palettes ---------- */
-function paletteFromColors(cols) {
-  // cols: [{hex, L, C, H, w}] → { claro (light), oscuro (dark) }
-  if (!cols.length) return [];
-  const byL = [...cols].sort((a, b) => b.L - a.L);
-  const vivid = [...cols].sort((a, b) => (b.C * 2 + b.w * 0.3) - (a.C * 2 + a.w * 0.3));
-  const light = byL[0], dark = byL[byL.length - 1];
-  const a1 = vivid[0], a2 = vivid.find((c) => c !== a1 && hueDiff(c.H, a1.H) > 25) || vivid[1] || a1;
-  const out = [];
-  {   // light: background = the lightest (almost neutral), ink = the darkest
-    const fondo = oklch(Math.max(0.95, light.L), Math.min(light.C, 0.03), light.H);
-    const tinta = fitL({ ...dark, C: Math.min(dark.C, 0.06) }, (h) => contrast(h, fondo) >= 8, -1);
-    const acento = fitL(a1, (h) => contrast(h, fondo) >= 3.2, -1);
-    const acento2 = fitL(a2, (h) => contrast(h, fondo) >= 2.4, -1);
-    const p = { fondo, tinta, acento, acento2, suave: mix(acento, fondo, 0.13), modo: 'claro' };
-    out.push(p);
-  }
-  {   // dark: background = the darkest, ink = the lightest
-    const fondo = oklch(Math.min(0.22, dark.L), Math.min(dark.C, 0.06), dark.H);
-    const tinta = fitL({ ...light, C: Math.min(light.C, 0.04) }, (h) => contrast(h, fondo) >= 8, 1);
-    const acento = fitL(a1, (h) => contrast(h, fondo) >= 3.5, 1);
-    const acento2 = fitL(a2, (h) => contrast(h, fondo) >= 2.6, 1);
-    out.push({ fondo, tinta, acento, acento2, suave: mix(acento, fondo, 0.14), modo: 'oscuro' });
-  }
-  return out;
 }
 
 /* ---------------------------------------------------------
@@ -696,8 +684,35 @@ function decoration(kind, s, meta, seed, intensity) {
       out += star(a, H / 2, 10, 'var(--acento)') + star(W - a, H / 2, 10, 'var(--acento)');
     }
   }
+  else if (kind === 'bloques') {
+    // slabs of flat ink that come in from the edge, inside the margin
+    const [x, y] = at(c1), w = big ? 300 : 150, h = big ? 34 : 18;
+    out += `<rect x="${x ? W - w : 0}" y="${y ? H - h : 0}" width="${w}" height="${h}" fill="var(--acento)"/><rect x="${x ? W - h : 0}" y="${y ? H - w * 0.62 : 0}" width="${h}" height="${w * 0.62}" fill="var(--acento)"/>`;
+    if (big) { const [x2, y2] = at(c2); out += `<rect x="${x2 ? W - 190 : 0}" y="${y2 ? H - 34 : 0}" width="190" height="34" fill="var(--tinta)"/>`; }
+  } else if (kind === 'paneles') {
+    // a panel with a thin frame that overlaps it, as a plan on a table, and a short row of marks
+    const [x, y] = at(c1), w = (big ? 250 : 74) * (0.9 + R() * 0.25), h = (big ? 210 : 74) * (0.9 + R() * 0.25), px = x ? W - w : 0, py = y ? H - h : 0, o = big ? 26 : 12;
+    out += `<rect x="${px}" y="${py}" width="${w}" height="${h}" fill="var(--acento)"/><rect x="${px + (x ? -o : o)}" y="${py + (y ? -o : o)}" width="${w}" height="${h}" fill="none" stroke="var(--tinta)" stroke-width="1.4"/>`;
+    if (big) { const [x2, y2] = at(c2); for (let i = 0; i < 6; i++) out += `<rect x="${x2 ? W - 46 - i * 16 : 46 + i * 16}" y="${y2 ? H - 58 : 34}" width="2" height="${i % 3 ? 12 : 24}" fill="var(--tinta)"/>`; }
+  } else if (kind === 'garabato') {
+    // one line of pen: loops that come in from an edge, and an ellipse drawn twice
+    const [x, y] = at(c1), dx = x ? -1 : 1, dy = y ? -1 : 1, a = big ? 1 : small ? 0.42 : 0.6, col = 'var(--acento)', sw = big ? 4 : 3;
+    let px = x, py = y + dy * 150 * a, d = `M${px},${py}`;
+    for (let i = 0; i < 4; i++) {
+      const nx = px + dx * (46 + R() * 34) * a, ny = y + dy * (36 + R() * 90) * a, l = (70 + R() * 50) * a;
+      d += ` C${(px + dx * l).toFixed(0)},${(py - dy * l).toFixed(0)} ${(nx + dx * l * 0.6).toFixed(0)},${(ny + dy * l).toFixed(0)} ${nx.toFixed(0)},${ny.toFixed(0)}`; px = nx; py = ny;
+    }
+    out += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (big) { const [x2, y2] = at(c2), ex = x2 ? W - 150 : 150, ey = y2 ? H - 62 : 62; for (const t of [-7, -2]) out += `<ellipse cx="${ex}" cy="${ey}" rx="${104 + t}" ry="${30 - t}" transform="rotate(${t} ${ex} ${ey})" fill="none" stroke="var(--acento2)" stroke-width="2.6"/>`; }
+  } else if (kind === 'lava') {
+    // glowing drops: blurred light behind, and a shape with a gradient that fades on one side
+    const [x, y] = at(c1), [x2, y2] = at(c2), rr = 250 * sc, id = `lava-${seed}`;
+    out += `<defs><radialGradient id="${id}" cx="${x ? 0.25 : 0.75}" cy="${y ? 0.25 : 0.75}" r=".85"><stop offset="0" stop-color="var(--acento2)"/><stop offset=".32" stop-color="var(--acento)"/><stop offset="1" stop-color="var(--acento)" stop-opacity="0"/></radialGradient></defs>`;
+    out += `<g filter="url(#difu-${seed})" opacity="${small ? 0.42 : 0.7}"><circle cx="${x}" cy="${y}" r="${rr}" fill="var(--acento)"/></g><path d="${blobPath(x, y, rr * 0.92, R, 7)}" fill="url(#${id})" opacity="${small ? 0.6 : 0.95}"/>`;
+    if (big) out += `<g filter="url(#difu-${seed})" opacity=".45"><circle cx="${x2}" cy="${y2}" r="${rr * 0.7}" fill="var(--acento)"/></g>`;
+  }
   const filt = kind === 'halo' ? `<defs><filter id="difu-${seed}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="80"/></filter><filter id="grano-${seed}"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="${seed % 1000}"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .35 0"/></filter></defs>`
-    : kind === 'destellos' || kind === 'aurora' ? `<defs><filter id="difu-${seed}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="70"/></filter></defs>` : kind === 'papel' || kind === 'riso' || kind === 'prensado' ? `<defs><filter id="grano-${seed}"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="${seed % 1000}"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .35 0"/></filter></defs>` : '';
+    : kind === 'destellos' || kind === 'aurora' || kind === 'lava' ? `<defs><filter id="difu-${seed}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="70"/></filter></defs>` : kind === 'papel' || kind === 'riso' || kind === 'prensado' ? `<defs><filter id="grano-${seed}"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="${seed % 1000}"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .35 0"/></filter></defs>` : '';
   return `<svg class="deco" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${filt}${out}</svg>`;
 }
 
@@ -1109,6 +1124,6 @@ window.Motor = {
   ESTILOS, COLOR_KEYS, DECORACIONES, LAYOUTS, PAL_MODOS, DEFAULTS, MARGENES,
   parse, splitFront, fullMeta, pickStyle, renderSlides, IMG_RE, parseImgOpts, imgOptsText, imageSrcs, loadAspects, deckVars, measureFits, inline, esc,
   validHex, contrast, mix, luminance, oklch, hexToLch, rgbToOklab, labToLch, rgb2hex, hueDiff, wrapH,
-  genPalette, paletteFromColors, paletteOk, onColor, W, H,
+  genPalette, paletteOk, onColor, W, H,
 };
 })();

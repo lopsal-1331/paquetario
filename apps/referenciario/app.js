@@ -18,7 +18,7 @@ function dialog(html, onOk) {
   return new Promise((ok) => { d.onclose = () => { const v = d.returnValue; ok(v && v !== 'no' ? (onOk ? onOk(d, v) : v) : null); }; });
 }
 const buttons = (x) => `<div class="row end"><button value="no" formnovalidate>${t('cancel')}</button><button value="ok" class="primary">${x}</button></div>`;
-async function syncPins(quiet) { if (!state.board) return; const r = await api.pinFetch({ board: state.board, known: (state.themes || []).map((x) => x.guid) }); for (const p of r.items) try { state.themes = [...(state.themes || []), await themeFromPin(p)]; } catch { /* unreadable image */ } state.lastPins = Date.now(); await saveState(); if (!quiet) setStatus(`Pinterest: +${r.items.length}`); }
+async function syncPins(quiet) { if (!state.board) return; const r = await api.pinFetch({ board: state.board, known: (state.themes || []).map((x) => x.guid) }); for (const p of r.items) try { state.themes = [...(state.themes || []), await Gamas.item(p)]; } catch { /* unreadable image */ } state.lastPins = Date.now(); await saveState(); if (!quiet) setStatus(`Pinterest: +${r.items.length}`); }
 
 // ---------- Side and list ----------
 function draw() { drawSide(); drawList(); drawCard(); }

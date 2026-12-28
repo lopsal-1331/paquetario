@@ -14,7 +14,7 @@ Study outlines on landscape A4: boxes in 3 columns, organised by subject and top
 ## Colours
 - **★ Combinations → 🎲 Generate**: random combinations with guaranteed contrast (OKLCH). Ctrl+Shift+G applies one at once.
 - **★ Combinations → 📌 Pinterest**: reads the public RSS of a board (✎ to choose it), takes the colours of each pin and
-  proposes 1–2 combinations per pin. It is checked when the app opens if a week has passed; ↻ forces it.
+  proposes up to 3 combinations per pin; the pins are colour strips, filtered by colour family. It is checked when the app opens if a week has passed; ↻ forces it.
   The RSS only has the ~25 latest pins. Pins are kept (with a thumbnail) in `estado.json`.
 - Ctrl+Shift+L: light / dark interface.
 

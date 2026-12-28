@@ -299,7 +299,9 @@ select {
 .estilo-card .nm b { font-weight: 600; }
 
 /* Palettes */
-#pal-pop { width: 556px; }
+#pal-pop { width: 700px; --gm-cols: 3; }
+.pal-grid.tres { grid-template-columns: repeat(3, 1fr); max-height: none; }
+#gen-list, #fav-list { justify-items: center; }
 #pal-pop .ptab { display: flex; flex-direction: column; gap: 8px; }
 #pal-pop .pal-tabs button { flex: 1; white-space: nowrap; padding: 4px 6px; }
 .gen-modes { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -316,11 +318,7 @@ select {
 .pin-head { display: flex; align-items: center; gap: 4px; }
 .pin-head .mini { flex: 1; }
 .pin-head button { padding: 2px 7px; }
-#pin-list { display: flex; flex-direction: column; gap: 8px; max-height: 58vh; overflow: auto; padding-right: 2px; }
-.pin { display: flex; gap: 8px; align-items: flex-start; padding: 6px; border-radius: 9px; background: var(--ui-bg); border: 1px solid var(--ui-line); }
-.pin.nuevo { border-color: var(--ui-accent); }
-.pin > a img { width: 54px; height: 76px; object-fit: cover; border-radius: 6px; display: block; }
-.pin .pal-grid { flex: 1; max-height: none; overflow: visible; }
+#pin-list { max-height: 62vh; overflow: auto; padding-right: 2px; }
 #contrast-note b { color: var(--ui-text); }
 
 /* ---------- Presentation mode ---------- */

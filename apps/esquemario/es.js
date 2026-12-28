@@ -176,8 +176,6 @@ const ES = {
   "” · updated": "» · actualizado",
   "· every week": "· cada semana",
   "There are no pins yet. Press ↻ to read the board.": "Aún no hay pines. Pulsa ↻ para leer el tablero.",
-  "Open the pin in Pinterest": "Abrir el pin en Pinterest",
-  "Colours of the pin": "Colores del pin",
   "Link of the public Pinterest board": "Enlace del tablero público de Pinterest",
   "That is not a Pinterest link.": "Ese enlace no es de Pinterest.",
   "Switch to dark mode": "Pasar a modo oscuro",

@@ -543,52 +543,6 @@ function quickPalette() {
 const PIN_BOARD = '';
 const WEEK = 7 * 24 * 3600 * 1000;
 const pinState = () => (state.pinterest ||= { board: PIN_BOARD, lastSync: 0, items: SERIE.items() });
-const loadImg = (s) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = s; });
-function imagePalette(img, k = 7) {
-  const S = 90, sc = Math.min(1, S / Math.max(img.width, img.height));
-  const cv = document.createElement('canvas');
-  cv.width = Math.max(1, Math.round(img.width * sc)); cv.height = Math.max(1, Math.round(img.height * sc));
-  const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, cv.width, cv.height);
-  const d = cx.getImageData(0, 0, cv.width, cv.height).data, px = [];
-  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) px.push(M.rgbToOklab(d[i], d[i + 1], d[i + 2]));
-  const dist = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
-  const cents = [px[Math.floor(px.length / 2)]];
-  while (cents.length < k) {
-    let best = null, bd = -1;
-    for (let i = 0; i < px.length; i += 3) { const dd = Math.min(...cents.map((c) => dist(px[i], c))); if (dd > bd) { bd = dd; best = px[i]; } }
-    cents.push(best);
-  }
-  let groups = [];
-  for (let it = 0; it < 12; it++) {
-    groups = cents.map(() => [0, 0, 0, 0]);
-    for (const p of px) {
-      let bi = 0, bd = Infinity;
-      cents.forEach((c, j) => { const dd = dist(p, c); if (dd < bd) { bd = dd; bi = j; } });
-      const g = groups[bi]; g[0] += p[0]; g[1] += p[1]; g[2] += p[2]; g[3]++;
-    }
-    groups.forEach((g, j) => { if (g[3]) cents[j] = [g[0] / g[3], g[1] / g[3], g[2] / g[3]]; });
-  }
-  const out = [];
-  cents.forEach((c, j) => {
-    const w = groups[j][3] / px.length;
-    if (w < 0.02) return;
-    const twin = out.find((o) => Math.sqrt(dist(o.lab, c)) < 0.06);
-    if (twin) { twin.w += w; return; }
-    const lch = M.labToLch(c);
-    out.push({ lab: c, w, ...lch, hex: M.oklch(lch.L, lch.C, lch.H) });
-  });
-  return out.sort((a, b) => b.w - a.w);
-}
-async function pinFromItem(it) {
-  const img = await loadImg(it.data);
-  const hexes = [...new Set((it.title.match(/#[0-9a-f]{6}\b/gi) || []).map((h) => h.toUpperCase()))];
-  const pal = hexes.length >= 3 ? hexes.map((hex) => ({ hex, w: 1 / hexes.length, ...M.hexToLch(hex) })) : imagePalette(img);
-  const cv = document.createElement('canvas'), sc = 120 / img.height;
-  cv.width = Math.round(img.width * sc); cv.height = 120;
-  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-  return { guid: it.guid, link: it.link, date: it.date, thumb: cv.toDataURL('image/jpeg', 0.72),
-    colores: pal.slice(0, 7).map((c) => c.hex), paletas: M.paletteFromColors(pal), nuevo: true };
-}
 let pinBusy = false;
 async function syncPinterest({ quiet = false } = {}) {
   if (!pinState().board) { if (!quiet) setStatus(say('First add the link of a public Pinterest board.')); return; }
@@ -598,7 +552,7 @@ async function syncPinterest({ quiet = false } = {}) {
   try {
     const { items } = await window.api.pinFetch({ board: ps.board, known: ps.items.map((x) => x.guid) });
     const nuevos = [];
-    for (const it of items) { try { nuevos.push(await pinFromItem(it)); } catch { /* unreadable image */ } }
+    for (const it of items) { try { nuevos.push(await Gamas.item(it)); } catch { /* unreadable image */ } }
     nuevos.sort((a, b) => new Date(b.date) - new Date(a.date));
     ps.items = [...nuevos, ...ps.items].slice(0, 80);
     ps.lastSync = Date.now();
@@ -624,17 +578,15 @@ function renderPins() {
   $('#pin-sync').disabled = pinBusy;
   if (!ps.items.length) { $('#pin-list').innerHTML = `<div class="mini">${pinBusy ? '' : say('There are no pins yet. Press ↻ to read the board.')}</div>`; return; }
   const saved = (p) => state.paletas.some((x) => samePal(x, p));
-  $('#pin-list').innerHTML = ps.items.map((p, i) => `
-    <div class="pin${p.nuevo ? ' nuevo' : ''}">
-      <a href="${/^https:\/\//.test(p.link) ? esc(p.link) : '#'}" target="_blank" title="${say('Open the pin')}"><img src="${p.thumb}" alt=""></a>
-      <div class="pal-grid">${p.paletas.map((pal, j) => palCard(pal, `data-p="${i}" data-j="${j}"`,
-        `<button class="save${saved(pal) ? ' on' : ''}" data-psave="${i}:${j}" title="${say('Save')}">${saved(pal) ? '★' : '☆'}</button>`, 196)).join('')}</div>
-    </div>`).join('');
+  $('#pin-list').innerHTML = Gamas.view(state.gamas ||= {}, ps.items, (it) => { pinOpen = Gamas.versions(it.colores); return `<div class="pal-grid tres">${pinOpen.map((pal, j) => palCard(pal, `data-j="${j}"`,
+    `<span class="mini">${Gamas.modeName(pal.modo)}</span><button class="save${saved(pal) ? ' on' : ''}" data-psave="${j}" title="${say('Save')}">${saved(pal) ? '★' : '☆'}</button>`, 198)).join('')}</div>`; });
 }
+let pinOpen = [];   // versions of the strip that is open
 $('#pin-list').addEventListener('click', (e) => {
-  if (e.target.dataset.psave) { const [i, j] = e.target.dataset.psave.split(':').map(Number); toggleSaved(pinState().items[i].paletas[j]); renderPins(); return; }
-  const c = e.target.closest('[data-p]');
-  if (c) applyPalette(pinState().items[+c.dataset.p].paletas[+c.dataset.j]);
+  if (Gamas.click(e, state.gamas)) { persistSoon(); renderPins(); return; }
+  if (e.target.dataset.psave) { toggleSaved(pinOpen[+e.target.dataset.psave]); renderPins(); return; }
+  const c = e.target.closest('[data-j]');
+  if (c) applyPalette(pinOpen[+c.dataset.j]);
 });
 $('#pin-sync').onclick = () => syncPinterest();
 $('#pin-board').onclick = async () => {
@@ -1329,5 +1281,6 @@ $('#lib-expand').onclick = () => toggleLib(false);
   if (state.lastFile && folderOf(state.lastFile)) await openDeck(state.lastFile);
   else afterSwitch();
   pinBadge();
+  Gamas.update(pinState()).then((yes) => { if (yes) { persist(); renderPins(); } });   // pins read by an older version
   SERIE.refresh(pinState()); if (Date.now() - pinState().lastSync > WEEK) syncPinterest({ quiet: true });   // weekly check of the board
 })();

@@ -10,16 +10,20 @@ const lum = (h) => { const [r, g, b] = rgb(h).map((v) => (v /= 255) <= 0.04045 ?
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 const mix = (a, b, k) => { const A = rgb(a), B = rgb(b); return hex(A.map((v, i) => v + (B[i] - v) * k)); };
 function readable(c, paper, min) { const to = lum(paper) > 0.4 ? '#000000' : '#ffffff'; let k = 0, r = c; while (contrast(r, paper) < min && k < 1) r = mix(c, to, k += 0.05); return r; }
-// Built-in themes made from Pinterest palettes (themes.js); colours are adjusted until they can be read
-const PIN = (window.PIN_THEMES || []).map((x) => ({ name: x.name, paper: x.paper, ink: readable(x.ink, x.paper, 7), grid: mix(x.paper, x.soft, 0.8), accent: readable(x.accent, x.paper, 4.5), tags: x.tags.map((c) => readable(c, x.paper, 3)) }));
-const allThemes = () => [...THEMES, ...(state.themes || []), ...PIN];
+// Themes made from Pinterest pins: the built-in ones (palettes.js) and those of the user's board (state.themes)
+const pinItems = () => [...(state.themes || []).filter((x) => x.colores), ...SERIE.items()];
+const pinThemes = (it) => Gamas.notebook(it.colores).map((p) => ({ name: `Pin ${it.guid} ${p.modo}`, label: Gamas.modeName(p.modo), paper: p.papel, ink: p.tinta, grid: mix(p.papel, p.puntos, 0.35), accent: readable(p.titulos, p.papel, 4.5), tags: [p.titulos, ...it.colores].slice(0, 6).map((c) => readable(c, p.papel, 3)) }));
+const allThemes = () => [...THEMES, ...pinItems().flatMap(pinThemes)];
 // Samples instead of a list of names; pressing one shows it at once, and cancelling the dialog goes back
+const strips = {};
+const themeCard = (x) => { const on = x.name === (state.theme || THEMES[0].name), name = esc(x.label || x.name); return `<button type="button" class="th${on ? ' on' : ''}" data-theme-name="${esc(x.name)}" title="${name}" aria-label="${name}" aria-pressed="${on}" style="background:${x.paper};color:${x.ink}">Aa<span>${[x.accent, ...x.tags.slice(1, 4)].map((c) => `<i style="background:${c}"></i>`).join('')}</span></button>`; };
+const themeStrips = () => Gamas.view(strips, pinItems(), (it) => `<div class="ths">${pinThemes(it).map(themeCard).join('')}</div>`);
 function themePicker() {
-  const now = state.theme || THEMES[0].name, card = (x) => `<button type="button" class="th${x.name === now ? ' on' : ''}" data-theme-name="${esc(x.name)}" title="${esc(x.name)}" aria-label="${esc(x.name)}" aria-pressed="${x.name === now}" style="background:${x.paper};color:${x.ink}">Aa<span>${[x.accent, ...x.tags.slice(1, 4)].map((c) => `<i style="background:${c}"></i>`).join('')}</span></button>`;
-  const group = (label, list) => (list.length ? `<small class="mute">${label}</small><div class="ths">${list.map(card).join('')}</div>` : ''), all = allThemes().slice(THEMES.length), light = (x) => lum(x.paper) > 0.4;
-  return `<div class="theme-pick"><span>${t('theme')}</span><input type="hidden" name="theme" value="${esc(now)}"><div class="ths">${THEMES.map(card).join('')}</div><div class="th-scroll">${group(t('lightThemes'), all.filter(light))}${group(t('darkThemes'), all.filter((x) => !light(x)))}</div></div>`;
+  strips.open = pinItems().find((it) => (state.theme || '').startsWith(`Pin ${it.guid} `))?.guid || null;
+  return `<div class="theme-pick"><span>${t('theme')}</span><input type="hidden" name="theme" value="${esc(state.theme || THEMES[0].name)}"><div class="ths">${THEMES.map(themeCard).join('')}</div><div class="th-pins">${themeStrips()}</div></div>`;
 }
 document.addEventListener('click', (e) => {
+  if (e.target.closest('.th-pins') && Gamas.click(e, strips)) { $('.th-pins').innerHTML = themeStrips(); return; }
   const b = e.target.closest('[data-theme-name]'); if (!b) return; const box = b.closest('.theme-pick'); box.querySelector('[name=theme]').value = state.theme = b.dataset.themeName;
   for (const x of box.querySelectorAll('.th')) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); } applyTheme();
 });
@@ -30,16 +34,4 @@ function applyTheme() {
   s.setProperty('--on-accent', contrast('#ffffff', th.accent) >= contrast('#111111', th.accent) ? '#ffffff' : '#111111');
   s.setProperty('--ui-accent', readable(th.accent, dark ? '#1f1e25' : '#f2efea', 4.5)); r.style.setProperty('--paper-scheme', lum(th.paper) > 0.4 ? 'light' : 'dark');
   state.tags = th.tags;
-}
-async function themeFromPin(pin) {
-  const img = new Image(); img.src = pin.data; await img.decode();
-  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 64, 64);
-  const d = g.getImageData(0, 0, 64, 64).data, bins = {};
-  for (let i = 0; i < d.length; i += 4) { const k = [d[i], d[i + 1], d[i + 2]].map((v) => v >> 4).join(); const b = bins[k] ||= [0, 0, 0, 0]; b[0]++; for (let j = 0; j < 3; j++) b[j + 1] += d[i + j]; }
-  const cols = []; for (const b of Object.values(bins).sort((a, z) => z[0] - a[0])) {
-    const h = hex([b[1] / b[0], b[2] / b[0], b[3] / b[0]]); if (cols.every((x) => Math.hypot(...rgb(x).map((v, i) => v - rgb(h)[i])) > 48)) cols.push(h); if (cols.length === 7) break;
-  }
-  const sat = (h) => { const v = rgb(h); return Math.max(...v) - Math.min(...v); }, byLum = [...cols].sort((a, b) => lum(b) - lum(a)), paper = mix(byLum[0], '#ffffff', 0.78);
-  const vivid = [...cols].sort((a, b) => sat(b) - sat(a)), tags = [...vivid, ...THEMES[0].tags].slice(0, 5).map((x) => readable(x, paper, 3));
-  return { name: 'Pin · ' + (pin.title || pin.guid.replace(/\/$/, '').split('/').pop()).slice(0, 40), paper, ink: readable(byLum.at(-1), paper, 8), grid: mix(paper, vivid[0], 0.14), accent: readable(vivid[0], paper, 4.5), tags, guid: pin.guid };
 }

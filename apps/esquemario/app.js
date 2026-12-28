@@ -1306,116 +1306,6 @@ const PIN_BOARD = '';
 const WEEK = 7 * 24 * 3600 * 1000;
 const pinState = () => (state.pinterest ||= { board: PIN_BOARD, lastSync: 0, items: SERIE.items() });
 
-const srgbLin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-function rgbToOklab(r, g, b) {
-  [r, g, b] = [srgbLin(r), srgbLin(g), srgbLin(b)];
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
-    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
-    0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
-}
-const labToLch = ([L, a, b]) => ({ L, C: Math.hypot(a, b), H: wrapH(Math.atan2(b, a) * 180 / Math.PI) });
-function hexToLch(hex) { const n = parseInt(hex.slice(1), 16); return labToLch(rgbToOklab((n >> 16) & 255, (n >> 8) & 255, n & 255)); }
-const hueDiff = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
-
-const loadImg = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
-
-// Dominant colours of an image: k-means in OKLab on a reduced version
-function imagePalette(img, k = 7) {
-  const S = 90, sc = Math.min(1, S / Math.max(img.width, img.height));
-  const cv = document.createElement('canvas');
-  cv.width = Math.max(1, Math.round(img.width * sc)); cv.height = Math.max(1, Math.round(img.height * sc));
-  const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, cv.width, cv.height);
-  const d = cx.getImageData(0, 0, cv.width, cv.height).data, px = [];
-  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) px.push(rgbToOklab(d[i], d[i + 1], d[i + 2]));
-  const dist = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
-  const cents = [px[Math.floor(px.length / 2)]];
-  while (cents.length < k) {                     // seeding: the pixel furthest from the centres already chosen
-    let best = null, bd = -1;
-    for (let i = 0; i < px.length; i += 3) { const dd = Math.min(...cents.map((c) => dist(px[i], c))); if (dd > bd) { bd = dd; best = px[i]; } }
-    cents.push(best);
-  }
-  let groups = [];
-  for (let it = 0; it < 12; it++) {
-    groups = cents.map(() => [0, 0, 0, 0]);
-    for (const p of px) {
-      let bi = 0, bd = Infinity;
-      cents.forEach((c, j) => { const dd = dist(p, c); if (dd < bd) { bd = dd; bi = j; } });
-      const g = groups[bi]; g[0] += p[0]; g[1] += p[1]; g[2] += p[2]; g[3]++;
-    }
-    groups.forEach((g, j) => { if (g[3]) cents[j] = [g[0] / g[3], g[1] / g[3], g[2] / g[3]]; });
-  }
-  const out = [];
-  cents.forEach((c, j) => {
-    const w = groups[j][3] / px.length;
-    if (w < 0.02) return;
-    const twin = out.find((o) => Math.sqrt(dist(o.lab, c)) < 0.06);
-    if (twin) { twin.w += w; return; }
-    const lch = labToLch(c);
-    out.push({ lab: c, w, ...lch, hex: oklch(lch.L, lch.C, lch.H) });
-  });
-  return out.sort((a, b) => b.w - a.w);
-}
-
-// Darkens (or lightens) without changing the hue until the contrast test passes
-function fitL(c, test, dir = -1) {
-  for (let L = c.L; L > 0.12 && L < 0.95; L += dir * 0.015) { const h = oklch(L, c.C, c.H); if (test(h)) return h; }
-  return oklch(dir < 0 ? 0.22 : 0.8, c.C * 0.7, c.H);
-}
-const okTitulo = (caja) => (h) => contrast(h, '#FFFFFF') >= 5.5 && contrast(h, mixWhite(caja, 0.15)) >= 5;
-const okNegrita = (h) => contrast(h, '#FFFFFF') >= 4.8;
-function fitCaja(c) {
-  const L = Math.min(0.86, Math.max(0.58, c.L));
-  let h = oklch(L, Math.max(c.C, 0.03), c.H);
-  for (let i = 0; i < 30 && contrast(h, '#FFFFFF') > 4.2; i++) h = oklch(L + i * 0.01, Math.max(c.C, 0.03), c.H);
-  for (let i = 0; i < 30 && contrast(h, '#FFFFFF') < 1.45; i++) h = oklch(L - i * 0.01, Math.max(c.C, 0.03), c.H);
-  return h;
-}
-
-// Palette → 1 or 2 combinations (box = the most vivid colours; title and bold = the others, darkened)
-function paletteCombos(pal) {
-  if (!pal.length) return [];
-  const byVivid = [...pal].sort((a, b) => (b.C * 2 + b.w * 0.3 - (b.L < 0.3 ? 0.1 : 0)) - (a.C * 2 + a.w * 0.3 - (a.L < 0.3 ? 0.1 : 0)));
-  const cajas = [byVivid[0]];
-  const second = byVivid.find((c) => c !== byVivid[0] && hueDiff(c.H, byVivid[0].H) > 30 && c.C > 0.04);
-  if (second) cajas.push(second);
-  const combos = [];
-  for (const cj of cajas) {
-    const caja = fitCaja(cj);
-    const rest = pal.filter((c) => c !== cj);
-    const pool = rest.length ? rest : [cj];
-    const tSrc = [...pool].sort((a, b) =>
-      (b.C - Math.abs(b.L - 0.35) * 0.4 + (hueDiff(b.H, cj.H) > 20 ? 0.03 : 0)) - (a.C - Math.abs(a.L - 0.35) * 0.4 + (hueDiff(a.H, cj.H) > 20 ? 0.03 : 0)))[0];
-    const titulo = fitL(tSrc, okTitulo(caja));
-    const nPool = pool.filter((c) => c !== tSrc && hueDiff(c.H, tSrc.H) > 25);
-    const nSrc = (nPool.length ? nPool : pool.filter((c) => c !== tSrc)).sort((a, b) => b.C - a.C)[0];
-    let negrita = nSrc ? fitL(nSrc, okNegrita) : null;
-    if (!negrita || negrita === titulo || Math.abs(hexToLch(negrita).L - hexToLch(titulo).L) < 0.03 && hueDiff(hexToLch(negrita).H, hexToLch(titulo).H) < 15) {
-      const t = hexToLch(titulo); negrita = oklch(Math.max(0.2, t.L - 0.1), t.C * 0.8, t.H);
-    }
-    const c = { caja, titulo, negrita };
-    if (!combos.some((x) => sameCombo(x, c))) combos.push(c);
-  }
-  return combos;
-}
-
-async function pinFromItem(it) {
-  const img = await loadImg(it.data);
-  const hexes = [...new Set((it.title.match(/#[0-9a-f]{6}\b/gi) || []).map((h) => h.toUpperCase()))];
-  const pal = hexes.length >= 3                        // if the description has the codes, they are used as they are
-    ? hexes.map((hex) => ({ hex, w: 1 / hexes.length, ...hexToLch(hex) }))
-    : imagePalette(img);
-  const cv = document.createElement('canvas');          // small thumbnail to keep in the state
-  const sc = 120 / img.height; cv.width = Math.round(img.width * sc); cv.height = 120;
-  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-  return {
-    guid: it.guid, link: it.link, title: it.title.slice(0, 140), date: it.date,
-    thumb: cv.toDataURL('image/jpeg', 0.72), paleta: pal.slice(0, 7).map((c) => c.hex),
-    combos: paletteCombos(pal), nuevo: true,
-  };
-}
 
 let pinBusy = false;
 async function syncPinterest({ quiet = false } = {}) {
@@ -1426,7 +1316,7 @@ async function syncPinterest({ quiet = false } = {}) {
   try {
     const { items } = await window.api.pinFetch({ board: ps.board, known: ps.items.map((x) => x.guid) });
     const nuevos = [];
-    for (const it of items) { try { nuevos.push(await pinFromItem(it)); } catch { /* unreadable image */ } }
+    for (const it of items) { try { nuevos.push(await Gamas.item(it)); } catch { /* unreadable image */ } }
     nuevos.sort((a, b) => new Date(b.date) - new Date(a.date));
     ps.items = [...nuevos, ...ps.items].slice(0, 80);
     ps.lastSync = Date.now();
@@ -1460,29 +1350,23 @@ function renderPins() {
     return;
   }
   const saved = (c) => state.combos.some((x) => sameCombo(x, c));
-  $('#pin-list').innerHTML = ps.items.map((p, i) => `
-    <div class="pin${p.nuevo ? ' nuevo' : ''}">
-      <a href="${/^https:\/\//.test(p.link) ? esc(p.link).replace(/"/g, '&quot;') : '#'}" target="_blank" title="${say('Open the pin in Pinterest')}"><img src="${p.thumb}" alt=""></a>
-      <div class="pin-combos">
-        <div class="pin-dots" title="${say('Colours of the pin')}">${p.paleta.map((h) => `<i style="background:${h}"></i>`).join('')}</div>
-        ${p.combos.map((c, j) => `
-          <div class="combo" data-p="${i}" data-j="${j}" title="${c.caja} · ${c.titulo} · ${c.negrita} ${say('— click to apply')}">
-            ${miniCard(c)}
-            <button class="save${saved(c) ? ' on' : ''}" data-psave="${i}:${j}" title="${say('Save in ★')}">${saved(c) ? '★' : '☆'}</button>
-          </div>`).join('')}
-      </div>
-    </div>`).join('');
+  $('#pin-list').innerHTML = Gamas.view(state.gamas ||= {}, ps.items, (it) => { pinOpen = Gamas.boxes(it.colores); return `<div class="pin-combos">${pinOpen.map((c, j) => `
+    <div class="combo" data-j="${j}" title="${c.caja} · ${c.titulo} · ${c.negrita} ${say('— click to apply')}">
+      ${miniCard(c)}
+      <button class="save${saved(c) ? ' on' : ''}" data-psave="${j}" title="${say('Save in ★')}">${saved(c) ? '★' : '☆'}</button>
+    </div>`).join('')}</div>`; });
 }
+let pinOpen = [];   // combinations of the strip that is open
 $('#pin-list').addEventListener('click', (e) => {
+  if (Gamas.click(e, state.gamas)) { persistSoon(); renderPins(); return; }
   const sv = e.target.dataset.psave;
   if (sv) {
-    const [i, j] = sv.split(':').map(Number), c = pinState().items[i].combos[j];
-    const k = state.combos.findIndex((x) => sameCombo(x, c));
-    if (k >= 0) state.combos.splice(k, 1); else state.combos.unshift({ caja: c.caja, titulo: c.titulo, negrita: c.negrita });
+    const c = pinOpen[+sv], k = state.combos.findIndex((x) => sameCombo(x, c));
+    if (k >= 0) state.combos.splice(k, 1); else state.combos.unshift({ ...c });
     persist(); renderPins(); return;
   }
-  const row = e.target.closest('[data-p]');
-  if (row) applyCombo(pinState().items[+row.dataset.p].combos[+row.dataset.j]);
+  const row = e.target.closest('[data-j]');
+  if (row) applyCombo(pinOpen[+row.dataset.j]);
 });
 $('#pin-sync').onclick = () => syncPinterest();
 $('#pin-board').onclick = async () => {
@@ -1912,5 +1796,6 @@ $('#lib-expand').onclick = () => toggleLib(false);
   if (state.lastFile && subjectOf(state.lastFile)) await openTopic(state.lastFile);
   else afterSwitch();
   pinBadge();
+  Gamas.update(pinState()).then((yes) => { if (yes) { persist(); renderPins(); } });   // pins read by an older version
   SERIE.refresh(pinState()); if (Date.now() - pinState().lastSync > WEEK) syncPinterest({ quiet: true });   // weekly check of the board
 })();

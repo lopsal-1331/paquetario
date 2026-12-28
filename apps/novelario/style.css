@@ -254,6 +254,8 @@ input[type=range] { accent-color: var(--ui-accent); width: 120px; }
 .nb-estilo .rng b { position: absolute; right: 0; top: -1px; font-size: 10px; font-weight: 500; color: var(--ui-muted); }
 #e-letra { max-width: 190px; font-size: 14px; }
 /* ---------- Palettes ---------- */
+#pop-paletas { --gm-cols: 3; }
+#pop-paletas .gm { margin-bottom: 14px; } #pop-paletas .gm .pal-grid { margin-bottom: 0; }
 #pop-paletas { width: 600px; }
 #pop-paletas h4 { margin: 4px 2px 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; }
 #pop-paletas h4 .spacer { flex: 1; }
@@ -326,8 +328,6 @@ input[type=range] { accent-color: var(--ui-accent); width: 120px; }
 /* ---------- Pinterest palettes ---------- */
 .badge { display: inline-block; min-width: 16px; padding: 0 5px; border-radius: 9px; background: var(--ui-accent); color: #fff; font-size: 10.5px; line-height: 16px; text-align: center; margin-left: 3px; }
 #pop-paletas h4 .mini { font-weight: 400; }
-.pal .pin-mini { position: absolute; right: 2px; top: 2px; width: 24px; height: 30px; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.4); border: 1.5px solid #fff; }
-.pal.nuevo::after { content: "nuevo"; position: absolute; top: 2px; left: 4px; font-size: 9px; background: var(--ui-accent); color: #fff; border-radius: 6px; padding: 0 4px; }
 
 /* ---------- Code settings ---------- */
 #pop-codigo { width: 430px; display: flex; flex-direction: column; gap: 12px; }

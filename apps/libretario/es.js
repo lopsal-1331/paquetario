@@ -26,7 +26,6 @@ const ES = {
   "Maths": "Mates",
   "Greek": "Griego",
   "photo(s)": "foto(s)",
-  "Pinterest · dark": "Pinterest · oscura",
   "Light / dark mode (Ctrl+Shift+L)": "Modo claro / oscuro (Ctrl+Shift+L)",
   "Export the notebook to PDF, one sheet per page (Ctrl+E)": "Exportar la libreta a PDF, una hoja por página (Ctrl+E)",
   "＋ New notebook": "＋ Nueva libreta",
