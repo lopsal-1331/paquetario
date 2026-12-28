@@ -82,6 +82,7 @@
   font-family: var(--fc-linea), "Victor Mono", monospace; font-weight: 500; font-size: calc(.62em * var(--xc-linea, 1));
   padding: 1px 4px; border-radius: 4px; color: var(--c-kw, var(--tinta));
   background: color-mix(in srgb, var(--acento) 30%, transparent);
+  line-height: 0;   /* the code does not make its line taller: everything stays on the grid */
 }
 .hoja .flecha { color: var(--fuerte); font-weight: 700; }
 .vineta { display: flex; align-items: baseline; }
@@ -222,6 +223,12 @@
 .b-solucion .b-etq { color: var(--fuerte); padding-left: 2px; }
 .b-definicion { background: color-mix(in srgb, var(--titulos, var(--tinta)) 7%, transparent); box-shadow: inset 0 2.5px 0 var(--titulos, var(--tinta)); border-radius: 0 0 8px 8px; }
 .b-definicion .b-etq { padding-left: 0; }
+/* function: its name in code (font and size of the inline code of the notebook); a long signature goes on in the next line */
+.b-fun { background: color-mix(in srgb, var(--c-fn, var(--tinta)) 7%, transparent); box-shadow: inset 3px 0 0 var(--c-fn, var(--tinta)); border-radius: 2px 8px 8px 2px; }
+.b-fun .b-etq { color: var(--c-fn, var(--tinta)); padding: 0 0 0 2px; flex: none; }
+.bloque.b-fun .b-tit { height: auto; min-height: var(--g); white-space: normal; }
+.b-fun .b-nombre { font-weight: 400; min-width: 0; overflow: visible; overflow-wrap: anywhere; }
+.b-fun .b-nombre code { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .b-teorema { background: color-mix(in srgb, var(--acento) 22%, transparent); box-shadow: inset 0 0 0 1.7px color-mix(in srgb, var(--acento) 85%, var(--tinta)); }
 .b-teorema .b-etq { padding-left: 0; }
 .hoja.oscuro .b-ejercicio .b-etq { color: #26252b; }
