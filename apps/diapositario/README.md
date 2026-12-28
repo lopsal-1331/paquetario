@@ -23,6 +23,8 @@ cards, timeline, process, image, image + text, gallery, columns, table, equation
 - **PDF** (Ctrl+E): one 16:9 page per slide.
 - Fixed **margins** (narrow / normal / wide, the default / very wide): all text, footers and framed images stay inside.
 - If a slide has too much text, its font shrinks (with a notice below if it shrinks a lot).
+- **Spelling** (Spanish and English): right click a word for corrections and synonyms, or to add it to the dictionary. Clear mistakes are
+  corrected while typing (cancion → canción, qeu → que); Backspace right after undoes it, and the right-click menu turns it off.
 - The **EN / ES** button changes the language of the interface.
 
 Files: `motor.js` (reading, layouts, decoration, colours; shared by both windows), `slides.css` (layouts and character of each

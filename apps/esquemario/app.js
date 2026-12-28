@@ -1664,6 +1664,7 @@ document.addEventListener('mousedown', (e) => {
    Events
    --------------------------------------------------------- */
 src.addEventListener('input', () => { saveSoon(); applyMeta(); scheduleRender(); });
+Corrector.vigila('#src');   // clear mistakes are corrected while typing
 // Tab leaves the block the cursor is in: ( ) [ ] { } « » “ ” " ", **bold**, *italics*, ==highlighter==, ~~struck out~~, `code`, $formula$, H~2~O, x^2^.
 // Returns the position right after the closing mark of the innermost one (in the same line), or -1 if there is none.
 // solo: only brackets and quotes (LaTeX, code, the inside of a formula). The same function is in the five apps with an editor (tests/tab.mjs)

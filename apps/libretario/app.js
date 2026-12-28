@@ -962,6 +962,8 @@ function editorKeys(e) {
   };
   const k = e.key.toLowerCase();
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); commitEdit(); return; }
+  if (Corrector.deshacer(e, ta)) return;
+  if (Corrector.corregir(e, ta)) return editorKeys(e);   // once the word is corrected, the key goes its way
   if (deshacerMayus(e, ta, v, s, en, set)) return;
   if (autoPares(e, ta, v, s, en, set)) return;
   if (autoMayus(e, ta, v, s, en, set)) return;
@@ -1323,6 +1325,8 @@ $('#btn-ajustes').onclick = (e) => {
   $('#a-justificar').checked = c.justificar !== 'no';
   $('#a-mayus').checked = mayusActiva();
   $('#a-mayus').onchange = (ev) => { state.mayusculas = ev.target.checked; persist(); };
+  $('#a-autocorr').checked = Corrector.activa();
+  $('#a-autocorr').onchange = (ev) => Corrector.poner(ev.target.checked);
   $('#a-justificar').onchange = (ev) => setMeta('justificar', ev.target.checked ? 'si' : 'no');
   openPop($('#pop-ajustes'), e.currentTarget);
 };

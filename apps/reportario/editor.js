@@ -303,6 +303,8 @@ function crear(cont, { modo = 'md', texto = '', lectura = false, alCambiar = () 
   ta.addEventListener('keydown', (e) => { if (lectura || e.isComposing) return; if (teclas(e, E)) return; tecla(e); });
 
   function tecla(e) {
+    if (modo !== 'bib' && Corrector.deshacer(e, ta)) return;
+    if (modo !== 'bib') Corrector.corregir(e, ta, { tex: modo === 'tex', fuera: (x, a) => !!mateEn(x, a, modo) });   // before reading the text: it may change a word
     const v = ta.value, s = ta.selectionStart, en = ta.selectionEnd, sel = v.slice(s, en), k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey, op = opciones();
     const hecho = (a, b, txt, x, y = x) => { e.preventDefault(); E.reemplazar(a, b, txt, x, y); return true; };
     if (ctrl && !e.altKey) {

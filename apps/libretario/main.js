@@ -22,7 +22,7 @@ function readJSON(f, def) { try { return JSON.parse(fs.readFileSync(f, 'utf8'));
 function createWindow() {
   win = new BrowserWindow({
     width: 1500, height: 960, title: 'Libretario', backgroundColor: '#17161b',
-    icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true, show: !SELFTEST,
+    icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true, show: !SELFTEST || !!process.env.LIBRETARIO_SELFTEST_VISIBLE,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
   });
   // never zoom the whole window (Ctrl+wheel / pinch): the zoom is that of the notebook
@@ -30,6 +30,7 @@ function createWindow() {
   win.webContents.on('zoom-changed', () => win.webContents.setZoomLevel(0));
   win.removeMenu();
   win.loadFile('index.html');
+  require('./corrector')(win, { say, dir: DATA_DIR, idiomas: ['es-ES', 'en-US'] });
   if (SELFTEST) {
     win.webContents.on('console-message', (e) => console.log('[renderer]', e.message || e));
     win.webContents.once('did-finish-load', () => setTimeout(async () => {

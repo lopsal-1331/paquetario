@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
 const { pathToFileURL } = require('url');
 
 const call = (ch) => (arg) => ipcRenderer.invoke(ch, arg);
@@ -25,5 +25,8 @@ contextBridge.exposeInMainWorld('api', {
   importFontFile: call('fonts:import-file'),
   pinFetch: call('pin:fetch'),
   fileURL: (p) => pathToFileURL(p).href,
+  // spell checker: is it misspelt? and its suggestions (for the autocorrection)
+  malEscrita: (w) => { try { return webFrame.isWordMisspelled(w); } catch { return false; } },
+  sugerencias: (w) => { try { return webFrame.getWordSuggestions(w); } catch { return []; } },
 });
 contextBridge.exposeInMainWorld('language', { now: ipcRenderer.sendSync('lang:get'), set: (l) => ipcRenderer.invoke('lang:set', l) });

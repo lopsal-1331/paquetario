@@ -34,19 +34,18 @@ function escribir(f, txt) { const real = fs.existsSync(f) ? fs.realpathSync(f) :
 let cerrar = false;
 function createWindow() {
   win = new BrowserWindow({
-    width: 1560, height: 980, title: 'Reportario', backgroundColor: '#17161b', icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true, show: !SELFTEST,
+    width: 1560, height: 980, title: 'Reportario', backgroundColor: '#17161b', icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true, show: !SELFTEST || !!process.env.REPORTARIO_SELFTEST_VISIBLE,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, spellcheck: true, backgroundThrottling: !SELFTEST, offscreen: !!SELFTEST },
   });
   win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
   win.webContents.on('zoom-changed', () => win.webContents.setZoomLevel(0));
-  win.webContents.session.setSpellCheckerLanguages(['es-ES', 'en-US']);
   win.removeMenu();
   win.loadFile('index.html');
+  require('./corrector')(win, { say, dir: DATA_DIR, idiomas: ['es-ES', 'en-US'] });
   // before closing, the interface saves (or asks, if it is a .tex with changes)
   win.on('close', (e) => { if (cerrar || SELFTEST) return; e.preventDefault(); win.webContents.send('cerrar'); });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('context-menu', (_e, p) => { if (p.misspelledWord) win.webContents.send('ortografia', { palabra: p.misspelledWord, sugerencias: p.dictionarySuggestions.slice(0, 6), x: p.x, y: p.y }); });
   win.webContents.on('before-input-event', (_e, i) => { if (i.type === 'keyDown' && i.control && i.shift && i.key.toLowerCase() === 'i') win.webContents.toggleDevTools(); });
   if (SELFTEST) {
     let ultima = null; win.webContents.on('paint', (_e, _r, img) => { ultima = img; });
@@ -68,8 +67,6 @@ function createWindow() {
 }
 ipcMain.on('snips:eval', (e, codigo, m) => { try { e.returnValue = String(require('vm').runInNewContext(`let rv = ""; ${codigo}\n; rv`, { m }, { timeout: 100 })); } catch { e.returnValue = ''; } });
 ipcMain.handle('app:cerrar', () => { cerrar = true; app.quit(); });
-ipcMain.handle('orto:anadir', (_e, p) => win.webContents.session.addWordToSpellCheckerDictionary(p));
-ipcMain.handle('orto:cambiar', (_e, p) => win.webContents.replaceMisspelling(p));
 app.whenReady().then(() => { createWindow(); });
 app.on('window-all-closed', () => app.quit());
 app.on('before-quit', () => { for (const c of enCurso.values()) matar(c); });

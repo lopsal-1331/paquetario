@@ -2,6 +2,12 @@
 const ES = {
   "“": "«",
   "”": "»",
+  "Synonyms of “": "Sinónimos de «",
+  "No suggestions": "Sin sugerencias",
+  "Cut": "Cortar",
+  "Paste": "Pegar",
+  "Select all": "Seleccionar todo",
+  "Autocorrect clear mistakes while typing (Spanish)": "Autocorregir errores claros al escribir",
   "{n} days ago": "hace {n} días",
   "and": "y",
   "of": "de",

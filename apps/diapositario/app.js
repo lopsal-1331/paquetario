@@ -1010,6 +1010,7 @@ async function insertImages(files) {
   saveSoon(); scheduleRender(0);
   setStatus(`${say('Image saved in')} ${rels.join(', ')}`);
 }
+Corrector.vigila('#src');   // clear mistakes are corrected while typing
 src.addEventListener('dragover', (e) => { if ([...e.dataTransfer.items].some((i) => i.kind === 'file')) e.preventDefault(); });
 src.addEventListener('drop', (e) => {
   const files = [...e.dataTransfer.files];
