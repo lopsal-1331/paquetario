@@ -442,7 +442,7 @@ const ES = {
   "LaTeX goes through as it is, anywhere": "El LaTeX pasa tal cual, donde quieras",
   "Bold, italics, highlighter, link": "Negrita, cursiva, rotulador, enlace",
   "Inline and display formula (as in VS Code)": "Fórmula en línea y aparte (como en tu VS Code)",
-  "Next gap of the formula or cell of the table": "Siguiente hueco de la fórmula o casilla de la tabla",
+  "Next gap of the formula or cell of the table; leaves the brackets, bold, highlighter… you are in": "Siguiente hueco de la fórmula o casilla de la tabla; sale del paréntesis, negrita, rotulador… en que estés",
   "New table or edit the one at the cursor": "Tabla nueva o editar la del cursor",
   "Save · compile now": "Guardar · compilar ya",
   "Find and replace · comment · move line": "Buscar y reemplazar · comentar · mover línea",

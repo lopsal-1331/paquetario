@@ -1664,8 +1664,89 @@ document.addEventListener('mousedown', (e) => {
    Events
    --------------------------------------------------------- */
 src.addEventListener('input', () => { saveSoon(); applyMeta(); scheduleRender(); });
+// Tab leaves the block the cursor is in: ( ) [ ] { } « » “ ” " ", **bold**, *italics*, ==highlighter==, ~~struck out~~, `code`, $formula$, H~2~O, x^2^.
+// Returns the position right after the closing mark of the innermost one (in the same line), or -1 if there is none.
+// solo: only brackets and quotes (LaTeX, code, the inside of a formula). The same function is in the five apps with an editor (tests/tab.mjs)
+function finBloque(v, s, solo = false) {
+  const ls = v.lastIndexOf('\n', s - 1) + 1, le = v.indexOf('\n', s) < 0 ? v.length : v.indexOf('\n', s);
+  let codigo = solo;
+  if (!solo) for (const l of v.slice(0, ls).split('\n')) if (/^\s*(```|~~~)/.test(l)) codigo = !codigo;
+  const CIERRE = { '(': ')', '[': ']', '{': '}', '«': '»', '“': '”' };
+  const pila = [];   // open marks: { c: what closes it, antes: opened before the cursor }
+  const abre = (c, k) => pila.push({ c, antes: k <= s });
+  const cierra = (c) => {   // null: it was not open; true: it closes one that surrounds the cursor
+    const i = pila.findLastIndex((x) => x.c === c);
+    if (i < 0) return null;
+    const x = pila[i]; pila.length = i;
+    return x.antes;
+  };
+  for (let k = ls; k < le;) {
+    const c = v[k], dentro = k >= s;
+    if (c === '\\') { k += 2; continue; }
+    if ((c === '`' && !solo) || (c === '$' && !codigo)) {   // inside, only brackets and quotes count
+      const m = c === '$' && v[k + 1] === '$' && k + 1 !== s ? '$$' : c;
+      const f = v.indexOf(m, k + m.length);
+      if (f < 0 || f >= le || (m === '$' && /\s/.test(v[k + 1]))) { k += m.length; continue; }
+      if (k + m.length <= s && s <= f) {
+        const a = k + m.length, r = finBloque(v.slice(a, f), s - a, true);
+        if (r < 0) return f + m.length;
+        return a + r + (c === '$' && v[a + r] === '{' ? 1 : 0);   // \frac{a|}{} → \frac{a}{|}
+      }
+      k = f + m.length; continue;
+    }
+    if (CIERRE[c]) { abre(CIERRE[c], k + 1); k++; continue; }
+    if (/[)\]}»”]/.test(c)) { if (cierra(c) && dentro) return k + 1; k++; continue; }
+    if (c === '"') {
+      const r = cierra(c);
+      if (r && dentro) return k + 1;
+      if (r === null && !/[\p{L}\p{N}]/u.test(v[k - 1] || '')) abre(c, k + 1);
+      k++; continue;
+    }
+    if (!codigo && (c === '~' || c === '^') && (v[k + 1] !== c || k + 1 === s)) {   // ~subscript~ and ^superscript^, without spaces
+      const f = v.indexOf(c, k + 1);
+      if (f < 0 || f >= le || /\s/.test(v.slice(k + 1, f))) { k++; continue; }
+      if (k < s && s <= f) { const r = finBloque(v.slice(k + 1, f), s - k - 1, true); return r < 0 ? f + 1 : k + 1 + r; }
+      k = f + 1; continue;
+    }
+    if (codigo || !/[*_=~]/.test(c)) { k++; continue; }
+    // run of equal marks (cut at the cursor: «**|**» is an empty bold, not four asterisks)
+    let q = k; while (q < le && v[q] === c && (q === k || q !== s)) q++;
+    const sigue = /\S/.test(v[q] || ' '), palabra = /[\p{L}\p{N}_]/u;
+    if (c === '=' || c === '~') {
+      if (q - k === 2) {
+        const r = cierra(c + c);
+        if (r && dentro) return q;
+        if (r === null && sigue) abre(c + c, q);
+      }
+      k = q; continue;
+    }
+    if (c === '_') {
+      if (q - k === 1) {
+        const r = palabra.test(v[q] || '') ? null : cierra(c);
+        if (r && dentro) return q;
+        if (r === null && sigue && !palabra.test(v[k - 1] || '')) abre(c, q);
+      }
+      k = q; continue;
+    }
+    while (k < q) {   // asterisks: first those that close, from the inside out
+      const n = q - k, ult = pila.findLast((x) => x.c[0] === '*')?.c;
+      const m = ult === '*' && n === 2 && !pila.some((x) => x.c === '**') ? '**' : ult && ult.length <= n ? ult : n >= 2 ? '**' : '*';
+      const r = cierra(m);
+      k += m.length;
+      if (r && dentro) return k;
+      if (r === null && sigue) abre(m, k);
+    }
+  }
+  return -1;
+}
 src.addEventListener('keydown', (e) => {
-  if (e.key === 'Tab') { e.preventDefault(); src.setRangeText('  ', src.selectionStart, src.selectionEnd, 'end'); saveSoon(); }
+  if (e.key === 'Tab') {   // inside (…), **…**, ==…==…: leave it; outside, two spaces
+    e.preventDefault();
+    const s = src.selectionStart, en = src.selectionEnd;
+    const f = e.shiftKey || src.value.slice(s, en).includes('\n') ? -1 : finBloque(src.value, en);
+    if (f >= 0) src.setSelectionRange(f, f);
+    else { src.setRangeText('  ', s, en, 'end'); saveSoon(); }
+  }
   if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); wrapSel('**'); }
   if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'i') { e.preventDefault(); wrapSel('*'); }
   if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'h') { e.preventDefault(); wrapSel('=='); }

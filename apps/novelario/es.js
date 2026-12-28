@@ -239,6 +239,8 @@ const ES = {
   "1. step": "1. paso",
   "[ ] task": "[ ] tarea",
   "lists (with an asterisk: the hyphen is for dialogue), numbered lists and checkboxes": "listas (con asterisco: el guion es para los diálogos), numeradas y casillas",
+  "inside": "dentro de",
+  "leaves the brackets, quotes, bold, italics, highlighter, code or formula you are in; outside them, it indents": "sale del paréntesis, comillas, negrita, cursiva, rotulador, código o fórmula en que estés; fuera de ellos, sangra",
   "Tables, formulas, code, maps…": "Tablas, fórmulas, código, mapas…",
   "as in Libretario:": "igual que en el Libretario:",
   "Pages": "Páginas",
