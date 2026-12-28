@@ -16,6 +16,7 @@ writing, palettes, fonts, symbols, bookmarks, photos, tables and formulas with L
   - `-` at the start of a line → dialogue dash “—”; ` -` opens an aside and the next `-` closes it
     (`- Hello - she said - .` → “—Hello —she said—.”). Between letters it stays a hyphen. Backspace right after undoes it.
   - Ctrl+I italics · Ctrl+B bold · Ctrl+H highlighter · Ctrl+Enter new chapter · automatic capitals · optional « » quotes.
+  - Tab inside ( ), « », `**bold**`, `*italics*`, `==highlighter==`… leaves it; outside, it indents.
   - `> letter` · `:::epigrafe Author` · `:::centro` · `:::poema` · `%% salto %%` page break · `%% note for you %%` (not printed) ·
     `***` scene break · `* list` · `# Prologue` / `# Anything {-}` without a number.
 - Spell checker, synonyms and autocorrection are made for Spanish.

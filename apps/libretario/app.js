@@ -868,6 +868,81 @@ $('#btn-vivo').onclick = () => {
   $('#btn-vivo').textContent = vivo() ? say('👁 Live') : say('✎ On the sheet');
   setStatus(vivo() ? say('You write in the panel and see the finished page at once.') : say('You write directly on the sheet; it is laid out when you finish (Esc).'));
 };
+// Tab leaves the block the cursor is in: ( ) [ ] { } « » “ ” " ", **bold**, *italics*, ==highlighter==, ~~struck out~~, `code`, $formula$, H~2~O, x^2^.
+// Returns the position right after the closing mark of the innermost one (in the same line), or -1 if there is none.
+// solo: only brackets and quotes (LaTeX, code, the inside of a formula). The same function is in the five apps with an editor (tests/tab.mjs)
+function finBloque(v, s, solo = false) {
+  const ls = v.lastIndexOf('\n', s - 1) + 1, le = v.indexOf('\n', s) < 0 ? v.length : v.indexOf('\n', s);
+  let codigo = solo;
+  if (!solo) for (const l of v.slice(0, ls).split('\n')) if (/^\s*(```|~~~)/.test(l)) codigo = !codigo;
+  const CIERRE = { '(': ')', '[': ']', '{': '}', '«': '»', '“': '”' };
+  const pila = [];   // open marks: { c: what closes it, antes: opened before the cursor }
+  const abre = (c, k) => pila.push({ c, antes: k <= s });
+  const cierra = (c) => {   // null: it was not open; true: it closes one that surrounds the cursor
+    const i = pila.findLastIndex((x) => x.c === c);
+    if (i < 0) return null;
+    const x = pila[i]; pila.length = i;
+    return x.antes;
+  };
+  for (let k = ls; k < le;) {
+    const c = v[k], dentro = k >= s;
+    if (c === '\\') { k += 2; continue; }
+    if ((c === '`' && !solo) || (c === '$' && !codigo)) {   // inside, only brackets and quotes count
+      const m = c === '$' && v[k + 1] === '$' && k + 1 !== s ? '$$' : c;
+      const f = v.indexOf(m, k + m.length);
+      if (f < 0 || f >= le || (m === '$' && /\s/.test(v[k + 1]))) { k += m.length; continue; }
+      if (k + m.length <= s && s <= f) {
+        const a = k + m.length, r = finBloque(v.slice(a, f), s - a, true);
+        if (r < 0) return f + m.length;
+        return a + r + (c === '$' && v[a + r] === '{' ? 1 : 0);   // \frac{a|}{} → \frac{a}{|}
+      }
+      k = f + m.length; continue;
+    }
+    if (CIERRE[c]) { abre(CIERRE[c], k + 1); k++; continue; }
+    if (/[)\]}»”]/.test(c)) { if (cierra(c) && dentro) return k + 1; k++; continue; }
+    if (c === '"') {
+      const r = cierra(c);
+      if (r && dentro) return k + 1;
+      if (r === null && !/[\p{L}\p{N}]/u.test(v[k - 1] || '')) abre(c, k + 1);
+      k++; continue;
+    }
+    if (!codigo && (c === '~' || c === '^') && (v[k + 1] !== c || k + 1 === s)) {   // ~subscript~ and ^superscript^, without spaces
+      const f = v.indexOf(c, k + 1);
+      if (f < 0 || f >= le || /\s/.test(v.slice(k + 1, f))) { k++; continue; }
+      if (k < s && s <= f) { const r = finBloque(v.slice(k + 1, f), s - k - 1, true); return r < 0 ? f + 1 : k + 1 + r; }
+      k = f + 1; continue;
+    }
+    if (codigo || !/[*_=~]/.test(c)) { k++; continue; }
+    // run of equal marks (cut at the cursor: «**|**» is an empty bold, not four asterisks)
+    let q = k; while (q < le && v[q] === c && (q === k || q !== s)) q++;
+    const sigue = /\S/.test(v[q] || ' '), palabra = /[\p{L}\p{N}_]/u;
+    if (c === '=' || c === '~') {
+      if (q - k === 2) {
+        const r = cierra(c + c);
+        if (r && dentro) return q;
+        if (r === null && sigue) abre(c + c, q);
+      }
+      k = q; continue;
+    }
+    if (c === '_') {
+      if (q - k === 1) {
+        const r = palabra.test(v[q] || '') ? null : cierra(c);
+        if (r && dentro) return q;
+        if (r === null && sigue && !palabra.test(v[k - 1] || '')) abre(c, q);
+      }
+      k = q; continue;
+    }
+    while (k < q) {   // asterisks: first those that close, from the inside out
+      const n = q - k, ult = pila.findLast((x) => x.c[0] === '*')?.c;
+      const m = ult === '*' && n === 2 && !pila.some((x) => x.c === '**') ? '**' : ult && ult.length <= n ? ult : n >= 2 ? '**' : '*';
+      const r = cierra(m);
+      k += m.length;
+      if (r && dentro) return k;
+      if (r === null && sigue) abre(m, k);
+    }
+  }
+  return -1;
+}
 function editorKeys(e) {
   const ta = e.target;
   const v = ta.value, s = ta.selectionStart, en = ta.selectionEnd;
@@ -946,6 +1021,10 @@ function editorKeys(e) {
       set(v.slice(0, q) + fila + v.slice(q), q + 3);
       return;
     }
+  }
+  if (e.key === 'Tab' && !e.shiftKey && !v.slice(s, en).includes('\n')) {   // inside (…), **…**, ==…==…: leave it instead of indenting
+    const f = finBloque(v, en);
+    if (f >= 0) { e.preventDefault(); ta.setSelectionRange(f, f); ta.dispatchEvent(new Event('select')); return; }
   }
   if (e.key === 'Tab') {   // indent / unindent the selected lines
     e.preventDefault();
@@ -1958,7 +2037,7 @@ function autoPares(e, ta, v, s, en, set) {
     const m = v.slice(0, s).match(/\\([a-zA-Z]+)$/);
     if (m && COMANDOS_MATE[m[1]] && sig !== '{') return hecho(v.slice(0, s) + COMANDOS_MATE[m[1]] + v.slice(s), s + 1);
     const resto = v.slice(s, (v.indexOf('\n', s) + 1 || v.length + 1) - 1);
-    const j = resto.search(/[}\])]/);
+    const j = resto.split(/(?<!\\)\$/)[0].search(/[}\])]/);   // only up to the end of the formula
     if (j >= 0) {
       const tras = s + j + 1;
       if (v[tras] === '{') return hecho(v, tras + 1);   // \frac{a|}{} → \frac{a}{|}

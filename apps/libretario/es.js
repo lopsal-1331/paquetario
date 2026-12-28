@@ -239,6 +239,8 @@ const ES = {
   "when zoomed, moves the view (also with the middle button or holding": "con zoom, mueve la vista (también con el botón central o con",
   "Space": "Espacio",
   "). Drag the left edge of the editor to change its width": "pulsado). El borde izquierdo del editor se arrastra para cambiar su ancho",
+  "inside": "dentro de",
+  "leaves the brackets, quotes, bold, italics, highlighter, code or formula you are in; outside them, it indents": "sale del paréntesis, comillas, negrita, cursiva, rotulador, código o fórmula en que estés; fuera de ellos, sangra",
   "in a table": "en una tabla",
   "goes to the next cell (row by row; in the last one it creates a new row).": "pasa a la casilla siguiente (fila a fila; en la última crea una fila nueva).",
   "Shift": "Mayús",
