@@ -14,6 +14,7 @@ const STATE = path.join(DATA_DIR, 'estado.json');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 let win;
 
+const F = require('./formatos');
 const run = (cmd, args) => new Promise((resolve, reject) =>
   execFile(cmd, args, { maxBuffer: 32 * 1024 * 1024 }, (err, out) => (err ? reject(err) : resolve(out))));
 function readJSON(f, def) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return def; } }
@@ -284,8 +285,25 @@ async function writePDF(out, modo = 'libro', cabecera = '') {
   fs.writeFileSync(out, data);
   return out;
 }
-// ---------- Word (.docx) with LibreOffice: the manuscript in HTML → docx ----------
-ipcMain.handle('docx:export', async (_e, { suggested, dir, html }) => {
+// Writes the files prepared by app.js in a folder and packs them with zip. grupos: in what order (and whether compressed) they go in
+// files: [{ path, text } | { path, data (base64) } | { path, from (path of a photo of the shelf) }]
+async function empaquetar(files, dest, grupos) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'novelario-')), zipTmp = tmp + '.zip';
+  try {
+    for (const f of files) {
+      const p = path.join(tmp, f.path);
+      if (!p.startsWith(tmp + path.sep)) continue;
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      if (f.text != null) fs.writeFileSync(p, f.text);
+      else if (f.data) fs.writeFileSync(p, Buffer.from(f.data, 'base64'));
+      else if (f.from && inside(f.from) && fs.existsSync(f.from)) fs.copyFileSync(f.from, p);
+    }
+    for (const g of grupos) await new Promise((ok, ko) => execFile('zip', [g[0], zipTmp, ...g.slice(1)], { cwd: tmp }, (e) => (e ? ko(e) : ok())));
+    fs.copyFileSync(zipTmp, dest);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(zipTmp, { force: true }); }
+}
+// ---------- Word (.docx): word.js prepares the files; here they are packed ----------
+ipcMain.handle('docx:export', async (_e, { suggested, dir, files }) => {
   const nombre = (suggested || 'novela') + '.docx';
   let dest;
   if (SELFTEST) dest = path.join(SELFTEST, nombre);
@@ -297,19 +315,11 @@ ipcMain.handle('docx:export', async (_e, { suggested, dir, html }) => {
     if (r.canceled || !r.filePath) return null;
     dest = r.filePath.endsWith('.docx') ? r.filePath : r.filePath + '.docx';
   }
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'novelario-'));
-  const src = path.join(tmp, path.basename(dest, '.docx') + '.html');
-  fs.writeFileSync(src, html);
-  try {
-    await run('soffice', ['--headless', '--convert-to', 'docx:MS Word 2007 XML', '--outdir', tmp, src]);
-    fs.copyFileSync(path.join(tmp, path.basename(dest, '.docx') + '.docx'), dest);
-  } catch (err) { throw new Error(say('Could not create the .docx (is LibreOffice installed?)')); }
-  finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  await empaquetar(files, dest, [['-X9q', '-nw', '[Content_Types].xml'], ['-X9rDq', '_rels', 'docProps', 'word']]);
   return dest;
 });
 
 // ---------- ePub: app.js prepares the files; here they are packed (mimetype first and not compressed) ----------
-// files: [{ path, text } | { path, data (base64) } | { path, from (path of a photo of the shelf) }]
 ipcMain.handle('epub:export', async (_e, { suggested, dir, files }) => {
   const nombre = (suggested || 'novela') + '.epub';
   let dest;
@@ -322,23 +332,7 @@ ipcMain.handle('epub:export', async (_e, { suggested, dir, files }) => {
     if (r.canceled || !r.filePath) return null;
     dest = r.filePath.endsWith('.epub') ? r.filePath : r.filePath + '.epub';
   }
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'novelario-epub-'));
-  try {
-    fs.writeFileSync(path.join(tmp, 'mimetype'), 'application/epub+zip');
-    for (const f of files) {
-      const p = path.join(tmp, f.path);
-      if (!p.startsWith(tmp + path.sep)) continue;
-      fs.mkdirSync(path.dirname(p), { recursive: true });
-      if (f.text != null) fs.writeFileSync(p, f.text);
-      else if (f.data) fs.writeFileSync(p, Buffer.from(f.data, 'base64'));
-      else if (f.from && inside(f.from) && fs.existsSync(f.from)) fs.copyFileSync(f.from, p);
-    }
-    const zipTmp = path.join(tmp, '..', path.basename(tmp) + '.epub');
-    await new Promise((ok, ko) => execFile('zip', ['-X0q', zipTmp, 'mimetype'], { cwd: tmp }, (e) => (e ? ko(e) : ok())));
-    await new Promise((ok, ko) => execFile('zip', ['-X9rq', zipTmp, 'META-INF', 'OEBPS'], { cwd: tmp }, (e) => (e ? ko(e) : ok())));
-    fs.copyFileSync(zipTmp, dest);
-    fs.rmSync(zipTmp, { force: true });
-  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  await empaquetar([{ path: 'mimetype', text: 'application/epub+zip' }, ...files], dest, [['-X0q', 'mimetype'], ['-X9rq', 'META-INF', 'OEBPS']]);
   return dest;
 });
 
@@ -356,16 +350,17 @@ async function importar(file) {
   const base = path.basename(file, ext);
   if (ext === '.md' || ext === '.txt') return { titulo: base, texto: fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n') };
   if (ext === '.tex') return texANovela(file);
-  if (ext === '.docx') return docxANovela(file, base);
   if (ext === '.pdf') return pdfANovela(file, base);
-  // .doc .odt .rtf: LibreOffice turns it into .docx and it is read the same way
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'novelario-'));
-  try {
-    await run('soffice', ['--headless', '--convert-to', 'docx:MS Word 2007 XML', '--outdir', tmp, file]);
-    const out = fs.readdirSync(tmp).find((f) => f.endsWith('.docx'));
-    if (!out) throw new Error(say('LibreOffice could not convert it'));
-    return await docxANovela(path.join(tmp, out), base);
-  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  // by what it is, not by its name: there are .doc that are really .rtf or .docx
+  const buf = fs.readFileSync(file);
+  if (buf.subarray(0, 5).toString('latin1') === '{\\rtf') return xmlANovela(F.aXML(F.rtf(buf)), base);
+  if (buf.subarray(0, 4).toString('hex') === 'd0cf11e0') {   // Word 97-2003
+    try { return xmlANovela(F.aXML(F.doc(buf)), base); } catch (err) {
+      throw new Error(err.message === F.PROTEGIDO ? say('This .doc has a password: remove it in Word and try again.') : say('This .doc could not be read (too old or damaged): save it as .docx and try again.'));
+    }
+  }
+  if (ext === '.odt') return xmlANovela(F.aXML(F.odt(await run('unzip', ['-p', file, 'content.xml']), await run('unzip', ['-p', file, 'styles.xml']).catch(() => ''))), base);
+  return xmlANovela(await run('unzip', ['-p', file, 'word/document.xml']), base);
 }
 // LaTeX: \chapter, \dl, \inc, environment dialogo, \escena, carta, \epigrafe…
 function texANovela(file) {
@@ -434,8 +429,7 @@ function texANovela(file) {
   return { titulo: titulo || path.basename(file, '.tex'), subtitulo, autor, texto: texto.replace(/\u0001SN\u0001/g, '{-}') + '\n' };
 }
 // Word: paragraphs, titles (Heading 1 = chapter) and hyphen lists = dialogue; italics and bold
-async function docxANovela(file, base) {
-  const xml = await run('unzip', ['-p', file, 'word/document.xml']);
+function xmlANovela(xml, base) {
   const ent = (x) => x.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
   const pars = [...xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>|<w:p\/>/g)].map((m) => m[0]);
   const out = [];

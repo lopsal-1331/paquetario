@@ -2220,37 +2220,36 @@ function tapaImpresa() {
   const c = nb.cfg;
   return `<div class="hoja imp tapa-imp" style="width:${c.PW}px;height:${c.PH - 1}px">${tapaHTML(nb.meta, nb.name, c.PH - 1, nb.dir)}</div>`;
 }
+// Photo for Word: PNG, JPEG and GIF go as they are; the others (webp, svg…) are drawn as PNG, which every Word can show
+async function fotoWord(src, n) {
+  const im = new Image();
+  im.src = src;
+  try { await im.decode(); } catch { return null; }
+  const w = im.naturalWidth || 800, h = im.naturalHeight || 600;
+  let ruta = '';
+  try { ruta = decodeURIComponent(new URL(src).pathname); } catch { /* go on */ }
+  const ext = (ruta.match(/\.(png|jpe?g|gif)$/i) || [])[1]?.toLowerCase();
+  if (ext && src.startsWith('file:')) return { archivo: `foto${n}.${ext}`, from: ruta, w, h };
+  const cv = document.createElement('canvas'), k = /svg/i.test(src.slice(0, 40) + ruta.slice(-4)) ? 2 : 1;
+  cv.width = w * k; cv.height = h * k;
+  cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+  try { return { archivo: `foto${n}.png`, data: cv.toDataURL('image/png').split(',')[1], w, h }; } catch { return null; }
+}
 async function exportDocx() {
   if (!nb) return;
   commitEdit(false);
   await saveNow();
-  setStatus(say('Preparing the Word file (with LibreOffice)…'));
+  setStatus(say('Preparing the Word file…'));
   await cargarFotos();
-  // Word does not understand classes: inline styles and page breaks
   const doc = document.createElement('div');
   doc.innerHTML = manuscritoHTML();
-  const P = 'font-family:"Times New Roman";font-size:12pt;line-height:200%;margin:0;';
-  $$('.ms-portada', doc).forEach((s) => (s.outerHTML = `<p style="${P}">${esc(nb.meta.autor || '')}</p><p style="${P}">${miles(totalPalabras())} ${say('words')}</p>` +
-    `<p style="${P}text-align:center;margin-top:5cm;font-size:16pt;font-weight:bold">${esc(nb.name)}</p>` +
-    (nb.meta.subtitulo ? `<p style="${P}text-align:center;font-style:italic">${esc(nb.meta.subtitulo)}</p>` : '') +
-    `<p style="${P}text-align:center">${nb.meta.autor ? say('by') + ' ' + esc(nb.meta.autor) : ''}</p>`));
-  $$('header.cap-cab', doc).forEach((h) => {
-    const num = $('.cap-num', h)?.textContent || '', tit = $('h1', h)?.innerHTML || '', sub = $('.cap-sub', h)?.innerHTML || '';
-    h.outerHTML = `<h1 style="page-break-before:always;${P}text-align:center;font-size:14pt;margin-top:3cm">${esc(num)}${num && tit ? '<br>' : ''}${tit}</h1>` +
-      (sub ? `<p style="${P}text-align:center;font-style:italic">${sub}</p>` : '') + `<p style="${P}">&nbsp;</p>`;
-  });
-  $$('p', doc).forEach((p) => {
-    if (p.getAttribute('style')) return;
-    const primero = p.classList.contains('primero');
-    const dlg = p.classList.contains('dialogo');
-    p.setAttribute('style', P + (dlg ? 'margin-left:1.9cm;text-indent:-0.65cm;' : primero ? '' : 'text-indent:1.25cm;'));
-  });
-  $$('.escena', doc).forEach((x) => (x.outerHTML = `<p style="${P}text-align:center">#</p>`));
-  $$('.carta, .epigrafe, .centro, .poema', doc).forEach((x) => x.setAttribute('style', 'margin-left:1.25cm;font-style:italic'));
-  $$('.salto', doc).forEach((x) => (x.outerHTML = '<p style="page-break-before:always"></p>'));
-  $$('.foto img', doc).forEach((im) => im.removeAttribute('style'));
-  const html = `<!DOCTYPE html><html lang="${LANG}"><head><meta charset="utf-8"><title>${esc(nb.name)}</title></head><body>${doc.innerHTML.replace(/\u00ad/g, '')}</body></html>`;
-  const out = await guard(() => api.exportDocx({ suggested: nb.name, dir: nb.dir, html }));
+  const autor = nb.meta.autor || '', imagenes = new Map();
+  for (const im of $$('.foto img, img', doc)) {
+    const src = im.getAttribute('src');
+    if (!imagenes.has(src)) { const d = await fotoWord(src, imagenes.size + 1); if (d) imagenes.set(src, d); }
+  }
+  const files = Word.archivos(doc, imagenes, { titulo: nb.name, subtitulo: nb.meta.subtitulo || '', autor, palabras: `${miles(totalPalabras())} ${say('words')}`, por: say('by'), lang: LANG === 'es' ? 'es-ES' : 'en-GB' });
+  const out = await guard(() => api.exportDocx({ suggested: nb.name, dir: nb.dir, files }));
   if (out) avisoGuardado(out, 'Word'); else setStatus(say('Export cancelled.'));
 }
 

@@ -275,8 +275,8 @@
     const keep = [];
     const ph = (html) => { keep.push(html); return `\u0000${keep.length - 1}\u0000`; };
     s = String(s).replace(/`([^`]+)`/g, (_m, c) => ph(`<code>${esc(c)}</code>`))
-      .replace(/\$\$([^$\n]+?)\$\$/g, (_m, t) => ph(`<span class="mate grande">${math(t.trim(), true)}</span>`))
-      .replace(/\$(?=\S)([^$\n]*?\S)\$/g, (_m, t) => ph(`<span class="mate">${math(t, false)}</span>`));
+      .replace(/\$\$([^$\n]+?)\$\$/g, (_m, t) => ph(`<span class="mate grande" data-tex="${esc(t.trim())}">${math(t.trim(), true)}</span>`))
+      .replace(/\$(?=\S)([^$\n]*?\S)\$/g, (_m, t) => ph(`<span class="mate" data-tex="${esc(t)}">${math(t, false)}</span>`));
     if (guiones) s = rayas(s);
     if (SILABEAR && guiones) s = silabear(s);
     let h = esc(s);
@@ -392,7 +392,7 @@
           while (i < lines.length && !/\$\$\s*$/.test(lines[i].t)) tex += '\n' + lines[i++].t;
           if (i < lines.length) tex += '\n' + lines[i++].t.replace(/\$\$\s*$/, '');
         }
-        out.push(`<div class="formula snap"${pad}>${math(tex.trim(), true)}</div>`);
+        out.push(`<div class="formula snap"${pad} data-tex="${esc(tex.trim())}">${math(tex.trim(), true)}</div>`);
         continue;
       }
       if (/^\|/.test(s)) {
