@@ -1,0 +1,538 @@
+{
+  "name": "paquetario-palettes",
+  "displayName": "Paquetario palettes",
+  "description": "A light and a dark high-contrast theme for each colour palette of the Paquetario apps (Pinterest palettes). Code colours at 7:1 contrast or more.",
+  "version": "0.1.0",
+  "publisher": "lopsal",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "license": "MIT",
+  "contributes": {
+    "themes": [
+      {
+        "label": "Paquetario Amber & Blue 9962 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/99626dfb62a7-dark.json"
+      },
+      {
+        "label": "Paquetario Amber & Blue 9962 Light",
+        "uiTheme": "vs",
+        "path": "./themes/99626dfb62a7-light.json"
+      },
+      {
+        "label": "Paquetario Amber & Magenta 4b37 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/4b371ad4a18d-dark.json"
+      },
+      {
+        "label": "Paquetario Amber & Magenta 4b37 Light",
+        "uiTheme": "vs",
+        "path": "./themes/4b371ad4a18d-light.json"
+      },
+      {
+        "label": "Paquetario Amber & Red 122a Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/122af7989560-dark.json"
+      },
+      {
+        "label": "Paquetario Amber & Red 122a Light",
+        "uiTheme": "vs",
+        "path": "./themes/122af7989560-light.json"
+      },
+      {
+        "label": "Paquetario Blue & Amber 0703 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/0703c38af9b9-dark.json"
+      },
+      {
+        "label": "Paquetario Blue & Amber 0703 Light",
+        "uiTheme": "vs",
+        "path": "./themes/0703c38af9b9-light.json"
+      },
+      {
+        "label": "Paquetario Blue & Indigo 0928 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/092853388053-dark.json"
+      },
+      {
+        "label": "Paquetario Blue & Indigo 0928 Light",
+        "uiTheme": "vs",
+        "path": "./themes/092853388053-light.json"
+      },
+      {
+        "label": "Paquetario Blue & Rose 89aa Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/89aa80da19d8-dark.json"
+      },
+      {
+        "label": "Paquetario Blue & Rose 89aa Light",
+        "uiTheme": "vs",
+        "path": "./themes/89aa80da19d8-light.json"
+      },
+      {
+        "label": "Paquetario Cyan & Orange 9e28 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/9e2833e686c8-dark.json"
+      },
+      {
+        "label": "Paquetario Cyan & Orange 9e28 Light",
+        "uiTheme": "vs",
+        "path": "./themes/9e2833e686c8-light.json"
+      },
+      {
+        "label": "Paquetario Green & Rose 8257 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/8257aa87dff0-dark.json"
+      },
+      {
+        "label": "Paquetario Green & Rose 8257 Light",
+        "uiTheme": "vs",
+        "path": "./themes/8257aa87dff0-light.json"
+      },
+      {
+        "label": "Paquetario Green & Rose 8bab Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/8bab61bdaf9b-dark.json"
+      },
+      {
+        "label": "Paquetario Green & Rose 8bab Light",
+        "uiTheme": "vs",
+        "path": "./themes/8bab61bdaf9b-light.json"
+      },
+      {
+        "label": "Paquetario Green & Violet a9f7 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/a9f7ecaab56a-dark.json"
+      },
+      {
+        "label": "Paquetario Green & Violet a9f7 Light",
+        "uiTheme": "vs",
+        "path": "./themes/a9f7ecaab56a-light.json"
+      },
+      {
+        "label": "Paquetario Indigo & Grey 8093 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/809368fda634-dark.json"
+      },
+      {
+        "label": "Paquetario Indigo & Grey 8093 Light",
+        "uiTheme": "vs",
+        "path": "./themes/809368fda634-light.json"
+      },
+      {
+        "label": "Paquetario Indigo & Lime dae8 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/dae8aaf282d1-dark.json"
+      },
+      {
+        "label": "Paquetario Indigo & Lime dae8 Light",
+        "uiTheme": "vs",
+        "path": "./themes/dae8aaf282d1-light.json"
+      },
+      {
+        "label": "Paquetario Indigo & Yellow 915e Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/915e879035db-dark.json"
+      },
+      {
+        "label": "Paquetario Indigo & Yellow 915e Light",
+        "uiTheme": "vs",
+        "path": "./themes/915e879035db-light.json"
+      },
+      {
+        "label": "Paquetario Indigo & Yellow d78f Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/d78f6e0cf069-dark.json"
+      },
+      {
+        "label": "Paquetario Indigo & Yellow d78f Light",
+        "uiTheme": "vs",
+        "path": "./themes/d78f6e0cf069-light.json"
+      },
+      {
+        "label": "Paquetario Indigo 9c3c Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/9c3c8c7ce03e-dark.json"
+      },
+      {
+        "label": "Paquetario Indigo 9c3c Light",
+        "uiTheme": "vs",
+        "path": "./themes/9c3c8c7ce03e-light.json"
+      },
+      {
+        "label": "Paquetario Orange & Amber 5613 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/5613609c7ded-dark.json"
+      },
+      {
+        "label": "Paquetario Orange & Amber 5613 Light",
+        "uiTheme": "vs",
+        "path": "./themes/5613609c7ded-light.json"
+      },
+      {
+        "label": "Paquetario Orange & Rose dd1f Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/dd1fb9a9eb77-dark.json"
+      },
+      {
+        "label": "Paquetario Orange & Rose dd1f Light",
+        "uiTheme": "vs",
+        "path": "./themes/dd1fb9a9eb77-light.json"
+      },
+      {
+        "label": "Paquetario Orange & Yellow 6dac Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/6dac7d015b5f-dark.json"
+      },
+      {
+        "label": "Paquetario Orange & Yellow 6dac Light",
+        "uiTheme": "vs",
+        "path": "./themes/6dac7d015b5f-light.json"
+      },
+      {
+        "label": "Paquetario Red & Amber bf26 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/bf2645043f6f-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Amber bf26 Light",
+        "uiTheme": "vs",
+        "path": "./themes/bf2645043f6f-light.json"
+      },
+      {
+        "label": "Paquetario Red & Amber e9af Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/e9afbcb66436-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Amber e9af Light",
+        "uiTheme": "vs",
+        "path": "./themes/e9afbcb66436-light.json"
+      },
+      {
+        "label": "Paquetario Red & Amber f644 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/f64474dbe579-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Amber f644 Light",
+        "uiTheme": "vs",
+        "path": "./themes/f64474dbe579-light.json"
+      },
+      {
+        "label": "Paquetario Red & Amber f795 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/f79589d01902-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Amber f795 Light",
+        "uiTheme": "vs",
+        "path": "./themes/f79589d01902-light.json"
+      },
+      {
+        "label": "Paquetario Red & Amber fca1 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/fca1825de8e3-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Amber fca1 Light",
+        "uiTheme": "vs",
+        "path": "./themes/fca1825de8e3-light.json"
+      },
+      {
+        "label": "Paquetario Red & Blue 2746 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/2746fcb68440-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Blue 2746 Light",
+        "uiTheme": "vs",
+        "path": "./themes/2746fcb68440-light.json"
+      },
+      {
+        "label": "Paquetario Red & Blue 7e0a Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/7e0a027034ee-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Blue 7e0a Light",
+        "uiTheme": "vs",
+        "path": "./themes/7e0a027034ee-light.json"
+      },
+      {
+        "label": "Paquetario Red & Blue a010 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/a0101d938f09-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Blue a010 Light",
+        "uiTheme": "vs",
+        "path": "./themes/a0101d938f09-light.json"
+      },
+      {
+        "label": "Paquetario Red & Blue b020 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/b02055e99e54-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Blue b020 Light",
+        "uiTheme": "vs",
+        "path": "./themes/b02055e99e54-light.json"
+      },
+      {
+        "label": "Paquetario Red & Cyan a13c Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/a13c49965b02-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Cyan a13c Light",
+        "uiTheme": "vs",
+        "path": "./themes/a13c49965b02-light.json"
+      },
+      {
+        "label": "Paquetario Red & Grey 5730 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/57301370341b-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Grey 5730 Light",
+        "uiTheme": "vs",
+        "path": "./themes/57301370341b-light.json"
+      },
+      {
+        "label": "Paquetario Red & Lime 727f Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/727f79dd4c83-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Lime 727f Light",
+        "uiTheme": "vs",
+        "path": "./themes/727f79dd4c83-light.json"
+      },
+      {
+        "label": "Paquetario Red & Lime 7c42 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/7c420592d8bb-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Lime 7c42 Light",
+        "uiTheme": "vs",
+        "path": "./themes/7c420592d8bb-light.json"
+      },
+      {
+        "label": "Paquetario Red & Magenta 830f Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/830ff4fdde08-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Magenta 830f Light",
+        "uiTheme": "vs",
+        "path": "./themes/830ff4fdde08-light.json"
+      },
+      {
+        "label": "Paquetario Red & Orange 1c0e Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/1c0e52b2d5f6-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Orange 1c0e Light",
+        "uiTheme": "vs",
+        "path": "./themes/1c0e52b2d5f6-light.json"
+      },
+      {
+        "label": "Paquetario Red & Orange 9701 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/9701afaee59d-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Orange 9701 Light",
+        "uiTheme": "vs",
+        "path": "./themes/9701afaee59d-light.json"
+      },
+      {
+        "label": "Paquetario Red & Orange d55e Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/d55e13cd9e1d-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Orange d55e Light",
+        "uiTheme": "vs",
+        "path": "./themes/d55e13cd9e1d-light.json"
+      },
+      {
+        "label": "Paquetario Red & Teal 21cb Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/21cb47666c5e-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Teal 21cb Light",
+        "uiTheme": "vs",
+        "path": "./themes/21cb47666c5e-light.json"
+      },
+      {
+        "label": "Paquetario Red & Yellow d2b1 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/d2b1956074eb-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Yellow d2b1 Light",
+        "uiTheme": "vs",
+        "path": "./themes/d2b1956074eb-light.json"
+      },
+      {
+        "label": "Paquetario Red & Yellow fce2 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/fce239b64ff5-dark.json"
+      },
+      {
+        "label": "Paquetario Red & Yellow fce2 Light",
+        "uiTheme": "vs",
+        "path": "./themes/fce239b64ff5-light.json"
+      },
+      {
+        "label": "Paquetario Red 7211 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/7211e6a5a2cb-dark.json"
+      },
+      {
+        "label": "Paquetario Red 7211 Light",
+        "uiTheme": "vs",
+        "path": "./themes/7211e6a5a2cb-light.json"
+      },
+      {
+        "label": "Paquetario Rose & Blue e081 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/e081865084f4-dark.json"
+      },
+      {
+        "label": "Paquetario Rose & Blue e081 Light",
+        "uiTheme": "vs",
+        "path": "./themes/e081865084f4-light.json"
+      },
+      {
+        "label": "Paquetario Rose & Indigo 9bf2 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/9bf23cf16f39-dark.json"
+      },
+      {
+        "label": "Paquetario Rose & Indigo 9bf2 Light",
+        "uiTheme": "vs",
+        "path": "./themes/9bf23cf16f39-light.json"
+      },
+      {
+        "label": "Paquetario Rose & Lime c241 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/c24140bcd5ec-dark.json"
+      },
+      {
+        "label": "Paquetario Rose & Lime c241 Light",
+        "uiTheme": "vs",
+        "path": "./themes/c24140bcd5ec-light.json"
+      },
+      {
+        "label": "Paquetario Rose & Orange 1712 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/1712e88e1b02-dark.json"
+      },
+      {
+        "label": "Paquetario Rose & Orange 1712 Light",
+        "uiTheme": "vs",
+        "path": "./themes/1712e88e1b02-light.json"
+      },
+      {
+        "label": "Paquetario Rose & Yellow ae3d Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/ae3dc679ffe5-dark.json"
+      },
+      {
+        "label": "Paquetario Rose & Yellow ae3d Light",
+        "uiTheme": "vs",
+        "path": "./themes/ae3dc679ffe5-light.json"
+      },
+      {
+        "label": "Paquetario Rose 227c Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/227ca25d758c-dark.json"
+      },
+      {
+        "label": "Paquetario Rose 227c Light",
+        "uiTheme": "vs",
+        "path": "./themes/227ca25d758c-light.json"
+      },
+      {
+        "label": "Paquetario Rose 2fa9 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/2fa953251189-dark.json"
+      },
+      {
+        "label": "Paquetario Rose 2fa9 Light",
+        "uiTheme": "vs",
+        "path": "./themes/2fa953251189-light.json"
+      },
+      {
+        "label": "Paquetario Rose 9dcd Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/9dcd9155b585-dark.json"
+      },
+      {
+        "label": "Paquetario Rose 9dcd Light",
+        "uiTheme": "vs",
+        "path": "./themes/9dcd9155b585-light.json"
+      },
+      {
+        "label": "Paquetario Teal & Magenta 6b6e Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/6b6e9f06fde3-dark.json"
+      },
+      {
+        "label": "Paquetario Teal & Magenta 6b6e Light",
+        "uiTheme": "vs",
+        "path": "./themes/6b6e9f06fde3-light.json"
+      },
+      {
+        "label": "Paquetario Teal & Magenta e7d0 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/e7d034c84deb-dark.json"
+      },
+      {
+        "label": "Paquetario Teal & Magenta e7d0 Light",
+        "uiTheme": "vs",
+        "path": "./themes/e7d034c84deb-light.json"
+      },
+      {
+        "label": "Paquetario Teal & Orange 8f6e Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/8f6e7461fdef-dark.json"
+      },
+      {
+        "label": "Paquetario Teal & Orange 8f6e Light",
+        "uiTheme": "vs",
+        "path": "./themes/8f6e7461fdef-light.json"
+      },
+      {
+        "label": "Paquetario Teal & Rose d5cd Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/d5cded0f0f5d-dark.json"
+      },
+      {
+        "label": "Paquetario Teal & Rose d5cd Light",
+        "uiTheme": "vs",
+        "path": "./themes/d5cded0f0f5d-light.json"
+      },
+      {
+        "label": "Paquetario Yellow & Red bfe5 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/bfe53bfb900c-dark.json"
+      },
+      {
+        "label": "Paquetario Yellow & Red bfe5 Light",
+        "uiTheme": "vs",
+        "path": "./themes/bfe53bfb900c-light.json"
+      }
+    ]
+  }
+}
